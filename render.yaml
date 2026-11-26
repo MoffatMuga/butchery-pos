@@ -1,0 +1,33 @@
+# Render "Blueprint": tells Render how to build and run the API. The database stays on Neon.
+services:
+  - type: web
+    name: butchery-api
+    runtime: node
+    rootDir: apps/api
+    plan: free # change to "starter" ($7/month) so the API never sleeps
+    region: frankfurt # closest Render region to Kenya
+    buildCommand: npm ci --include=dev && npx prisma generate && npm run build
+    # applies any new database migrations, then starts the API
+    startCommand: npx prisma migrate deploy && node dist/main.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false # you paste your Neon connection string in the Render dashboard
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 30d
+      - key: BUSINESS_TZ_OFFSET_MINUTES
+        value: 180
+      - key: MPESA_MODE
+        value: mock # switch to "live" only when you have a Safaricom Daraja account
+      - key: MPESA_SECRET_KEY
+        generateValue: true
+      - key: MPESA_CALLBACK_SECRET
+        generateValue: true
+      - key: PUBLIC_API_URL
+        sync: false # e.g. https://butchery-api.onrender.com (only needed for live M-Pesa)

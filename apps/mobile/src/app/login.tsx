@@ -1,0 +1,109 @@
+import { useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Button, T } from '@/components/ui';
+import { useSession } from '@/lib/session';
+
+export default function Login() {
+  const { login, savedApiUrl } = useSession();
+  const insets = useSafeAreaInsets();
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [apiUrl, setApiUrl] = useState(savedApiUrl);
+  const [showServer, setShowServer] = useState(!savedApiUrl);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit() {
+    setError(null);
+    setBusy(true);
+    try {
+      await login(apiUrl, phone, password);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not sign in');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const input = 'bg-white border border-stone-300 rounded-xl px-4 py-3.5 text-base font-poppins text-ink';
+
+  return (
+    <KeyboardAvoidingView className="flex-1 bg-paper" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24 }}
+        className="px-6"
+      >
+        <View className="items-center mb-8">
+          <View className="bg-brand-600 w-20 h-20 rounded-3xl items-center justify-center mb-4">
+            <Text className="text-4xl">🥩</Text>
+          </View>
+          <T weight="bold" className="text-2xl">
+            Butchery POS
+          </T>
+          <T className="text-stone-500 text-sm mt-1">Weigh. Sell. Print. Track.</T>
+        </View>
+
+        <T weight="medium" className="text-sm mb-1.5">
+          Phone number
+        </T>
+        <TextInput
+          value={phone}
+          onChangeText={setPhone}
+          placeholder="07XX XXX XXX"
+          placeholderTextColor="#A8A29E"
+          keyboardType="phone-pad"
+          autoComplete="tel"
+          className={input}
+        />
+
+        <T weight="medium" className="text-sm mb-1.5 mt-4">
+          Password
+        </T>
+        <TextInput
+          value={password}
+          onChangeText={setPassword}
+          placeholder="Password"
+          placeholderTextColor="#A8A29E"
+          secureTextEntry
+          autoCapitalize="none"
+          className={input}
+        />
+
+        {error ? (
+          <View className="bg-red-50 border border-red-200 rounded-xl p-3 mt-4">
+            <T className="text-red-800 text-sm">{error}</T>
+          </View>
+        ) : null}
+
+        <Button title="Sign in" onPress={submit} loading={busy} disabled={!phone || !password} className="mt-6" />
+
+        <Pressable onPress={() => setShowServer((v) => !v)} className="mt-6 self-center" hitSlop={8}>
+          <T className="text-stone-500 text-sm">{showServer ? 'Hide server settings' : 'Server settings'}</T>
+        </Pressable>
+
+        {showServer ? (
+          <View className="mt-3">
+            <T weight="medium" className="text-sm mb-1.5">
+              Server address
+            </T>
+            <TextInput
+              value={apiUrl}
+              onChangeText={setApiUrl}
+              placeholder="http://192.168.1.20:3000"
+              placeholderTextColor="#A8A29E"
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="url"
+              className={input}
+            />
+            <T className="text-xs text-stone-500 mt-1.5">
+              While testing, use your computer's Wi-Fi address and port 3000. Your phone and computer must be on the same Wi-Fi.
+            </T>
+          </View>
+        ) : null}
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}

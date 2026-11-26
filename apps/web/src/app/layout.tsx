@@ -1,0 +1,25 @@
+import type { Metadata, Viewport } from 'next';
+import '@fontsource/poppins/latin-400.css';
+import '@fontsource/poppins/latin-500.css';
+import '@fontsource/poppins/latin-600.css';
+import '@fontsource/poppins/latin-700.css';
+import './globals.css';
+
+export const metadata: Metadata = {
+  title: { default: 'Butchery POS', template: '%s · Butchery POS' },
+  description: 'Sales, stock and statistics for butcheries and shops that sell by weight.',
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#D92D20',
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body className="min-h-screen bg-paper font-sans text-ink">{children}</body>
+    </html>
+  );
+}

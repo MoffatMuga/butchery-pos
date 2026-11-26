@@ -1,0 +1,84 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { btnCls, Card, inputCls, labelCls, Notice } from '@/components/ui';
+import { call, generatePassword } from '@/lib/client';
+
+export default function AddEmployeeForm() {
+  const router = useRouter();
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [created, setCreated] = useState<{ name: string; phone: string; password: string } | null>(null);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await call('POST', 'users', { name, phone, password });
+      setCreated({ name, phone, password });
+      setName('');
+      setPhone('');
+      setPassword('');
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not add the cashier.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card className="p-5">
+      <h2 className="mb-4 text-base font-semibold">Add a cashier</h2>
+      <form onSubmit={submit} className="grid gap-3 sm:grid-cols-3">
+        <div>
+          <label htmlFor="ename" className={labelCls}>
+            Name
+          </label>
+          <input id="ename" className={inputCls} value={name} onChange={(e) => setName(e.target.value)} required minLength={2} />
+        </div>
+        <div>
+          <label htmlFor="ephone" className={labelCls}>
+            Phone (their login)
+          </label>
+          <input id="ephone" type="tel" className={inputCls} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="07XX XXX XXX" required />
+        </div>
+        <div>
+          <label htmlFor="epass" className={labelCls}>
+            Password
+          </label>
+          <div className="flex gap-2">
+            <input id="epass" className={`${inputCls} font-mono`} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
+            <button type="button" onClick={() => setPassword(generatePassword())} className={`${btnCls('secondary')} shrink-0`}>
+              Generate
+            </button>
+          </div>
+        </div>
+        <div className="sm:col-span-3">
+          <button type="submit" disabled={busy} className={btnCls('primary')}>
+            {busy ? 'Adding…' : 'Add cashier'}
+          </button>
+        </div>
+      </form>
+      {error ? <div className="mt-4"><Notice tone="error">{error}</Notice></div> : null}
+      {created ? (
+        <div className="mt-4">
+          <Notice tone="success">
+            <div className="font-semibold">{created.name} can now sign in on the mobile app.</div>
+            <div className="mt-2 rounded-lg bg-white/70 px-3 py-2 font-mono text-sm">
+              Phone: {created.phone}
+              <br />
+              Password: {created.password}
+            </div>
+            <div className="mt-1 text-xs">The password is not shown again.</div>
+          </Notice>
+        </div>
+      ) : null}
+    </Card>
+  );
+}

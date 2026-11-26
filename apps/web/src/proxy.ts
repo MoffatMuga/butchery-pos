@@ -1,0 +1,34 @@
+import { NextRequest, NextResponse } from 'next/server';
+
+/**
+ * Runs before every page. A quick first gate: no login cookie means the login page, and each kind of
+ * person is kept to their own area. (Pages and the API check again, this just saves a round trip.)
+ */
+export function proxy(req: NextRequest) {
+  const { pathname } = req.nextUrl;
+  const hasToken = Boolean(req.cookies.get('bp_token')?.value);
+
+  let role: string | null = null;
+  try {
+    role = JSON.parse(req.cookies.get('bp_user')?.value ?? 'null')?.role ?? null;
+  } catch {
+    role = null;
+  }
+
+  const home = role === 'SUPER_ADMIN' ? '/admin' : '/dashboard';
+  const go = (to: string) => NextResponse.redirect(new URL(to, req.url));
+
+  if (pathname === '/login') return hasToken && role ? go(home) : NextResponse.next();
+  if (!hasToken || !role) return go('/login');
+
+  if (pathname === '/') return go(home);
+  const inAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
+  if (role === 'SUPER_ADMIN' && !inAdmin) return go('/admin');
+  if (role !== 'SUPER_ADMIN' && inAdmin) return go('/dashboard');
+  return NextResponse.next();
+}
+
+export const config = {
+  // Everything except the API routes, Next's own files and static assets
+  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|.*\\..*).*)'],
+};
