@@ -6,7 +6,7 @@ services:
     rootDir: apps/api
     plan: free # change to "starter" ($7/month) so the API never sleeps
     region: frankfurt # closest Render region to Kenya
-    buildCommand: npm ci --include=dev && npx prisma generate && npm run build
+    buildCommand: npm install --include=dev && npx prisma generate && npm run build
     # applies any new database migrations, then starts the API
     startCommand: npx prisma migrate deploy && node dist/main.js
     healthCheckPath: /health
