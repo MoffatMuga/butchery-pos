@@ -27,6 +27,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="history" options={{ title: 'History', tabBarIcon: icon('🧾') }} />
       {/* only owners see their sales graph; cashiers do not get this tab */}
       <Tabs.Screen name="sales" options={{ title: 'Sales', tabBarIcon: icon('📈'), href: isOwner ? undefined : null }} />
+      <Tabs.Screen name="myday" options={{ title: 'My day', tabBarIcon: icon('🧮') }} />
+      <Tabs.Screen name="customers" options={{ title: 'Customers', tabBarIcon: icon('🤝') }} />
       <Tabs.Screen name="stock" options={{ title: 'Stock', tabBarIcon: icon('📦') }} />
       <Tabs.Screen name="settings" options={{ title: 'Settings', tabBarIcon: icon('⚙️') }} />
     </Tabs>

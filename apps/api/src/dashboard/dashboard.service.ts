@@ -33,7 +33,7 @@ export class DashboardService {
     const { start, end } = range;
     const inRange = { gte: start, lt: end };
 
-    const [products, before, moved, salesAgg, soldItems, byCashier, byPayment] = await Promise.all([
+    const [products, before, moved, salesAgg, soldItems, byCashier, byPayment, expenseAgg, expenseRows, closeRows] = await Promise.all([
       this.prisma.product.findMany({ where: { businessId }, orderBy: { name: 'asc' } }),
       this.prisma.stockMovement.groupBy({
         by: ['productId'],
@@ -66,6 +66,18 @@ export class DashboardService {
         where: { businessId, createdAt: inRange },
         _sum: { total: true },
         _count: true,
+      }),
+      this.prisma.expense.aggregate({ where: { businessId, createdAt: inRange }, _sum: { amount: true } }),
+      this.prisma.expense.findMany({
+        where: { businessId, createdAt: inRange },
+        include: { createdBy: { select: { name: true } }, product: { select: { name: true } } },
+        orderBy: { createdAt: 'desc' },
+        take: 100,
+      }),
+      this.prisma.dayClose.findMany({
+        where: { businessId, date: range.date },
+        include: { cashier: { select: { name: true } } },
+        orderBy: { createdAt: 'asc' },
       }),
     ]);
 
@@ -125,6 +137,18 @@ export class DashboardService {
       }
     }
 
+    for (const c of closeRows) {
+      if (!c.difference.isZero()) {
+        alerts.push({
+          type: c.difference.isNegative() ? 'CASH_SHORT' : 'CASH_OVER',
+          productId: '',
+          name: c.cashier.name,
+          kg: ZERO,
+          message: `${c.cashier.name}: till is ${c.difference.abs().toString()} ${c.difference.isNegative() ? 'short' : 'over'} (counted ${c.countedCash.toString()}, expected ${c.expectedCash.toString()}).`,
+        });
+      }
+    }
+
     return {
       date: range.date,
       from: start,
@@ -133,6 +157,8 @@ export class DashboardService {
         revenue: D(salesAgg._sum.total),
         salesCount: salesAgg._count,
         soldKg: rows.reduce((s, r) => s.add(r.soldKg), ZERO),
+        expenses: D(expenseAgg._sum.amount),
+        profit: D(salesAgg._sum.total).sub(D(expenseAgg._sum.amount)),
         unaccountedKg: rows.reduce((s, r) => (r.adjustmentKg.isNegative() ? s.add(r.adjustmentKg.abs()) : s), ZERO),
       },
       products: rows,
@@ -147,6 +173,8 @@ export class DashboardService {
         salesCount: p._count,
         revenue: D(p._sum.total),
       })),
+      expenses: expenseRows,
+      closes: closeRows,
       alerts,
     };
   }

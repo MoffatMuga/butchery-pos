@@ -12,10 +12,17 @@ export default function StatsView({ stats, showBusinesses = false }: { stats: Da
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <KpiCard tone="brand" label={`Sales, last ${stats.days} days`} value={fmtKes(totals.revenue, 0)} hint={`${fmtDayShort(stats.from)} to ${fmtDayShort(stats.to)}`} />
         <KpiCard label="Number of sales" value={totals.salesCount.toLocaleString('en-KE')} hint={`Average ${fmtKes(totals.averageSale, 0)} per sale`} />
         <KpiCard label="Kg sold" value={fmtKg(totals.soldKg)} />
+        <KpiCard label={`Spent, last ${stats.days} days`} value={fmtKes(totals.expenses, 0)} hint="Meat bought and other costs" />
+        <KpiCard
+          tone={totals.profit < 0 ? 'warn' : 'default'}
+          label="Profit"
+          value={fmtKes(totals.profit, 0)}
+          hint="Sales minus what you spent"
+        />
         <KpiCard
           label="Best day"
           value={totals.bestDay ? fmtKes(totals.bestDay.revenue, 0) : '—'}

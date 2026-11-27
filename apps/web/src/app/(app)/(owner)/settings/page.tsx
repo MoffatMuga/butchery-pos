@@ -1,0 +1,44 @@
+import type { Metadata } from 'next';
+import MpesaSettings from '@/components/owner/MpesaSettings';
+import ShopDetailsForm from '@/components/owner/ShopDetailsForm';
+import { Notice, PageHeader, Pill, SectionTitle } from '@/components/ui';
+import { apiSafe } from '@/lib/server';
+import type { MpesaConfigView, ShopDetails } from '@/lib/types';
+
+export const metadata: Metadata = { title: 'Settings' };
+
+export default async function SettingsPage() {
+  const [shop, res] = await Promise.all([apiSafe<ShopDetails>('/shop'), apiSafe<MpesaConfigView>('/mpesa/config')]);
+
+  return (
+    <>
+      <PageHeader title="Settings" subtitle="Your shop details and M-Pesa" />
+
+      <SectionTitle>Receipt</SectionTitle>
+      {shop.error !== null ? <Notice tone="error">{shop.error}</Notice> : <ShopDetailsForm shop={shop.data} />}
+
+      <SectionTitle right={res.error === null ? res.data.configured || res.data.mode === 'mock' ? <Pill tone="green">Ready</Pill> : <Pill tone="amber">Not set up</Pill> : null}>
+        M-Pesa
+      </SectionTitle>
+      {res.error !== null ? (
+        <Notice tone="error">{res.error}</Notice>
+      ) : (
+        <div className="space-y-4">
+          {res.data.mode === 'mock' ? (
+            <Notice tone="info">
+              This server is in <strong>demo mode</strong>: cashiers can try the M-Pesa flow, and every request succeeds after a few seconds (a phone number ending in 00 plays a cancelled payment). No real money moves. The platform admin switches on live mode.
+            </Notice>
+          ) : !res.data.callbackReady ? (
+            <Notice tone="warn">The server is not ready to receive Safaricom confirmations yet. Ask the platform admin to finish the live M-Pesa setup.</Notice>
+          ) : null}
+          <div className="max-w-3xl">
+            <p className="mb-4 text-sm text-stone-600">
+              Get these from the Safaricom Daraja portal (developer.safaricom.co.ke) for your own till or paybill. Money goes straight into your account; the platform never touches it.
+            </p>
+            <MpesaSettings config={res.data} />
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

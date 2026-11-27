@@ -12,6 +12,8 @@ export interface DayRow {
   revenue: number;
   salesCount: number;
   soldKg: number;
+  expenses: number; // everything spent that day, including meat bought
+  profit: number; // revenue - expenses
 }
 
 export function localDateLabel(instant: Date, offsetMinutes: number): string {
@@ -62,6 +64,8 @@ export function fillDays(fromDate: string, days: number, rows: Partial<DayRow>[]
       revenue: round2(r?.revenue ?? 0),
       salesCount: r?.salesCount ?? 0,
       soldKg: round3(r?.soldKg ?? 0),
+      expenses: round2(r?.expenses ?? 0),
+      profit: round2(round2(r?.revenue ?? 0) - round2(r?.expenses ?? 0)),
     });
   }
   return out;
@@ -71,10 +75,13 @@ export function totalsOf(daily: DayRow[]) {
   const revenue = round2(daily.reduce((s, d) => s + d.revenue, 0));
   const salesCount = daily.reduce((s, d) => s + d.salesCount, 0);
   const soldKg = round3(daily.reduce((s, d) => s + d.soldKg, 0));
+  const expenses = round2(daily.reduce((s, d) => s + d.expenses, 0));
   return {
     revenue,
     salesCount,
     soldKg,
+    expenses,
+    profit: round2(revenue - expenses),
     averageSale: salesCount > 0 ? round2(revenue / salesCount) : 0,
     bestDay: daily.reduce<DayRow | null>((best, d) => (d.revenue > (best?.revenue ?? 0) ? d : best), null),
   };

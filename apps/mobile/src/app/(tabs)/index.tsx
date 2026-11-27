@@ -4,14 +4,29 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Crypto from 'expo-crypto';
 import { Button, Card, EmptyState, Pill, ScreenHeader, SyncBadge, T } from '@/components/ui';
+import CustomerPicker from '@/components/CustomerPicker';
 import { useSession } from '@/lib/session';
-import { CartLine, createSale, listProducts, LocalProduct } from '@/lib/db';
-import { amountCents, formatKg, formatMoney, parseKgToGrams, sumCents } from '@/lib/money';
+import { api, ApiError } from '@/lib/api';
+import { CartLine, createSale, kvGet, listProducts, LocalProduct } from '@/lib/db';
+import { amountCents, formatKg, formatMoney, gramsForAmount, parseAmountToCents, parseKgToGrams, sumCents } from '@/lib/money';
 import { SimulatedScale } from '@/lib/scale';
 import { useScale } from '@/lib/useScale';
 import { getPrinter } from '@/lib/printer';
 
-type Payment = 'CASH' | 'MPESA_MANUAL';
+type Payment = 'CASH' | 'MPESA' | 'MPESA_MANUAL' | 'CREDIT';
+
+/** An M-Pesa request that has been sent to the customer's phone */
+interface Stk {
+  id: string;
+  status: 'SENDING' | 'PENDING' | 'SUCCESS' | 'FAILED';
+  amountCents: number;
+  receipt?: string | null;
+  message?: string | null;
+  timedOut?: boolean;
+}
+
+const POLL_MS = 3000;
+const GIVE_UP_MS = 90_000;
 
 export default function Sell() {
   const { session, dataVersion, bumpData, refreshCounts, syncNow } = useSession();
@@ -26,9 +41,17 @@ export default function Sell() {
   const [paymentRef, setPaymentRef] = useState('');
   const [typedKg, setTypedKg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [entryMode, setEntryMode] = useState<'WEIGH' | 'AMOUNT'>('WEIGH');
+  const [amountText, setAmountText] = useState('');
+  const [customer, setCustomer] = useState<{ id: string; name: string } | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [mpesaEnabled, setMpesaEnabled] = useState(false);
+  const [stkPhone, setStkPhone] = useState('');
+  const [stk, setStk] = useState<Stk | null>(null);
 
   const load = useCallback(async () => {
     setProducts(await listProducts({ activeOnly: true }));
+    setMpesaEnabled((await kvGet('mpesa_enabled')) === '1');
   }, []);
   useEffect(() => {
     load();
@@ -41,14 +64,94 @@ export default function Sell() {
   const leftAfterG = selected ? selected.remainingG - inCartG - reading.grams : 0;
 
   const lineAmount = selected ? amountCents(reading.grams, selected.priceCents) : 0;
-  const total = sumCents(cart.map((l) => amountCents(l.grams, l.pricePerKgCents)));
+  const lineTotal = (l: CartLine) => l.fixedAmountCents ?? amountCents(l.grams, l.pricePerKgCents);
+  const total = sumCents(cart.map(lineTotal));
   const canAdd = !!selected && reading.grams > 0 && reading.stable;
 
+  // "Sell by amount": the customer says how much money, we work out the weight
+  const typedAmountCents = parseAmountToCents(amountText) ?? 0;
+  const amountGrams = selected ? gramsForAmount(typedAmountCents, selected.priceCents) : 0;
+  const canAddAmount = !!selected && typedAmountCents > 0 && amountGrams > 0;
+
+  // While an M-Pesa request is out (or paid), the cart is locked so the total cannot change under it
+  const stkLocked = !!stk && stk.status !== 'FAILED';
+
+  // Poll Safaricom's answer (through our server) every few seconds while the customer enters their PIN
+  useEffect(() => {
+    if (!session || !stk || stk.status !== 'PENDING' || stk.timedOut) return;
+    const started = Date.now();
+    const timer = setInterval(async () => {
+      if (Date.now() - started > GIVE_UP_MS) {
+        setStk((s) => (s && s.id === stk.id ? { ...s, timedOut: true } : s));
+        return;
+      }
+      try {
+        const v = await api.mpesaStatus(session.apiUrl, session.token, stk.id);
+        if (v.status !== 'PENDING') {
+          setStk((s) => (s && s.id === v.id ? { ...s, status: v.status, receipt: v.receipt, message: v.message } : s));
+        }
+      } catch {
+        // a dropped connection mid-wait: keep trying until the time runs out
+      }
+    }, POLL_MS);
+    return () => clearInterval(timer);
+  }, [session, stk?.id, stk?.status, stk?.timedOut]);
+
+  async function sendStk() {
+    if (!session || total <= 0) return;
+    const id = Crypto.randomUUID();
+    setStk({ id, status: 'SENDING', amountCents: total });
+    try {
+      const v = await api.mpesaRequest(session.apiUrl, session.token, { id, phone: stkPhone, amount: total / 100 });
+      setStk({ id, status: v.status, amountCents: total, receipt: v.receipt, message: v.message });
+    } catch (e) {
+      setStk(null);
+      Alert.alert(
+        'Could not send the request',
+        e instanceof ApiError && e.isNetwork
+          ? 'No internet. Choose "M-Pesa code" or Cash instead, and type the M-Pesa code from the customer\'s message.'
+          : e instanceof Error
+            ? e.message
+            : 'Please try again.',
+      );
+    }
+  }
+
+  function cancelStk() {
+    if (stk?.status === 'SUCCESS') {
+      Alert.alert('Customer already paid', `KES ${formatMoney(stk.amountCents)} was received (code ${stk.receipt ?? '—'}). Cancelling means you must record this payment yourself.`, [
+        { text: 'Keep', style: 'cancel' },
+        { text: 'Cancel anyway', style: 'destructive', onPress: () => setStk(null) },
+      ]);
+    } else {
+      setStk(null);
+    }
+  }
+
+  function checkAgain() {
+    setStk((s) => (s ? { ...s, timedOut: false } : s));
+  }
+
+  function addByAmount() {
+    if (!selected || !canAddAmount || stkLocked) return;
+    setCart((c) => [
+      ...c,
+      {
+        productId: selected.id,
+        productName: selected.name,
+        grams: amountGrams,
+        pricePerKgCents: selected.priceCents,
+        fixedAmountCents: typedAmountCents,
+      },
+    ]);
+    setAmountText('');
+  }
+
   function addToCart() {
-    if (!selected || !canAdd) return;
+    if (!selected || !canAdd || stkLocked) return;
     setCart((c) => {
       // Same item at the same price: merge into one line, like a real till
-      const i = c.findIndex((l) => l.productId === selected.id && l.pricePerKgCents === selected.priceCents);
+      const i = c.findIndex((l) => l.productId === selected.id && l.pricePerKgCents === selected.priceCents && l.fixedAmountCents === undefined);
       if (i >= 0) {
         const next = [...c];
         next[i] = { ...next[i], grams: next[i].grams + reading.grams };
@@ -64,6 +167,7 @@ export default function Sell() {
   }
 
   function removeLine(index: number) {
+    if (stkLocked) return;
     setCart((c) => c.filter((_, i) => i !== index));
   }
 
@@ -78,6 +182,14 @@ export default function Sell() {
 
   async function completeSale() {
     if (!session || cart.length === 0 || busy) return;
+    if (payment === 'CREDIT' && !customer) {
+      Alert.alert('Choose a customer', 'Tap "Choose customer" to say who is taking this on credit.');
+      return;
+    }
+    if (payment === 'MPESA' && stk?.status !== 'SUCCESS') {
+      Alert.alert('Payment not received yet', 'Send the M-Pesa request and wait for it to be confirmed first.');
+      return;
+    }
     setBusy(true);
     try {
       const sale = await createSale({
@@ -85,8 +197,11 @@ export default function Sell() {
         deviceCode: session.deviceCode,
         businessName: session.businessName,
         cashierName: session.user.name,
+        cashierId: session.user.id,
         paymentMethod: payment,
-        paymentRef: payment === 'MPESA_MANUAL' ? paymentRef : undefined,
+        paymentRef: payment === 'MPESA_MANUAL' ? paymentRef : payment === 'MPESA' ? (stk?.receipt ?? undefined) : undefined,
+        customer: payment === 'CREDIT' ? (customer ?? undefined) : undefined,
+        mpesaPaymentId: payment === 'MPESA' ? stk?.id : undefined,
         lines: cart,
       });
       // The sale is already safely saved on the phone. Printing is the last step.
@@ -99,6 +214,10 @@ export default function Sell() {
       setCart([]);
       setPaymentRef('');
       setPayment('CASH');
+      setCustomer(null);
+      setStk(null);
+      setStkPhone('');
+      setAmountText('');
       setSelectedId(null);
       bumpData();
       await refreshCounts();
@@ -156,11 +275,72 @@ export default function Sell() {
           )}
         </View>
 
-        {/* 2. weigh */}
+        {/* 2. weigh, or sell by amount */}
         <View>
-          <T weight="semibold" className="text-sm text-stone-600 mb-2">
-            2. Weigh
-          </T>
+          <View className="flex-row items-center justify-between mb-2">
+            <T weight="semibold" className="text-sm text-stone-600">
+              2. {entryMode === 'WEIGH' ? 'Weigh' : 'Amount'}
+            </T>
+            <View className="flex-row bg-stone-200 rounded-full p-0.5">
+              {(
+                [
+                  ['WEIGH', 'By weight'],
+                  ['AMOUNT', 'By amount'],
+                ] as ['WEIGH' | 'AMOUNT', string][]
+              ).map(([m, label]) => (
+                <Pressable key={m} onPress={() => setEntryMode(m)} className={`rounded-full px-3 py-1 ${entryMode === m ? 'bg-white' : ''}`}>
+                  <T weight="medium" className={`text-xs ${entryMode === m ? 'text-ink' : 'text-stone-500'}`}>
+                    {label}
+                  </T>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+
+          {entryMode === 'AMOUNT' ? (
+            <Card>
+              <T className="text-xs text-stone-500 mb-2">The customer says how much money; the weight is worked out for you.</T>
+              <TextInput
+                value={amountText}
+                onChangeText={setAmountText}
+                placeholder="Amount in KES, e.g. 500"
+                placeholderTextColor="#A8A29E"
+                keyboardType="decimal-pad"
+                className="bg-white border border-stone-300 rounded-xl px-3.5 py-3 font-poppins-semibold text-ink text-2xl text-center"
+              />
+              {selected && typedAmountCents > 0 ? (
+                <View className="items-center mt-3">
+                  <T className="text-sm text-stone-500">
+                    KES {formatMoney(typedAmountCents)} at {formatMoney(selected.priceCents)} per kg buys
+                  </T>
+                  <View className="flex-row items-baseline">
+                    <T weight="bold" className="text-5xl text-brand-700">
+                      {formatKg(amountGrams)}
+                    </T>
+                    <T weight="medium" className="text-xl text-stone-500 ml-2">
+                      kg
+                    </T>
+                  </View>
+                  {selected.remainingG - inCartG - amountGrams < 0 ? (
+                    <T className="text-xs text-amber-700 mt-1">
+                      Heads up: only {formatKg(Math.max(0, selected.remainingG - inCartG))} kg recorded in stock.
+                    </T>
+                  ) : null}
+                </View>
+              ) : (
+                <T className="text-center text-sm text-stone-400 mt-3">{selected ? 'Type the amount' : 'Choose an item first'}</T>
+              )}
+              <Button
+                title={canAddAmount ? `Add KES ${formatMoney(typedAmountCents)} (${formatKg(amountGrams)} kg) to cart` : 'Add to cart'}
+                onPress={addByAmount}
+                disabled={!canAddAmount || stkLocked}
+                className="mt-4"
+              />
+              <T className="text-xs text-stone-400 text-center mt-2">Put the meat on the scale to check the weight before cutting more.</T>
+            </Card>
+          ) : null}
+
+          {entryMode === 'WEIGH' ? (
           <Card>
             <View className="flex-row items-center justify-between">
               <T className="text-xs text-stone-500">{scale.name}</T>
@@ -230,10 +410,11 @@ export default function Sell() {
             <Button
               title={canAdd ? `Add ${formatKg(reading.grams)} kg to cart` : 'Add to cart'}
               onPress={addToCart}
-              disabled={!canAdd}
+              disabled={!canAdd || stkLocked}
               className="mt-4"
             />
           </Card>
+          ) : null}
         </View>
 
         {/* 3. cart and pay */}
@@ -247,7 +428,7 @@ export default function Sell() {
             ) : (
               <View className="gap-3">
                 {cart.map((l, i) => (
-                  <View key={`${l.productId}-${l.pricePerKgCents}`} className="flex-row items-center">
+                  <View key={`${l.productId}-${l.pricePerKgCents}-${i}`} className="flex-row items-center">
                     <View className="flex-1">
                       <T weight="semibold">{l.productName}</T>
                       <T className="text-xs text-stone-500">
@@ -255,9 +436,14 @@ export default function Sell() {
                       </T>
                     </View>
                     <T weight="semibold" className="mr-3">
-                      {formatMoney(amountCents(l.grams, l.pricePerKgCents))}
+                      {formatMoney(lineTotal(l))}
                     </T>
-                    <Pressable onPress={() => removeLine(i)} hitSlop={10} className="w-8 h-8 rounded-full bg-stone-100 items-center justify-center">
+                    <Pressable
+                      onPress={() => removeLine(i)}
+                      disabled={stkLocked}
+                      hitSlop={10}
+                      className={`w-8 h-8 rounded-full bg-stone-100 items-center justify-center ${stkLocked ? 'opacity-30' : ''}`}
+                    >
                       <Text className="text-stone-500">✕</Text>
                     </Pressable>
                   </View>
@@ -277,17 +463,21 @@ export default function Sell() {
             <T weight="medium" className="text-xs text-stone-500 mt-4 mb-2">
               Paid by
             </T>
-            <View className="flex-row gap-2">
+            <View className="flex-row flex-wrap gap-2">
               {(
                 [
                   ['CASH', 'Cash'],
-                  ['MPESA_MANUAL', 'M-Pesa'],
+                  ...(mpesaEnabled ? [['MPESA', 'M-Pesa request']] : []),
+                  ['MPESA_MANUAL', 'M-Pesa code'],
+                  ['CREDIT', 'On credit'],
                 ] as [Payment, string][]
               ).map(([value, label]) => (
                 <Pressable
                   key={value}
+                  disabled={stkLocked && value !== 'MPESA'}
                   onPress={() => setPayment(value)}
-                  className={`flex-1 rounded-xl py-3 items-center border ${payment === value ? 'bg-brand-50 border-brand-600' : 'bg-white border-stone-300'}`}
+                  style={{ width: '48.5%' }}
+                  className={`rounded-xl py-3 items-center border ${payment === value ? 'bg-brand-50 border-brand-600' : 'bg-white border-stone-300'} ${stkLocked && value !== 'MPESA' ? 'opacity-40' : ''}`}
                 >
                   <T weight="semibold" className={payment === value ? 'text-brand-700' : 'text-ink'}>
                     {label}
@@ -295,6 +485,7 @@ export default function Sell() {
                 </Pressable>
               ))}
             </View>
+
             {payment === 'MPESA_MANUAL' ? (
               <TextInput
                 value={paymentRef}
@@ -302,20 +493,89 @@ export default function Sell() {
                 placeholder="M-Pesa code (optional), e.g. SJK4H2L9QZ"
                 placeholderTextColor="#A8A29E"
                 autoCapitalize="characters"
-                className="bg-white border border-stone-300 rounded-xl px-3 py-3 mt-2 font-poppins text-ink"
+                className="bg-white border border-stone-300 rounded-xl px-3.5 py-3 mt-2 font-poppins text-ink"
               />
+            ) : null}
+
+            {payment === 'CREDIT' ? (
+              <View className="mt-2 flex-row items-center bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-3">
+                <View className="flex-1">
+                  <T className="text-xs text-amber-800">Customer (will owe KES {formatMoney(total)})</T>
+                  <T weight="semibold">{customer ? customer.name : 'Nobody chosen yet'}</T>
+                </View>
+                <Button title={customer ? 'Change' : 'Choose customer'} variant="secondary" small onPress={() => setPickerOpen(true)} />
+              </View>
+            ) : null}
+
+            {payment === 'MPESA' ? (
+              <View className="mt-2 border border-stone-200 rounded-xl p-3 gap-2">
+                {!stk || stk.status === 'FAILED' ? (
+                  <>
+                    {stk?.status === 'FAILED' ? (
+                      <View className="bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                        <T className="text-sm text-red-800">{stk.message ?? 'The payment did not go through.'}</T>
+                      </View>
+                    ) : null}
+                    <TextInput
+                      value={stkPhone}
+                      onChangeText={setStkPhone}
+                      placeholder="Customer's M-Pesa number, e.g. 0712 345 678"
+                      placeholderTextColor="#A8A29E"
+                      keyboardType="phone-pad"
+                      className="bg-white border border-stone-300 rounded-xl px-3.5 py-3 font-poppins text-ink"
+                    />
+                    <Button
+                      title={total > 0 ? `Ask for KES ${formatMoney(Math.max(100, Math.round(total / 100) * 100))}` : 'Ask for payment'}
+                      onPress={sendStk}
+                      disabled={total <= 0 || stkPhone.replace(/\D/g, '').length < 9}
+                    />
+                    <T className="text-xs text-stone-400 text-center">The customer gets a prompt on their phone and enters their M-Pesa PIN. Needs internet.</T>
+                  </>
+                ) : stk.status === 'SUCCESS' ? (
+                  <View className="items-center py-1">
+                    <T weight="bold" className="text-emerald-700 text-lg">
+                      ✓ Payment received
+                    </T>
+                    <T className="text-sm text-stone-600">
+                      KES {formatMoney(stk.amountCents)}
+                      {stk.receipt ? ` · code ${stk.receipt}` : ''}
+                    </T>
+                    <Pressable onPress={cancelStk} hitSlop={8} className="mt-1">
+                      <T className="text-xs text-stone-400">Not for this sale?</T>
+                    </Pressable>
+                  </View>
+                ) : (
+                  <View className="items-center py-1 gap-1">
+                    <T weight="semibold">{stk.status === 'SENDING' ? 'Sending request…' : stk.timedOut ? 'No answer yet' : 'Waiting for the customer to enter their PIN…'}</T>
+                    {stk.timedOut ? (
+                      <>
+                        <T className="text-xs text-stone-500 text-center">They may still pay. Check again before asking a second time, or the customer could be charged twice.</T>
+                        <View className="flex-row gap-2 mt-1">
+                          <Button title="Check again" small onPress={checkAgain} />
+                          <Button title="Use another way" variant="secondary" small onPress={cancelStk} />
+                        </View>
+                      </>
+                    ) : (
+                      <Pressable onPress={cancelStk} hitSlop={8}>
+                        <T className="text-xs text-stone-400">Cancel</T>
+                      </Pressable>
+                    )}
+                  </View>
+                )}
+              </View>
             ) : null}
 
             <Button
               title="Complete sale & print"
               onPress={completeSale}
-              disabled={cart.length === 0}
+              disabled={cart.length === 0 || (payment === 'MPESA' && stk?.status !== 'SUCCESS') || (payment === 'CREDIT' && !customer)}
               loading={busy}
               className="mt-4"
             />
           </Card>
         </View>
       </ScrollView>
+      <CustomerPicker visible={pickerOpen} onClose={() => setPickerOpen(false)} onPick={setCustomer} />
     </KeyboardAvoidingView>
   );
 }

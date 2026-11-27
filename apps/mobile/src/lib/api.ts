@@ -77,25 +77,81 @@ export interface LoginResponse {
 
 export interface PullResponse {
   serverTime: string;
-  business: { id: string; name: string };
+  business: { id: string; name: string; phone?: string | null; address?: string | null; receiptFooter?: string | null };
   products: { id: string; name: string; pricePerKg: number; active: boolean }[];
   stock: { productId: string; remainingKg: number }[];
+  customers: { id: string; name: string; phone: string | null; owed: number }[];
+  mpesa: { enabled: boolean };
 }
 
 export interface PushSale {
   id: string;
   receiptNo: string;
-  paymentMethod: 'CASH' | 'MPESA_MANUAL';
+  paymentMethod: 'CASH' | 'MPESA_MANUAL' | 'MPESA' | 'CREDIT';
   paymentRef?: string;
+  customerId?: string;
+  mpesaPaymentId?: string;
   createdAt: string;
   deviceId: string;
-  items: { productId: string; weightKg: number; pricePerKg: number }[];
+  items: { productId: string; weightKg: number; pricePerKg: number; amount: number }[];
+}
+
+export interface PushCustomer {
+  id: string;
+  name: string;
+  phone?: string;
+}
+
+export interface PushPayment {
+  id: string;
+  customerId: string;
+  amount: number;
+  method: 'CASH' | 'MPESA_MANUAL' | 'MPESA';
+  ref?: string;
+  createdAt: string;
+}
+
+export interface PushExpense {
+  id: string;
+  category: string;
+  description?: string;
+  amount: number;
+  paidFromCash: boolean;
+  productId?: string;
+  kg?: number;
+  createdAt: string;
+}
+
+export interface PushClose {
+  id: string;
+  date: string;
+  openingFloat: number;
+  countedCash: number;
+  note?: string;
+  createdAt: string;
+}
+
+export interface PushOutcome {
+  accepted: string[];
+  rejected: { id: string; reason: string }[];
+}
+
+export interface MpesaPaymentView {
+  id: string;
+  status: 'PENDING' | 'SUCCESS' | 'FAILED';
+  amount: number;
+  receipt: string | null;
+  message: string | null;
 }
 
 export interface PushResponse {
   created: string[];
   duplicates: string[];
   rejected: { id: string; reason: string }[];
+  customers?: PushOutcome;
+  payments?: PushOutcome;
+  expenses?: PushOutcome;
+  closes?: PushOutcome;
   serverTime: string;
 }
 
@@ -131,10 +187,22 @@ export const api = {
 
   pull: (baseUrl: string, token: string) => request<PullResponse>(baseUrl, 'GET', '/sync/pull', { token }),
 
-  push: (baseUrl: string, token: string, deviceId: string, sales: PushSale[]) =>
+  push: (
+    baseUrl: string,
+    token: string,
+    deviceId: string,
+    data: { sales: PushSale[]; customers?: PushCustomer[]; payments?: PushPayment[]; expenses?: PushExpense[]; closes?: PushClose[] },
+  ) =>
     request<PushResponse>(baseUrl, 'POST', '/sync/push', {
       token,
-      body: { deviceId, sales },
+      body: { deviceId, ...data },
       timeoutMs: 30000,
     }),
+
+  /** Ask the customer to pay by M-Pesa (they get a PIN prompt on their phone) */
+  mpesaRequest: (baseUrl: string, token: string, body: { id: string; phone: string; amount: number }) =>
+    request<MpesaPaymentView>(baseUrl, 'POST', '/mpesa/stk', { token, body }),
+
+  mpesaStatus: (baseUrl: string, token: string, id: string) =>
+    request<MpesaPaymentView>(baseUrl, 'GET', `/mpesa/payments/${id}`, { token }),
 };

@@ -40,7 +40,7 @@ export default function Login() {
             <Text className="text-4xl">🥩</Text>
           </View>
           <T weight="bold" className="text-2xl">
-            Butchery POS
+            KiloPay
           </T>
           <T className="text-stone-500 text-sm mt-1">Weigh. Sell. Print. Track.</T>
         </View>

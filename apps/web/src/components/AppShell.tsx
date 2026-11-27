@@ -22,8 +22,12 @@ const OWNER_NAV: NavItem[] = [
   { href: '/statistics', label: 'Statistics', icon: '📈' },
   { href: '/sales', label: 'Sales', icon: '🧾' },
   { href: '/stock', label: 'Stock', icon: '📦' },
+  { href: '/expenses', label: 'Expenses', icon: '💸' },
+  { href: '/closes', label: 'Daily close', icon: '🧮' },
+  { href: '/customers', label: 'Customers', icon: '🤝' },
   { href: '/products', label: 'Products', icon: '🏷️' },
   { href: '/team', label: 'Team', icon: '👥' },
+  { href: '/settings', label: 'Settings', icon: '⚙️' },
 ];
 
 export default function AppShell({ user, children }: { user: SessionUser; children: ReactNode }) {

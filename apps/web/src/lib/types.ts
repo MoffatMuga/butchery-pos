@@ -17,12 +17,16 @@ export interface DayRow {
   revenue: number;
   salesCount: number;
   soldKg: number;
+  expenses: number;
+  profit: number;
 }
 
 export interface StatsTotals {
   revenue: number;
   salesCount: number;
   soldKg: number;
+  expenses: number;
+  profit: number;
   averageSale: number;
   bestDay: DayRow | null;
 }
@@ -117,8 +121,10 @@ export interface SaleListItem {
   id: string;
   receiptNo: string;
   total: number;
-  paymentMethod: 'CASH' | 'MPESA_MANUAL' | 'MPESA';
+  paymentMethod: 'CASH' | 'MPESA_MANUAL' | 'MPESA' | 'CREDIT';
   paymentRef: string | null;
+  mpesaPaymentId: string | null; // set when the money was confirmed by an M-Pesa STK push
+  customer: { id: string; name: string } | null;
   createdAt: string;
   items: { id: string; productName: string; weightKg: number; pricePerKg: number; amount: number }[];
   cashier: { name: string };
@@ -127,7 +133,7 @@ export interface SaleListItem {
 
 export interface DaySummary {
   date: string;
-  totals: { revenue: number; salesCount: number; soldKg: number; unaccountedKg: number };
+  totals: { revenue: number; salesCount: number; soldKg: number; unaccountedKg: number; expenses: number; profit: number };
   products: {
     productId: string;
     name: string;
@@ -143,5 +149,86 @@ export interface DaySummary {
   }[];
   byCashier: { cashierId: string; name: string; salesCount: number; revenue: number }[];
   byPayment: { paymentMethod: string; salesCount: number; revenue: number }[];
+  expenses: Expense[];
+  closes: DayClose[];
   alerts: { type: string; productId: string; name: string; kg: number; message: string }[];
+}
+
+export interface Customer {
+  id: string;
+  name: string;
+  phone: string | null;
+  createdAt: string;
+  creditTotal: number;
+  paidTotal: number;
+  owed: number;
+  lastActivityAt: string | null;
+}
+
+export interface CustomerStatement {
+  customer: { id: string; name: string; phone: string | null; createdAt: string };
+  owed: number;
+  entries: { type: 'SALE' | 'PAYMENT'; id: string; at: string; amount: number; label: string; detail: string; balance: number }[];
+}
+
+export interface MpesaConfigView {
+  mode: 'mock' | 'live';
+  configured: boolean;
+  type: 'PAYBILL' | 'TILL' | null;
+  shortcode: string | null;
+  tillNumber: string | null;
+  env: 'SANDBOX' | 'PRODUCTION' | null;
+  hasSecrets: boolean;
+  callbackReady: boolean;
+}
+
+export type ExpenseCategory = 'STOCK_PURCHASE' | 'TRANSPORT' | 'RENT' | 'SALARY' | 'ELECTRICITY' | 'PACKAGING' | 'LICENSES' | 'REPAIRS' | 'OTHER';
+
+export const EXPENSE_LABEL: Record<ExpenseCategory, string> = {
+  STOCK_PURCHASE: 'Meat / stock bought',
+  TRANSPORT: 'Transport',
+  RENT: 'Rent',
+  SALARY: 'Salaries',
+  ELECTRICITY: 'Electricity and water',
+  PACKAGING: 'Packaging',
+  LICENSES: 'Licences',
+  REPAIRS: 'Repairs',
+  OTHER: 'Other',
+};
+
+export interface Expense {
+  id: string;
+  category: ExpenseCategory;
+  description: string | null;
+  amount: number;
+  paidFromCash: boolean;
+  kg: number | null;
+  createdAt: string;
+  createdBy: { name: string };
+  product: { name: string } | null;
+}
+
+export interface DayClose {
+  id: string;
+  date: string;
+  openingFloat: number;
+  countedCash: number;
+  cashSales: number;
+  cashPayments: number;
+  cashExpenses: number;
+  expectedCash: number;
+  difference: number;
+  mpesaSales: number;
+  creditSales: number;
+  note: string | null;
+  createdAt: string;
+  cashier: { name: string };
+}
+
+export interface ShopDetails {
+  id: string;
+  name: string;
+  phone: string | null;
+  address: string | null;
+  receiptFooter: string | null;
 }

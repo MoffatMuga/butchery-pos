@@ -1,7 +1,23 @@
 import { api, ApiError } from './api';
-import { buildPushSale } from './payload';
+import { buildPushClose, buildPushCustomer, buildPushExpense, buildPushPayment, buildPushSale } from './payload';
 import { kgToGrams, priceToCents } from './money';
-import { markRejected, markSales, pendingSalesForUpload, replaceProducts } from './db';
+import {
+  kvSet,
+  markCloses,
+  markCustomers,
+  markExpenses,
+  pendingClosesForUpload,
+  pendingExpensesForUpload,
+  saveShopProfile,
+  markPayments,
+  markRejected,
+  markSales,
+  pendingCustomersForUpload,
+  pendingPaymentsForUpload,
+  pendingSalesForUpload,
+  replaceCustomers,
+  replaceProducts,
+} from './db';
 
 export interface SyncCredentials {
   apiUrl: string;
@@ -43,14 +59,44 @@ async function doSync(creds: SyncCredentials): Promise<SyncResult> {
   let rejected = 0;
   let stillPending = 0;
 
-  // ---- push ----
+  // ---- push customers and their payments first: a credit sale may point at a customer added on this phone ----
+  {
+    const customers = await pendingCustomersForUpload(BATCH);
+    const payments = await pendingPaymentsForUpload(BATCH);
+    const expenses = await pendingExpensesForUpload(BATCH);
+    if (customers.length + payments.length + expenses.length > 0) {
+      const res = await api.push(creds.apiUrl, creds.token, creds.deviceId, {
+        sales: [],
+        customers: customers.map(buildPushCustomer),
+        payments: payments.map(buildPushPayment),
+        expenses: expenses.map(buildPushExpense),
+      });
+      await markExpenses(res.expenses?.accepted ?? [], 'SYNCED');
+      for (const r of (res.expenses?.rejected ?? []).filter((x) => !TRANSIENT_REASONS.has(x.reason))) {
+        await markExpenses([r.id], 'REJECTED', r.reason);
+        rejected += 1;
+      }
+      await markCustomers(res.customers?.accepted ?? [], 'SYNCED');
+      await markPayments(res.payments?.accepted ?? [], 'SYNCED');
+      for (const r of (res.customers?.rejected ?? []).filter((x) => !TRANSIENT_REASONS.has(x.reason))) {
+        await markCustomers([r.id], 'REJECTED', r.reason);
+        rejected += 1;
+      }
+      for (const r of (res.payments?.rejected ?? []).filter((x) => !TRANSIENT_REASONS.has(x.reason))) {
+        await markPayments([r.id], 'REJECTED', r.reason);
+        rejected += 1;
+      }
+    }
+  }
+
+  // ---- push sales ----
   for (;;) {
     const batch = await pendingSalesForUpload(BATCH);
     if (batch.length === 0) break;
 
     const payload = batch.map(({ sale, items }) => buildPushSale(sale, items, creds.deviceId));
 
-    const res = await api.push(creds.apiUrl, creds.token, creds.deviceId, payload);
+    const res = await api.push(creds.apiUrl, creds.token, creds.deviceId, { sales: payload });
 
     const ok = [...res.created, ...res.duplicates];
     await markSales(ok, 'SYNCED');
@@ -68,6 +114,20 @@ async function doSync(creds: SyncCredentials): Promise<SyncResult> {
     if (ok.length + permanent.length === 0) break;
   }
 
+  // ---- push the day's cash counts last: the server adds up that day's sales when it saves one ----
+  {
+    const closes = await pendingClosesForUpload(50);
+    // A count is only worth sending once every sale and expense before it has gone up
+    if (closes.length > 0 && stillPending === 0) {
+      const res = await api.push(creds.apiUrl, creds.token, creds.deviceId, { sales: [], closes: closes.map(buildPushClose) });
+      await markCloses(res.closes?.accepted ?? [], 'SYNCED');
+      for (const r of (res.closes?.rejected ?? []).filter((x) => !TRANSIENT_REASONS.has(x.reason))) {
+        await markCloses([r.id], 'REJECTED', r.reason);
+        rejected += 1;
+      }
+    }
+  }
+
   // ---- pull ----
   const pull = await api.pull(creds.apiUrl, creds.token);
   const stockById = new Map(pull.stock.map((s) => [s.productId, kgToGrams(s.remainingKg)]));
@@ -80,6 +140,10 @@ async function doSync(creds: SyncCredentials): Promise<SyncResult> {
       stockG: stockById.get(p.id) ?? 0,
     })),
   );
+
+  await replaceCustomers(pull.customers.map((c) => ({ id: c.id, name: c.name, phone: c.phone, owedCents: priceToCents(c.owed) })));
+  await saveShopProfile({ phone: pull.business.phone ?? null, address: pull.business.address ?? null, footer: pull.business.receiptFooter ?? null });
+  await kvSet('mpesa_enabled', pull.mpesa.enabled ? '1' : '0');
 
   return { uploaded, rejected, stillPending, pulled: true };
 }

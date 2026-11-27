@@ -13,6 +13,11 @@ import { SyncModule } from './sync/sync.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { DevicesModule } from './devices/devices.module';
 import { StatsModule } from './stats/stats.module';
+import { CustomersModule } from './customers/customers.module';
+import { MpesaModule } from './mpesa/mpesa.module';
+import { ShopModule } from './shop/shop.module';
+import { ExpensesModule } from './expenses/expenses.module';
+import { ClosesModule } from './closes/closes.module';
 import { HealthController } from './health.controller';
 import { DecimalInterceptor } from './common/decimal.interceptor';
 
@@ -31,6 +36,11 @@ import { DecimalInterceptor } from './common/decimal.interceptor';
     SyncModule,
     DashboardModule,
     StatsModule,
+    CustomersModule,
+    MpesaModule,
+    ShopModule,
+    ExpensesModule,
+    ClosesModule,
   ],
   controllers: [HealthController],
   providers: [

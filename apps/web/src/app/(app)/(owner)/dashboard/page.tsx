@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import DateFilter from '@/components/owner/DateFilter';
+import { EXPENSE_LABEL } from '@/lib/types';
 import { Card, EmptyState, KpiCard, Notice, PageHeader, Pill, SectionTitle, tdCls, thCls } from '@/components/ui';
 import { apiSafe, TZ_OFFSET } from '@/lib/server';
 import { fmtDayLong, fmtKes, fmtKg, fmtSignedKg, isDateParam, PAYMENT_LABEL, todayLocal } from '@/lib/format';
@@ -38,10 +39,12 @@ function Content({ s, isToday }: { s: DaySummary; isToday: boolean }) {
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <KpiCard tone="brand" label="Sales" value={fmtKes(s.totals.revenue, 0)} hint={`${s.totals.salesCount} ${s.totals.salesCount === 1 ? 'sale' : 'sales'}`} />
         <KpiCard label="Kg sold" value={fmtKg(s.totals.soldKg)} />
         <KpiCard label="Average sale" value={fmtKes(s.totals.salesCount ? s.totals.revenue / s.totals.salesCount : 0, 0)} />
+        <KpiCard label="Spent" value={fmtKes(s.totals.expenses, 0)} hint="Meat bought and other costs" />
+        <KpiCard tone={s.totals.profit < 0 ? 'warn' : 'default'} label="Profit" value={fmtKes(s.totals.profit, 0)} hint="Sales minus spending" />
         <KpiCard
           tone={s.totals.unaccountedKg > 0 ? 'warn' : 'default'}
           label="Missing stock"
@@ -117,6 +120,57 @@ function Content({ s, isToday }: { s: DaySummary; isToday: boolean }) {
           </table>
         </div>
       </Card>
+
+      <SectionTitle>Cash count at closing</SectionTitle>
+      <Card className="overflow-hidden">
+        {s.closes.length === 0 ? (
+          <EmptyState title={isToday ? 'Not closed yet' : 'No cash count for this day'} hint="Cashiers count the till in the app under My day." />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="border-b border-stone-200 bg-stone-50">
+                <tr>
+                  <th className={thCls}>Cashier</th>
+                  <th className={`${thCls} text-right`}>Expected</th>
+                  <th className={`${thCls} text-right`}>Counted</th>
+                  <th className={`${thCls} text-right`}>Difference</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {s.closes.map((c) => (
+                  <tr key={c.id}>
+                    <td className={`${tdCls} font-medium`}>{c.cashier.name}</td>
+                    <td className={`${tdCls} text-right`}>{fmtKes(c.expectedCash)}</td>
+                    <td className={`${tdCls} text-right`}>{fmtKes(c.countedCash)}</td>
+                    <td className={`${tdCls} text-right`}>
+                      {c.difference === 0 ? <Pill tone="green">Balanced</Pill> : <Pill tone={c.difference < 0 ? 'red' : 'amber'}>{c.difference < 0 ? 'Short' : 'Over'} {fmtKes(Math.abs(c.difference))}</Pill>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      {s.expenses.length > 0 ? (
+        <>
+          <SectionTitle>Spending</SectionTitle>
+          <Card className="overflow-hidden">
+            <table className="w-full text-sm">
+              <tbody className="divide-y divide-stone-100">
+                {s.expenses.map((x) => (
+                  <tr key={x.id}>
+                    <td className={`${tdCls} font-medium`}>{EXPENSE_LABEL[x.category]}{x.description ? <span className="font-normal text-stone-500"> · {x.description}</span> : null}</td>
+                    <td className={`${tdCls} text-stone-500`}>{x.createdBy.name}</td>
+                    <td className={`${tdCls} text-right font-medium`}>{fmtKes(x.amount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+        </>
+      ) : null}
 
       <div className="mt-8 grid gap-6 md:grid-cols-2">
         <div>

@@ -7,16 +7,38 @@ export interface ReceiptItem {
   amountCents: number;
 }
 
+/** What the owner chose to print on every receipt, besides the shop's name */
+export interface ShopProfile {
+  phone?: string | null;
+  address?: string | null;
+  footer?: string | null;
+}
+
+export const DEFAULT_FOOTER = 'Thank you, karibu tena!';
+
 export interface Receipt {
   businessName: string;
+  shop?: ShopProfile | null;
   receiptNo: string;
   createdAt: string; // ISO
   cashierName: string;
-  paymentMethod: 'CASH' | 'MPESA_MANUAL';
+  paymentMethod: PaymentMethod;
   paymentRef?: string | null;
+  /** Credit sales: who owes, and what they owe in total right now (including this sale) */
+  customerName?: string | null;
+  balanceCents?: number | null;
   items: ReceiptItem[];
   totalCents: number;
 }
+
+export type PaymentMethod = 'CASH' | 'MPESA_MANUAL' | 'MPESA' | 'CREDIT';
+
+export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
+  CASH: 'Cash',
+  MPESA_MANUAL: 'M-Pesa',
+  MPESA: 'M-Pesa',
+  CREDIT: 'On credit',
+};
 
 /** 58mm thermal printers fit 32 characters per line, 80mm fits 48. */
 export const WIDTH_58MM = 32;
@@ -27,16 +49,29 @@ const center = (text: string, width: number) => {
   return ' '.repeat(Math.max(0, Math.floor((width - t.length) / 2))) + t;
 };
 
+/** Breaks a long line (an address, say) into centred lines that fit the paper */
+const wrapCentered = (text: string, width: number): string[] => {
+  const out: string[] = [];
+  let line = '';
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const w = word.slice(0, width);
+    if (!line) line = w;
+    else if (line.length + 1 + w.length <= width) line += ' ' + w;
+    else {
+      out.push(line);
+      line = w;
+    }
+  }
+  if (line) out.push(line);
+  return out.map((l) => center(l, width));
+};
+
 const leftRight = (left: string, right: string, width: number) => {
   const space = width - left.length - right.length;
   if (space >= 1) return left + ' '.repeat(space) + right;
   return left.slice(0, Math.max(1, width - right.length - 1)) + ' ' + right;
 };
 
-const PAYMENT_LABEL: Record<Receipt['paymentMethod'], string> = {
-  CASH: 'Cash',
-  MPESA_MANUAL: 'M-Pesa',
-};
 
 /** "24 Nov 2026 14:05" in the phone's local time */
 export function formatDateTime(iso: string): string {
@@ -56,6 +91,8 @@ export function buildReceiptLines(r: Receipt, width: number = WIDTH_58MM): strin
   const lines: string[] = [];
 
   lines.push(center(r.businessName.toUpperCase(), width));
+  if (r.shop?.address?.trim()) lines.push(...wrapCentered(r.shop.address.trim(), width));
+  if (r.shop?.phone?.trim()) lines.push(center(`Tel: ${r.shop.phone.trim()}`, width));
   lines.push(center('SALES RECEIPT', width));
   lines.push(rule);
   lines.push(leftRight('Receipt', r.receiptNo, width));
@@ -78,8 +115,13 @@ export function buildReceiptLines(r: Receipt, width: number = WIDTH_58MM): strin
   lines.push(leftRight('TOTAL (KES)', formatMoney(r.totalCents), width));
   lines.push(leftRight('Paid by', PAYMENT_LABEL[r.paymentMethod], width));
   if (r.paymentRef) lines.push(leftRight('Ref', r.paymentRef.slice(0, 20), width));
+  if (r.paymentMethod === 'CREDIT') {
+    lines.push(center('** NOT PAID - ON CREDIT **', width));
+    if (r.customerName) lines.push(leftRight('Customer', r.customerName, width));
+    if (r.balanceCents != null) lines.push(leftRight('Total owed', formatMoney(r.balanceCents), width));
+  }
   lines.push(rule);
-  lines.push(center('Thank you, karibu tena!', width));
+  lines.push(center(r.shop?.footer?.trim() || DEFAULT_FOOTER, width));
   return lines;
 }
 

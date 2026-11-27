@@ -30,6 +30,23 @@ enum PaymentMethod {
   CASH
   MPESA_MANUAL
   MPESA
+  CREDIT
+}
+
+enum MpesaStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+enum MpesaType {
+  PAYBILL
+  TILL
+}
+
+enum MpesaEnv {
+  SANDBOX
+  PRODUCTION
 }
 
 model Business {
@@ -38,12 +55,23 @@ model Business {
   status    BusinessStatus @default(ACTIVE)
   createdAt DateTime       @default(now())
 
+  // printed on every receipt; the owner edits these on the web dashboard
+  phone         String?
+  address       String?
+  receiptFooter String?
+
   users          User[]
   products       Product[]
   devices        Device[]
   sales          Sale[]
   stockMovements StockMovement[]
   auditLogs      AuditLog[]
+  customers        Customer[]
+  customerPayments CustomerPayment[]
+  mpesaConfig      MpesaConfig?
+  mpesaPayments    MpesaPayment[]
+  expenses         Expense[]
+  dayCloses        DayClose[]
 
   @@map("businesses")
 }
@@ -61,6 +89,10 @@ model User {
   business       Business?       @relation(fields: [businessId], references: [id])
   sales          Sale[]
   stockMovements StockMovement[]
+  customerPayments CustomerPayment[]
+  mpesaPayments    MpesaPayment[]
+  expenses         Expense[]
+  dayCloses        DayClose[]
 
   @@index([businessId])
   @@map("users")
@@ -78,6 +110,7 @@ model Product {
   business       Business        @relation(fields: [businessId], references: [id])
   saleItems      SaleItem[]
   stockMovements StockMovement[]
+  expenses       Expense[]
 
   @@unique([businessId, name])
   @@map("products")
@@ -133,6 +166,8 @@ model Sale {
   total         Decimal       @db.Decimal(12, 2)
   paymentMethod PaymentMethod
   paymentRef    String?
+  customerId    String? // set when paymentMethod is CREDIT (the customer owes this sale's total)
+  mpesaPaymentId String? @unique // set when the money was confirmed by an M-Pesa STK push
   createdAt     DateTime // when the sale happened on the phone
   syncedAt      DateTime      @default(now())
 
@@ -141,8 +176,11 @@ model Sale {
   device         Device?         @relation(fields: [deviceId], references: [id])
   items          SaleItem[]
   stockMovements StockMovement[]
+  customer       Customer?       @relation(fields: [customerId], references: [id])
+  mpesaPayment   MpesaPayment?   @relation(fields: [mpesaPaymentId], references: [id])
 
   @@unique([businessId, receiptNo])
+  @@index([customerId])
   @@index([businessId, createdAt])
   @@map("sales")
 }
@@ -178,4 +216,147 @@ model AuditLog {
 
   @@index([businessId, createdAt])
   @@map("audit_log")
+}
+
+// A person who buys on credit ("deni"). id is made on the phone so a customer can be added offline.
+// What they owe = credit sales to them - payments they made. It is never stored, always calculated.
+model Customer {
+  id         String   @id
+  businessId String
+  name       String
+  phone      String?
+  createdAt  DateTime @default(now())
+
+  business Business          @relation(fields: [businessId], references: [id])
+  sales    Sale[]
+  payments CustomerPayment[]
+
+  @@index([businessId, name])
+  @@map("customers")
+}
+
+// Money a customer paid towards what they owe. id is made on the phone, so uploads can be retried safely.
+model CustomerPayment {
+  id          String        @id
+  businessId  String
+  customerId  String
+  amount      Decimal       @db.Decimal(12, 2)
+  method      PaymentMethod
+  ref         String?
+  createdById String
+  createdAt   DateTime // when it happened on the phone
+  syncedAt    DateTime      @default(now())
+
+  business  Business @relation(fields: [businessId], references: [id])
+  customer  Customer @relation(fields: [customerId], references: [id])
+  createdBy User     @relation(fields: [createdById], references: [id])
+
+  @@index([customerId])
+  @@index([businessId, createdAt])
+  @@map("customer_payments")
+}
+
+// Each business receives M-Pesa on its own paybill or till. Secrets are stored encrypted and never sent back out.
+model MpesaConfig {
+  businessId         String    @id
+  type               MpesaType
+  shortcode          String // paybill number, or the till's store number
+  tillNumber         String? // only for TILL (PartyB)
+  env                MpesaEnv  @default(PRODUCTION)
+  passkeyEnc         String
+  consumerKeyEnc     String
+  consumerSecretEnc  String
+  updatedAt          DateTime  @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id])
+
+  @@map("mpesa_configs")
+}
+
+// One STK push request ("please enter your M-Pesa PIN") and how it ended.
+// id is made on the phone so a retried request never charges the customer twice.
+model MpesaPayment {
+  id                String      @id
+  businessId        String
+  createdById       String
+  phone             String // 2547XXXXXXXX
+  amount            Decimal     @db.Decimal(12, 2)
+  status            MpesaStatus @default(PENDING)
+  checkoutRequestId String?     @unique
+  receipt           String? // e.g. SJK4H2L9QZ
+  resultDesc        String?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id])
+  createdBy User    @relation(fields: [createdById], references: [id])
+  sale     Sale?
+
+  @@index([businessId, createdAt])
+  @@map("mpesa_payments")
+}
+
+enum ExpenseCategory {
+  STOCK_PURCHASE
+  TRANSPORT
+  RENT
+  SALARY
+  ELECTRICITY
+  PACKAGING
+  LICENSES
+  REPAIRS
+  OTHER
+}
+
+// Money the shop spent. A STOCK_PURCHASE can also say which product and how many kg came in,
+// and then the stock goes up by that much automatically.
+// id is made on the phone, so an upload can be retried safely.
+model Expense {
+  id            String          @id
+  businessId    String
+  createdById   String
+  category      ExpenseCategory
+  description   String?
+  amount        Decimal         @db.Decimal(12, 2)
+  paidFromCash  Boolean         @default(true) // taken out of the till, so the daily cash count must allow for it
+  productId     String?
+  kg            Decimal?        @db.Decimal(10, 3)
+  createdAt     DateTime // when it happened on the phone
+  syncedAt      DateTime        @default(now())
+
+  business  Business @relation(fields: [businessId], references: [id])
+  createdBy User     @relation(fields: [createdById], references: [id])
+  product   Product? @relation(fields: [productId], references: [id])
+
+  @@index([businessId, createdAt])
+  @@map("expenses")
+}
+
+// A cashier counting their cash at the end of the day.
+// expected = float + cash sales + cash received from customers - cash expenses; difference = counted - expected.
+// The server works out the expected figures itself from what it has recorded; the phone's own sums are only for show.
+model DayClose {
+  id               String   @id
+  businessId       String
+  cashierId        String
+  date             String // the shop's calendar day, YYYY-MM-DD
+  openingFloat     Decimal  @db.Decimal(12, 2)
+  countedCash      Decimal  @db.Decimal(12, 2)
+  cashSales        Decimal  @db.Decimal(12, 2)
+  cashPayments     Decimal  @db.Decimal(12, 2)
+  cashExpenses     Decimal  @db.Decimal(12, 2)
+  expectedCash     Decimal  @db.Decimal(12, 2)
+  difference       Decimal  @db.Decimal(12, 2)
+  mpesaSales       Decimal  @db.Decimal(12, 2)
+  creditSales      Decimal  @db.Decimal(12, 2)
+  note             String?
+  createdAt        DateTime // when it was closed on the phone
+  syncedAt         DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id])
+  cashier  User     @relation(fields: [cashierId], references: [id])
+
+  @@unique([businessId, cashierId, date])
+  @@index([businessId, date])
+  @@map("day_closes")
 }

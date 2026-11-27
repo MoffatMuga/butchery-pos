@@ -13,6 +13,10 @@ interface SalesDayRow {
   sales: number;
   revenue: string;
 }
+interface ExpenseDayRow {
+  day: string;
+  total: string;
+}
 interface KgDayRow {
   day: string;
   kg: string;
@@ -55,7 +59,9 @@ export class StatsService {
     const offsetSql = Prisma.raw(String(Math.trunc(Number.isFinite(offset) ? offset : 180)));
     const salesFilter = businessId ? Prisma.sql`AND s."businessId" = ${businessId}` : Prisma.empty;
 
-    const [salesRows, kgRows] = await Promise.all([
+    const expenseFilter = businessId ? Prisma.sql`AND e."businessId" = ${businessId}` : Prisma.empty;
+
+    const [salesRows, kgRows, expenseRows] = await Promise.all([
       this.prisma.$queryRaw<SalesDayRow[]>(Prisma.sql`
         SELECT to_char(s."createdAt" + (${offsetSql} * interval '1 minute'), 'YYYY-MM-DD') AS day,
                COUNT(*)::int AS sales,
@@ -72,14 +78,26 @@ export class StatsService {
         WHERE s."createdAt" >= ${startIso}::text::timestamp AND s."createdAt" < ${endIso}::text::timestamp ${salesFilter}
         GROUP BY 1
       `),
+      this.prisma.$queryRaw<ExpenseDayRow[]>(Prisma.sql`
+        SELECT to_char(e."createdAt" + (${offsetSql} * interval '1 minute'), 'YYYY-MM-DD') AS day,
+               COALESCE(SUM(e."amount"), 0)::text AS total
+        FROM "expenses" e
+        WHERE e."createdAt" >= ${startIso}::text::timestamp AND e."createdAt" < ${endIso}::text::timestamp ${expenseFilter}
+        GROUP BY 1
+      `),
     ]);
 
     const kgByDay = new Map(kgRows.map((r) => [r.day, Number(r.kg)]));
-    const rows: Partial<DayRow>[] = salesRows.map((r) => ({
-      date: r.day,
-      revenue: Number(r.revenue),
-      salesCount: Number(r.sales),
-      soldKg: kgByDay.get(r.day) ?? 0,
+    const expensesByDay = new Map(expenseRows.map((r) => [r.day, Number(r.total)]));
+    // A day with expenses but no sales still needs a row, or its cost would vanish from the graph
+    const salesByDay = new Map(salesRows.map((r) => [r.day, r]));
+    const allDays = new Set([...salesByDay.keys(), ...expensesByDay.keys()]);
+    const rows: Partial<DayRow>[] = [...allDays].map((day) => ({
+      date: day,
+      revenue: Number(salesByDay.get(day)?.revenue ?? 0),
+      salesCount: Number(salesByDay.get(day)?.sales ?? 0),
+      soldKg: kgByDay.get(day) ?? 0,
+      expenses: expensesByDay.get(day) ?? 0,
     }));
     const daily = fillDays(fromDate, days, rows);
 

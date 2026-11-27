@@ -4,8 +4,17 @@
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 
-const [phone, password] = process.argv.slice(2);
-if (!phone || !password || password.length < 8) {
+// Phones are stored as 2547XXXXXXXX, so 0700000000 and +254 700 000 000 both mean 254700000000
+function normalizePhone(input) {
+  const digits = String(input ?? '').replace(/[\s\-().]/g, '').replace(/^\+/, '');
+  if (/^0[17]\d{8}$/.test(digits)) return '254' + digits.slice(1);
+  if (/^[17]\d{8}$/.test(digits)) return '254' + digits;
+  return digits;
+}
+
+const [rawPhone, password] = process.argv.slice(2);
+const phone = normalizePhone(rawPhone);
+if (!rawPhone || !password || password.length < 8) {
   console.error('Usage: node scripts/set-password.mjs <phone> "<new password, at least 8 characters>"');
   process.exit(1);
 }
