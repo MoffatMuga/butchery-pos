@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import DateFilter from '@/components/owner/DateFilter';
-import { Card, EmptyState, Notice, PageHeader } from '@/components/ui';
+import { Card, EmptyState, Notice, PageHeader, Pill } from '@/components/ui';
 import { apiSafe, TZ_OFFSET } from '@/lib/server';
 import { dayBoundsIso, fmtDateTime, fmtDayLong, fmtKes, fmtKg, fmtMoney, isDateParam, PAYMENT_LABEL, todayLocal } from '@/lib/format';
 import type { SaleListItem } from '@/lib/types';
@@ -43,8 +43,11 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
                     <div className="text-sm font-semibold">{s.receiptNo}</div>
                     <div className="truncate text-xs text-stone-500">
                       {fmtDateTime(s.createdAt)} · {s.cashier.name} · {PAYMENT_LABEL[s.paymentMethod] ?? s.paymentMethod}
+                      {s.paymentMethod === 'CREDIT' && s.customer ? ` (${s.customer.name})` : ''}
                     </div>
                   </div>
+                  {s.mpesaPaymentId ? <Pill tone="green">M-Pesa confirmed</Pill> : null}
+                  {s.paymentMethod === 'CREDIT' ? <Pill tone="amber">Credit</Pill> : null}
                   <div className="text-sm font-semibold">{fmtKes(s.total)}</div>
                   <span aria-hidden className="text-stone-400 transition-transform group-open:rotate-90">
                     ›

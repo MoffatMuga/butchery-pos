@@ -53,3 +53,21 @@ export function priceToCents(price: number): number {
 export function kgToGrams(kg: number): number {
   return Math.round(kg * 1000);
 }
+
+/**
+ * "Give me KES 500 of beef": how many grams that buys at the given price per kg.
+ * Rounded to the nearest gram, so the weight is never exactly what 500.00 buys,
+ * which is why the line keeps the stated amount (the server allows up to one gram of difference).
+ */
+export function gramsForAmount(amountCentsValue: number, pricePerKgCents: number): number {
+  if (pricePerKgCents <= 0 || amountCentsValue <= 0) return 0;
+  return Math.round((amountCentsValue * 1000) / pricePerKgCents);
+}
+
+/** Parses money typed by a person ("500", "1,250", "250.50") into cents. Returns null if not valid. */
+export function parseAmountToCents(text: string): number | null {
+  const cleaned = text.trim().replace(/[,\s]/g, '');
+  if (!/^\d*\.?\d{0,2}$/.test(cleaned) || cleaned === '' || cleaned === '.') return null;
+  const cents = Math.round(parseFloat(cleaned) * 100);
+  return Number.isFinite(cents) ? cents : null;
+}

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Card, EmptyState, Pill, ScreenHeader, SyncBadge, T } from '@/components/ui';
 import { listSales, SaleRow } from '@/lib/db';
 import { formatMoney } from '@/lib/money';
-import { formatDateTime } from '@/lib/receipt';
+import { formatDateTime, PAYMENT_LABEL } from '@/lib/receipt';
 import { useSession } from '@/lib/session';
 
 const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toDateString();
@@ -54,7 +54,7 @@ export default function History() {
               <View className="flex-1">
                 <T weight="semibold">{item.receiptNo}</T>
                 <T className="text-xs text-stone-500">
-                  {formatDateTime(item.createdAt)} · {item.paymentMethod === 'CASH' ? 'Cash' : 'M-Pesa'}
+                  {formatDateTime(item.createdAt)} · {PAYMENT_LABEL[item.paymentMethod]}{item.customerName ? ` (${item.customerName})` : ''}
                 </T>
                 {item.status === 'REJECTED' && item.error ? (
                   <T className="text-xs text-red-700 mt-1" numberOfLines={2}>

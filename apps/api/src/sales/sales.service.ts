@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { MovementType, Role } from '@prisma/client';
+import { MovementType, PaymentMethod, Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser, requireBusinessId } from '../auth/auth.types';
 import { isUniqueViolation } from '../common/audit';
@@ -66,6 +66,34 @@ export class SalesService {
 
     const { lines, total } = priceSale(dto.items);
 
+    // Credit sales must say who owes the money, and that person must belong to this business
+    let customerId: string | null = null;
+    if (dto.paymentMethod === PaymentMethod.CREDIT) {
+      if (!dto.customerId) throw new BadRequestException('A credit sale needs a customer');
+      const customer = await this.prisma.customer.findFirst({
+        where: { id: dto.customerId, businessId },
+        select: { id: true },
+      });
+      if (!customer) throw new BadRequestException('Unknown customer. Sync the customer first.');
+      customerId = customer.id;
+    }
+
+    // An M-Pesa sale that claims to come from an STK push must match a real, successful, unused payment
+    let mpesaPaymentId: string | null = null;
+    let paymentRef = dto.paymentRef;
+    if (dto.mpesaPaymentId) {
+      const pay = await this.prisma.mpesaPayment.findFirst({
+        where: { id: dto.mpesaPaymentId, businessId },
+        include: { sale: { select: { id: true } } },
+      });
+      if (!pay || pay.status !== 'SUCCESS') throw new BadRequestException('The M-Pesa payment was not confirmed');
+      if (pay.sale && pay.sale.id !== dto.id) throw new BadRequestException('That M-Pesa payment was already used for another sale');
+      // STK pushes are whole shillings, so the sale total may differ by less than one shilling
+      if (pay.amount.sub(total).abs().gte(1)) throw new BadRequestException('The M-Pesa amount does not match the sale total');
+      mpesaPaymentId = pay.id;
+      paymentRef = paymentRef || pay.receipt || undefined;
+    }
+
     try {
       await this.prisma.$transaction(async (tx) => {
         await tx.sale.create({
@@ -77,7 +105,9 @@ export class SalesService {
             receiptNo: dto.receiptNo,
             total,
             paymentMethod: dto.paymentMethod,
-            paymentRef: dto.paymentRef,
+            paymentRef,
+            customerId,
+            mpesaPaymentId,
             createdAt,
             items: {
               create: lines.map((l) => ({
@@ -133,6 +163,7 @@ export class SalesService {
         items: true,
         cashier: { select: { name: true } },
         device: { select: { code: true } },
+        customer: { select: { id: true, name: true } },
       },
       orderBy: { createdAt: 'desc' },
       take: q.limit ?? 100,

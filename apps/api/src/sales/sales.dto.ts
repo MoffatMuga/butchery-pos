@@ -30,6 +30,13 @@ export class SaleItemDto {
   @Min(0)
   @Max(1_000_000)
   pricePerKg: number;
+
+  /** Only for "sell by amount": the exact money the customer asked for. The server checks it against weight x price. */
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(10_000_000)
+  amount?: number;
 }
 
 export class SaleDto {
@@ -48,6 +55,16 @@ export class SaleDto {
   @IsOptional()
   @IsString()
   paymentRef?: string;
+
+  /** Required when paymentMethod is CREDIT: who owes this sale */
+  @IsOptional()
+  @IsUUID()
+  customerId?: string;
+
+  /** Set when the money came through an M-Pesa STK push (see /mpesa/stk). The server checks it really was paid. */
+  @IsOptional()
+  @IsUUID()
+  mpesaPaymentId?: string;
 
   /** When the sale happened on the phone (ISO 8601) */
   @IsDateString()
