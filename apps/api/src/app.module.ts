@@ -1,0 +1,41 @@
+import { Module } from '@nestjs/common';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { ConfigModule } from '@nestjs/config';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { PrismaModule } from './prisma/prisma.module';
+import { AuthModule } from './auth/auth.module';
+import { BusinessesModule } from './businesses/businesses.module';
+import { UsersModule } from './users/users.module';
+import { ProductsModule } from './products/products.module';
+import { StockModule } from './stock/stock.module';
+import { SalesModule } from './sales/sales.module';
+import { SyncModule } from './sync/sync.module';
+import { DashboardModule } from './dashboard/dashboard.module';
+import { DevicesModule } from './devices/devices.module';
+import { StatsModule } from './stats/stats.module';
+import { HealthController } from './health.controller';
+import { DecimalInterceptor } from './common/decimal.interceptor';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 300 }]),
+    PrismaModule,
+    AuthModule,
+    BusinessesModule,
+    UsersModule,
+    ProductsModule,
+    StockModule,
+    SalesModule,
+    DevicesModule,
+    SyncModule,
+    DashboardModule,
+    StatsModule,
+  ],
+  controllers: [HealthController],
+  providers: [
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_INTERCEPTOR, useClass: DecimalInterceptor },
+  ],
+})
+export class AppModule {}

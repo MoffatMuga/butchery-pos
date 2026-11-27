@@ -1,0 +1,181 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  OWNER
+  EMPLOYEE
+}
+
+enum BusinessStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum MovementType {
+  OPENING
+  RESTOCK
+  SALE
+  WASTAGE
+  ADJUSTMENT
+}
+
+enum PaymentMethod {
+  CASH
+  MPESA_MANUAL
+  MPESA
+}
+
+model Business {
+  id        String         @id @default(uuid())
+  name      String
+  status    BusinessStatus @default(ACTIVE)
+  createdAt DateTime       @default(now())
+
+  users          User[]
+  products       Product[]
+  devices        Device[]
+  sales          Sale[]
+  stockMovements StockMovement[]
+  auditLogs      AuditLog[]
+
+  @@map("businesses")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  businessId   String?
+  name         String
+  phone        String   @unique
+  passwordHash String
+  role         Role
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  business       Business?       @relation(fields: [businessId], references: [id])
+  sales          Sale[]
+  stockMovements StockMovement[]
+
+  @@index([businessId])
+  @@map("users")
+}
+
+model Product {
+  id         String   @id @default(uuid())
+  businessId String
+  name       String
+  pricePerKg Decimal  @db.Decimal(10, 2)
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  business       Business        @relation(fields: [businessId], references: [id])
+  saleItems      SaleItem[]
+  stockMovements StockMovement[]
+
+  @@unique([businessId, name])
+  @@map("products")
+}
+
+// A phone that sells. The server hands each phone a short code (D1, D2, ...)
+// that is used inside receipt numbers so offline phones never clash.
+model Device {
+  id         String    @id // UUID generated on the phone
+  businessId String
+  name       String
+  code       String
+  lastSyncAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  business Business @relation(fields: [businessId], references: [id])
+  sales    Sale[]
+
+  @@unique([businessId, code])
+  @@map("devices")
+}
+
+// Stock is never edited directly. Remaining kg = SUM(kg) of the ledger.
+// kg is signed: positive adds stock, negative removes it.
+model StockMovement {
+  id          String       @id @default(uuid())
+  businessId  String
+  productId   String
+  type        MovementType
+  kg          Decimal      @db.Decimal(10, 3)
+  note        String?
+  createdById String?
+  saleId      String?
+  createdAt   DateTime     @default(now())
+
+  business  Business @relation(fields: [businessId], references: [id])
+  product   Product  @relation(fields: [productId], references: [id])
+  createdBy User?    @relation(fields: [createdById], references: [id])
+  sale      Sale?    @relation(fields: [saleId], references: [id])
+
+  @@index([businessId, productId])
+  @@index([businessId, createdAt])
+  @@map("stock_movements")
+}
+
+// id is generated on the phone (UUID) so a retried upload is never counted twice.
+model Sale {
+  id            String        @id
+  businessId    String
+  cashierId     String
+  deviceId      String?
+  receiptNo     String
+  total         Decimal       @db.Decimal(12, 2)
+  paymentMethod PaymentMethod
+  paymentRef    String?
+  createdAt     DateTime // when the sale happened on the phone
+  syncedAt      DateTime      @default(now())
+
+  business       Business        @relation(fields: [businessId], references: [id])
+  cashier        User            @relation(fields: [cashierId], references: [id])
+  device         Device?         @relation(fields: [deviceId], references: [id])
+  items          SaleItem[]
+  stockMovements StockMovement[]
+
+  @@unique([businessId, receiptNo])
+  @@index([businessId, createdAt])
+  @@map("sales")
+}
+
+model SaleItem {
+  id          String  @id @default(uuid())
+  saleId      String
+  productId   String
+  productName String // snapshot, so renaming a product never rewrites old receipts
+  weightKg    Decimal @db.Decimal(10, 3)
+  pricePerKg  Decimal @db.Decimal(10, 2) // snapshot of the price at sale time
+  amount      Decimal @db.Decimal(12, 2)
+
+  sale    Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@index([saleId])
+  @@index([productId])
+  @@map("sale_items")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  businessId String?
+  userId     String?
+  action     String
+  entity     String
+  entityId   String?
+  meta       Json?
+  createdAt  DateTime @default(now())
+
+  business Business? @relation(fields: [businessId], references: [id])
+
+  @@index([businessId, createdAt])
+  @@map("audit_log")
+}
