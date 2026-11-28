@@ -24,13 +24,14 @@ export default function Signup() {
   const [ownerName, setOwnerName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
   const [accept, setAccept] = useState(false);
   const [apiUrl] = useState(savedApiUrl || (process.env.EXPO_PUBLIC_API_URL ?? ''));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const strong = password.length >= 8 && /[A-Za-z]/.test(password) && /\d/.test(password);
-  const ready = shopName.trim() && ownerName.trim() && phone.trim().length >= 9 && strong && accept;
+  const ready = shopName.trim() && ownerName.trim() && phone.trim().length >= 9 && strong && confirm === password && accept;
 
   async function submit() {
     setError(null);
@@ -100,6 +101,12 @@ export default function Signup() {
           Password
         </T>
         <TextInput value={password} onChangeText={setPassword} placeholder="At least 8, with a letter and a number" placeholderTextColor="#A8A29E" secureTextEntry autoCapitalize="none" className={input} />
+
+        <T weight="medium" className={label}>
+          Confirm password
+        </T>
+        <TextInput value={confirm} onChangeText={setConfirm} placeholder="Type the password again" placeholderTextColor="#A8A29E" secureTextEntry autoCapitalize="none" className={input} />
+        {confirm && confirm !== password ? <T className="text-xs text-amber-700 mt-1">The passwords do not match yet.</T> : null}
 
         <Pressable onPress={() => setAccept((v) => !v)} className="flex-row items-start gap-3 mt-5">
           <View className={`h-6 w-6 rounded-md border items-center justify-center ${accept ? 'bg-brand-600 border-brand-600' : 'bg-white border-stone-400'}`}>

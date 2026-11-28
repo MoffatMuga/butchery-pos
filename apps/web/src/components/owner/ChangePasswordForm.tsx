@@ -7,6 +7,7 @@ import { call } from '@/lib/client';
 export default function ChangePasswordForm() {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
+  const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -16,10 +17,16 @@ export default function ChangePasswordForm() {
     setBusy(true);
     setError(null);
     setDone(false);
+    if (next !== confirm) {
+      setBusy(false);
+      setError('The two new passwords do not match.');
+      return;
+    }
     try {
       await call('POST', 'auth/change-password', { currentPassword: current, newPassword: next });
       setCurrent('');
       setNext('');
+      setConfirm('');
       setDone(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not change the password.');
@@ -39,7 +46,11 @@ export default function ChangePasswordForm() {
           <label htmlFor="newpw" className={labelCls}>New password</label>
           <input id="newpw" type="password" autoComplete="new-password" className={inputCls} value={next} onChange={(e) => setNext(e.target.value)} required minLength={8} maxLength={72} />
         </div>
-        <button type="submit" disabled={busy || !current || next.length < 8} className={btnCls('primary')}>
+        <div>
+          <label htmlFor="newpw2" className={labelCls}>Confirm new password</label>
+          <input id="newpw2" type="password" autoComplete="new-password" className={inputCls} value={confirm} onChange={(e) => setConfirm(e.target.value)} required maxLength={72} />
+        </div>
+        <button type="submit" disabled={busy || !current || next.length < 8 || next !== confirm} className={btnCls('primary')}>
           {busy ? 'Saving…' : 'Change'}
         </button>
       </form>

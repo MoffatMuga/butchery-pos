@@ -13,6 +13,7 @@ export default function SignupForm() {
   const [ownerName, setOwnerName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -22,6 +23,10 @@ export default function SignupForm() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (password !== confirm) {
+      setError('The two passwords do not match.');
+      return;
+    }
     setBusy(true);
     try {
       const res = await fetch('/api/auth/register', {
@@ -75,6 +80,9 @@ export default function SignupForm() {
         <label htmlFor="spass" className={labelCls}>Password</label>
         <input id="spass" type="password" autoComplete="new-password" className={inputCls} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} maxLength={72} />
         <p className={`mt-1 text-xs ${password && !strong ? 'text-amber-700' : 'text-stone-500'}`}>At least 8 characters, with letters and numbers.</p>
+        <label htmlFor="spass2" className={labelCls}>Confirm password</label>
+        <input id="spass2" type="password" autoComplete="new-password" className={inputCls} value={confirm} onChange={(e) => setConfirm(e.target.value)} required maxLength={72} />
+        {confirm && confirm !== password ? <p className="mt-1 text-xs text-amber-700">Passwords do not match yet.</p> : null}
       </div>
       <label className="flex items-start gap-2 text-sm text-stone-600">
         <input type="checkbox" className="mt-1" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />

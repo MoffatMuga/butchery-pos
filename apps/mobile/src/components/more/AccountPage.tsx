@@ -12,6 +12,7 @@ export default function AccountPage() {
   const { session } = useSession();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
+  const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -26,6 +27,7 @@ export default function AccountPage() {
       setDone(true);
       setCurrent('');
       setNext('');
+      setConfirm('');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not change the password.');
     } finally {
@@ -40,10 +42,12 @@ export default function AccountPage() {
         <Card>
           <TextInput value={current} onChangeText={setCurrent} placeholder="Current password" placeholderTextColor="#A8A29E" secureTextEntry autoCapitalize="none" className={input} />
           <TextInput value={next} onChangeText={setNext} placeholder="New password" placeholderTextColor="#A8A29E" secureTextEntry autoCapitalize="none" className={`${input} mt-2`} />
+          <TextInput value={confirm} onChangeText={setConfirm} placeholder="Type the new password again" placeholderTextColor="#A8A29E" secureTextEntry autoCapitalize="none" className={`${input} mt-2`} />
+          {confirm && confirm !== next ? <T className="text-xs text-amber-700 mt-1.5">The passwords do not match yet.</T> : null}
           <T className="text-xs text-stone-500 mt-1.5">At least 8 characters, with a letter and a number.</T>
           {error ? <T className="text-red-700 text-sm mt-3">{error}</T> : null}
           {done ? <T className="text-green-700 text-sm mt-3">Password changed.</T> : null}
-          <Button title="Change password" onPress={save} loading={busy} disabled={!current || next.length < 8} className="mt-3" />
+          <Button title="Change password" onPress={save} loading={busy} disabled={!current || next.length < 8 || next !== confirm} className="mt-3" />
         </Card>
       </ScrollView>
     </View>

@@ -81,6 +81,10 @@ export default function Login() {
 
         <Button title="Sign in" onPress={submit} loading={busy} disabled={!phone || !password} className="mt-6" />
 
+        <T className="text-xs text-stone-500 text-center mt-4">
+          Forgot your password? Cashiers: ask your shop owner. Owners: contact support{process.env.EXPO_PUBLIC_SUPPORT_PHONE ? ` on ${process.env.EXPO_PUBLIC_SUPPORT_PHONE}` : ''}.
+        </T>
+
         <Pressable onPress={() => router.push('/signup')} className="mt-5 self-center" hitSlop={8}>
           <T weight="semibold" className="text-brand-700 text-sm">
             New here? Start your 14-day free trial
