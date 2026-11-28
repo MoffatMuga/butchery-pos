@@ -230,6 +230,13 @@ export const api = {
   updateProduct: (baseUrl: string, token: string, id: string, body: { pricePerKg?: number; active?: boolean }) =>
     request<ManagedProduct>(baseUrl, 'PATCH', `/products/${id}`, { token, body }),
 
+  /** Owner: add stock (RESTOCK / OPENING) or take spoilt goods off (WASTAGE). `kg` is always positive. */
+  addStockMovement: (baseUrl: string, token: string, body: { productId: string; type: 'RESTOCK' | 'WASTAGE' | 'OPENING'; kg: number; note?: string }) =>
+    request<unknown>(baseUrl, 'POST', '/stock/movements', { token, body }),
+  /** Owner: say what is physically on the shelf; the server records the difference. */
+  countStock: (baseUrl: string, token: string, body: { productId: string; countedKg: number; note?: string }) =>
+    request<unknown>(baseUrl, 'POST', '/stock/count', { token, body }),
+
   registerDevice: (baseUrl: string, token: string, deviceId: string, name: string) =>
     request<{ deviceId: string; code: string; name: string }>(baseUrl, 'POST', '/devices/register', {
       token,
