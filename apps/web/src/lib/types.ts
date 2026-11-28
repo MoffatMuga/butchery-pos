@@ -77,6 +77,8 @@ export interface BusinessDetail {
   name: string;
   status: BusinessStatus;
   createdAt: string;
+  trialEndsAt: string | null;
+  paidUntil: string | null;
   _count: { users: number; products: number; sales: number };
   users: BusinessUser[];
 }
@@ -86,6 +88,7 @@ export interface Product {
   name: string;
   pricePerKg: number;
   active: boolean;
+  priceSet?: boolean;
 }
 
 export interface StockRow {
@@ -232,3 +235,20 @@ export interface ShopDetails {
   address: string | null;
   receiptFooter: string | null;
 }
+
+export type SubscriptionState = 'UNLIMITED' | 'TRIAL' | 'ACTIVE' | 'GRACE' | 'EXPIRED';
+
+export interface Subscription {
+  state: SubscriptionState;
+  endsAt: string | null;
+  daysLeft: number | null;
+  lockedAt: string | null;
+}
+
+export const SHOP_TYPES = [
+  { value: 'BUTCHERY', label: 'Butchery', emoji: '🥩' },
+  { value: 'FISH', label: 'Fish', emoji: '🐟' },
+  { value: 'CEREALS', label: 'Cereals and dry goods', emoji: '🌾' },
+  { value: 'GROCERY', label: 'Fruits and vegetables', emoji: '🥬' },
+  { value: 'OTHER', label: 'Something else', emoji: '🛒' },
+] as const;

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useRouter } from 'expo-router';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, T } from '@/components/ui';
@@ -7,6 +8,7 @@ import { useSession } from '@/lib/session';
 export default function Login() {
   const { login, savedApiUrl } = useSession();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [apiUrl, setApiUrl] = useState(savedApiUrl);
@@ -40,7 +42,7 @@ export default function Login() {
             <Text className="text-4xl">🥩</Text>
           </View>
           <T weight="bold" className="text-2xl">
-            KiloPay
+            Butchery POS
           </T>
           <T className="text-stone-500 text-sm mt-1">Weigh. Sell. Print. Track.</T>
         </View>
@@ -78,6 +80,12 @@ export default function Login() {
         ) : null}
 
         <Button title="Sign in" onPress={submit} loading={busy} disabled={!phone || !password} className="mt-6" />
+
+        <Pressable onPress={() => router.push('/signup')} className="mt-5 self-center" hitSlop={8}>
+          <T weight="semibold" className="text-brand-700 text-sm">
+            New here? Start your 14-day free trial
+          </T>
+        </Pressable>
 
         <Pressable onPress={() => setShowServer((v) => !v)} className="mt-6 self-center" hitSlop={8}>
           <T className="text-stone-500 text-sm">{showServer ? 'Hide server settings' : 'Server settings'}</T>

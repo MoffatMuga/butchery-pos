@@ -53,12 +53,13 @@ export default function AddEmployeeForm() {
             Password
           </label>
           <div className="flex gap-2">
-            <input id="epass" className={`${inputCls} font-mono`} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
+            <input id="epass" className={`${inputCls} font-mono`} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
             <button type="button" onClick={() => setPassword(generatePassword())} className={`${btnCls('secondary')} shrink-0`}>
               Generate
             </button>
           </div>
         </div>
+        <p className="text-xs text-stone-500 sm:col-span-3">The password needs at least 8 characters with letters and numbers. Use Generate if you like.</p>
         <div className="sm:col-span-3">
           <button type="submit" disabled={busy} className={btnCls('primary')}>
             {busy ? 'Adding…' : 'Add cashier'}

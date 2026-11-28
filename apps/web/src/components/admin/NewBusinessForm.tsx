@@ -87,7 +87,7 @@ export default function NewBusinessForm() {
                 Starting password (at least 6 characters)
               </label>
               <div className="flex gap-2">
-                <input id="opass" className={`${inputCls} font-mono`} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
+                <input id="opass" className={`${inputCls} font-mono`} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
                 <button type="button" onClick={() => setPassword(generatePassword())} className={`${btnCls('secondary')} shrink-0`}>
                   Generate
                 </button>

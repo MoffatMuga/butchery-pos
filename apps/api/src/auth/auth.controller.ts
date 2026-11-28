@@ -1,18 +1,9 @@
 import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { IsString, MinLength } from 'class-validator';
 import { AuthService } from './auth.service';
+import { ChangePasswordDto, LoginDto, RegisterDto } from './auth.dto';
 import { CurrentUser, Public } from './decorators';
 import { AuthUser } from './auth.types';
-
-class LoginDto {
-  @IsString()
-  phone: string;
-
-  @IsString()
-  @MinLength(1)
-  password: string;
-}
 
 @Controller('auth')
 export class AuthController {
@@ -24,6 +15,21 @@ export class AuthController {
   @Post('login')
   login(@Body() dto: LoginDto) {
     return this.auth.login(dto.phone, dto.password);
+  }
+
+  /** Open to anyone, so it is strictly rate limited: 5 new shops per hour from one address */
+  @Public()
+  @Throttle({ default: { limit: 5, ttl: 3_600_000 } })
+  @Post('register')
+  register(@Body() dto: RegisterDto) {
+    return this.auth.register(dto);
+  }
+
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @HttpCode(200)
+  @Post('change-password')
+  changePassword(@CurrentUser() user: AuthUser, @Body() dto: ChangePasswordDto) {
+    return this.auth.changePassword(user.id, dto);
   }
 
   @Get('me')

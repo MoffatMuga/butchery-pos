@@ -4,6 +4,8 @@ import { NextRequest, NextResponse } from 'next/server';
  * Runs before every page. A quick first gate: no login cookie means the login page, and each kind of
  * person is kept to their own area. (Pages and the API check again, this just saves a round trip.)
  */
+const PUBLIC_INFO = new Set(['/terms', '/privacy', '/delete-account']);
+
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const hasToken = Boolean(req.cookies.get('bp_token')?.value);
@@ -18,7 +20,9 @@ export function proxy(req: NextRequest) {
   const home = role === 'SUPER_ADMIN' ? '/admin' : '/dashboard';
   const go = (to: string) => NextResponse.redirect(new URL(to, req.url));
 
-  if (pathname === '/login') return hasToken && role ? go(home) : NextResponse.next();
+  // pages anyone may open without signing in
+  if (PUBLIC_INFO.has(pathname)) return NextResponse.next();
+  if (pathname === '/login' || pathname === '/signup') return hasToken && role ? go(home) : NextResponse.next();
   if (!hasToken || !role) return go('/login');
 
   if (pathname === '/') return go(home);

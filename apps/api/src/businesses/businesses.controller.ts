@@ -3,7 +3,7 @@ import { Role } from '@prisma/client';
 import { CurrentUser, Roles } from '../auth/decorators';
 import { AuthUser } from '../auth/auth.types';
 import { BusinessesService } from './businesses.service';
-import { CreateBusinessDto, UpdateBusinessDto, UpdateBusinessUserDto } from './businesses.dto';
+import { CreateBusinessDto, ExtendDto, UpdateBusinessDto, UpdateBusinessUserDto } from './businesses.dto';
 
 @Roles(Role.SUPER_ADMIN)
 @Controller('businesses')
@@ -33,6 +33,11 @@ export class BusinessesController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.businesses.updateUser(id, userId, dto, user.id);
+  }
+
+  @Post(':id/extend')
+  extend(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ExtendDto, @CurrentUser() user: AuthUser) {
+    return this.businesses.extend(id, dto.days, user.id);
   }
 
   @Patch(':id')

@@ -1,8 +1,9 @@
-import { IsBoolean, IsNumber, IsOptional, IsString, Max, Min, MinLength } from 'class-validator';
+import { IsBoolean, IsNumber, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
 
 export class CreateProductDto {
   @IsString()
   @MinLength(2)
+  @MaxLength(40)
   name: string;
 
   /** Price per kg in KES */
@@ -16,6 +17,7 @@ export class UpdateProductDto {
   @IsOptional()
   @IsString()
   @MinLength(2)
+  @MaxLength(40)
   name?: string;
 
   @IsOptional()

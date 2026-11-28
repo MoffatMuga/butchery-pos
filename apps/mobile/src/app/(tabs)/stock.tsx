@@ -33,11 +33,7 @@ export default function Stock() {
         keyExtractor={(p) => p.id}
         contentContainerClassName="px-4 pb-8 gap-2"
         refreshControl={<RefreshControl refreshing={sync.syncing} onRefresh={syncNow} tintColor="#B42318" />}
-        ListHeaderComponent={
-          <T className="text-xs text-stone-500 mb-2">
-            Includes sales on this phone that have not uploaded yet. Owners add or correct stock on the web dashboard.
-          </T>
-        }
+        
         ListEmptyComponent={<EmptyState emoji="📦" title="No stock information yet" hint="Connect to the internet and pull down to refresh." />}
         renderItem={({ item }) => {
           const empty = item.remainingG <= 0;

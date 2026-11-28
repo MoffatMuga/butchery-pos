@@ -77,7 +77,7 @@ export default function UserActions({
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="New password"
-            minLength={6}
+            minLength={8}
             required
             aria-label={`New password for ${name}`}
           />

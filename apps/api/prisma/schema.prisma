@@ -13,6 +13,15 @@ enum Role {
   EMPLOYEE
 }
 
+/// What kind of shop. It only decides which starter products a new shop gets.
+enum ShopType {
+  BUTCHERY
+  FISH
+  CEREALS
+  GROCERY
+  OTHER
+}
+
 enum BusinessStatus {
   ACTIVE
   SUSPENDED
@@ -55,6 +64,13 @@ model Business {
   status    BusinessStatus @default(ACTIVE)
   createdAt DateTime       @default(now())
 
+  // Subscription. Both empty = an account created by the platform admin, never locked.
+  // trialEndsAt is set on self-signup (14 days); paidUntil is set by the platform admin when the shop pays.
+  shopType      ShopType @default(BUTCHERY)
+  trialEndsAt   DateTime?
+  paidUntil     DateTime?
+  termsAcceptedAt DateTime?
+
   // printed on every receipt; the owner edits these on the web dashboard
   phone         String?
   address       String?
@@ -86,6 +102,10 @@ model User {
   active       Boolean  @default(true)
   createdAt    DateTime @default(now())
 
+  // sign-in protection: too many wrong passwords locks the account for a few minutes
+  failedLogins Int       @default(0)
+  lockedUntil  DateTime?
+
   business       Business?       @relation(fields: [businessId], references: [id])
   sales          Sale[]
   stockMovements StockMovement[]
@@ -106,6 +126,9 @@ model Product {
   active     Boolean  @default(true)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
+
+  // false for starter products a new shop was given: they stay hidden until the owner sets a real price
+  priceSet   Boolean  @default(true)
 
   business       Business        @relation(fields: [businessId], references: [id])
   saleItems      SaleItem[]

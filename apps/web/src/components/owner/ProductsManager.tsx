@@ -7,7 +7,9 @@ import { call } from '@/lib/client';
 import { fmtMoney } from '@/lib/format';
 import type { Product } from '@/lib/types';
 
-export default function ProductsManager({ products }: { products: Product[] }) {
+export default function ProductsManager({ products: all }: { products: Product[] }) {
+  const products = all;
+  const needPrice = products.filter((p) => p.priceSet === false).length;
   const router = useRouter();
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
@@ -68,6 +70,11 @@ export default function ProductsManager({ products }: { products: Product[] }) {
         </form>
       </Card>
 
+      {needPrice > 0 ? (
+        <Notice tone="warn">
+          {needPrice} starter {needPrice === 1 ? 'item needs' : 'items need'} a price before cashiers can sell {needPrice === 1 ? 'it' : 'them'}. Tap “Set price” on each one you sell, and hide the rest.
+        </Notice>
+      ) : null}
       {error ? <Notice tone="error">{error}</Notice> : null}
 
       <Card className="overflow-hidden">
@@ -101,10 +108,10 @@ export default function ProductsManager({ products }: { products: Product[] }) {
                           aria-label={`New price for ${p.name}`}
                         />
                       ) : (
-                        `KES ${fmtMoney(p.pricePerKg)}`
+                        p.priceSet === false ? <span className="text-amber-700">Not set</span> : `KES ${fmtMoney(p.pricePerKg)}`
                       )}
                     </td>
-                    <td className={tdCls}>{p.active ? <Pill tone="green">Yes</Pill> : <Pill>Hidden</Pill>}</td>
+                    <td className={tdCls}>{p.active ? <Pill tone="green">Yes</Pill> : p.priceSet === false ? <Pill tone="amber">Needs a price</Pill> : <Pill>Hidden</Pill>}</td>
                     <td className={`${tdCls} text-right`}>
                       <div className="flex justify-end gap-2">
                         {editingId === p.id ? (
@@ -121,19 +128,21 @@ export default function ProductsManager({ products }: { products: Product[] }) {
                             <button
                               onClick={() => {
                                 setEditingId(p.id);
-                                setEditPrice(String(p.pricePerKg));
+                                setEditPrice(p.priceSet === false ? '' : String(p.pricePerKg));
                               }}
                               className={btnCls('secondary', true)}
                             >
-                              Change price
+                              {p.priceSet === false ? 'Set price' : 'Change price'}
                             </button>
-                            <button
-                              onClick={() => run(() => call('PATCH', `products/${p.id}`, { active: !p.active }))}
-                              disabled={busy}
-                              className={btnCls(p.active ? 'danger' : 'primary', true)}
-                            >
-                              {p.active ? 'Hide' : 'Show'}
-                            </button>
+                            {p.priceSet === false ? null : (
+                              <button
+                                onClick={() => run(() => call('PATCH', `products/${p.id}`, { active: !p.active }))}
+                                disabled={busy}
+                                className={btnCls(p.active ? 'danger' : 'primary', true)}
+                              >
+                                {p.active ? 'Hide' : 'Show'}
+                              </button>
+                            )}
                           </>
                         )}
                       </div>
@@ -146,7 +155,7 @@ export default function ProductsManager({ products }: { products: Product[] }) {
         )}
       </Card>
       <p className="text-xs text-stone-500">
-        A price change applies to new sales only. Receipts already printed keep the price they were sold at. Hidden products stay in your records but disappear from cashiers' phones.
+        Cashiers can only sell what is on this list, at the price you set here. To sell something new, add it first. A price change applies to new sales only. Receipts already printed keep the price they were sold at. Hidden products stay in your records but disappear from cashiers' phones.
       </p>
     </div>
   );

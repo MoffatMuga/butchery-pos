@@ -4,7 +4,7 @@ import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
 import NetInfo from '@react-native-community/netinfo';
 import Constants from 'expo-constants';
-import { api, ApiError, ApiUser, normalizeBaseUrl } from './api';
+import { api, ApiError, ApiUser, LoginResponse, normalizeBaseUrl, RegisterInput, Subscription } from './api';
 import { countByStatus, kvGet, kvSet, retryRejected, wipeAll } from './db';
 import { describeSyncError, syncNow } from './sync';
 
@@ -39,7 +39,10 @@ interface Ctx {
   sync: SyncState;
   /** bumps whenever local data changed, so screens know to reload */
   dataVersion: number;
+  /** the shop's trial / subscription, as of the last time the phone reached the server */
+  subscription: Subscription | null;
   login: (apiUrl: string, phone: string, password: string) => Promise<void>;
+  register: (apiUrl: string, input: RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
   syncNow: () => Promise<void>;
   retryRejected: () => Promise<void>;
@@ -69,6 +72,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [savedApiUrl, setSavedApiUrl] = useState<string>(process.env.EXPO_PUBLIC_API_URL ?? '');
   const [dataVersion, setDataVersion] = useState(0);
+  const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [sync, setSync] = useState<SyncState>({
     reachable: null,
     syncing: false,
@@ -88,6 +92,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setSync((s) => ({ ...s, pending: c.pending, rejected: c.rejected }));
   }, []);
 
+  const loadShopInfo = useCallback(async () => {
+    try {
+      const raw = await kvGet('subscription');
+      setSubscription(raw ? (JSON.parse(raw) as Subscription | null) : null);
+    } catch {
+      /* keep what we had */
+    }
+  }, []);
+
   const runSync = useCallback(async () => {
     const s = sessionRef.current;
     if (!s) return;
@@ -104,6 +117,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         lastSyncAt: new Date().toISOString(),
         error: null,
       }));
+      await loadShopInfo();
       bumpData();
     } catch (e) {
       const c = await countByStatus();
@@ -116,7 +130,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         error: describeSyncError(e),
       }));
     }
-  }, [bumpData]);
+  }, [bumpData, loadShopInfo]);
 
   // ---- restore the saved login on app start ----
   useEffect(() => {
@@ -125,9 +139,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (url) setSavedApiUrl(url);
       if (saved) setSession(saved);
       await refreshCounts();
+      await loadShopInfo();
       setReady(true);
     })();
-  }, [refreshCounts]);
+  }, [refreshCounts, loadShopInfo]);
 
   // ---- keep trying to sync: on login, on a timer, when the app returns, when the network comes back ----
   useEffect(() => {
@@ -155,6 +170,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (!apiUrl) throw new Error('Enter the server address first (Server settings below).');
 
     const res = await api.login(apiUrl, phone, password);
+    await finishLogin(apiUrl, res);
+  }, []);
+
+  /** Everything after the server accepted the person: checks, this phone's identity, saving the session. */
+  const finishLogin = useCallback(async (apiUrl: string, res: LoginResponse) => {
     if (res.user.role === 'SUPER_ADMIN' || !res.user.businessId) {
       throw new Error('Super admin accounts use the web dashboard. Sign in with an owner or cashier account.');
     }
@@ -204,8 +224,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
     await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(next));
     setSavedApiUrl(apiUrl);
+    if (res.subscription) {
+      await kvSet('subscription', JSON.stringify(res.subscription));
+      setSubscription(res.subscription);
+    }
     setSession(next);
   }, []);
+
+  const register = useCallback(async (apiUrlInput: string, input: RegisterInput) => {
+    const apiUrl = normalizeBaseUrl(apiUrlInput);
+    if (!apiUrl) throw new Error('Enter the server address first.');
+    const res = await api.register(apiUrl, input);
+    await finishLogin(apiUrl, res);
+  }, [finishLogin]);
 
   const logout = useCallback(async () => {
     // Local sales stay in the phone's database; only the login is removed.
@@ -220,7 +251,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       savedApiUrl,
       sync,
       dataVersion,
+      subscription,
       login,
+      register,
       logout,
       syncNow: runSync,
       retryRejected: async () => {
@@ -231,7 +264,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       refreshCounts,
       bumpData,
     }),
-    [ready, session, savedApiUrl, sync, dataVersion, login, logout, runSync, refreshCounts, bumpData],
+    [ready, session, savedApiUrl, sync, dataVersion, subscription, login, register, logout, runSync, refreshCounts, bumpData],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

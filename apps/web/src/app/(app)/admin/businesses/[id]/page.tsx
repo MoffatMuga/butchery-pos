@@ -36,6 +36,8 @@ export default async function BusinessDetailPage({
     );
   }
   const b = biz.data;
+  const ends = [b.trialEndsAt, b.paidUntil].filter((d): d is string => !!d).sort().pop() ?? null;
+  const planText = !ends ? 'No expiry' : `${b.paidUntil && b.paidUntil === ends ? 'Paid until' : 'Trial ends'} ${fmtDateTime(ends)}${new Date(ends) < new Date() ? ' (ended)' : ''}`;
 
   return (
     <>
@@ -44,7 +46,7 @@ export default async function BusinessDetailPage({
       </Link>
       <PageHeader
         title={b.name}
-        subtitle={`Registered ${fmtDateTime(b.createdAt)} · ${b._count.sales.toLocaleString('en-KE')} sales in total`}
+        subtitle={`Registered ${fmtDateTime(b.createdAt)} · ${b._count.sales.toLocaleString('en-KE')} sales in total · ${planText}`}
         actions={
           <>
             <StatusPill status={b.status} />

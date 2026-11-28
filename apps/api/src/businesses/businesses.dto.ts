@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
-import { IsBoolean, IsEnum, IsOptional, IsString, MinLength, ValidateNested } from 'class-validator';
-import { BusinessStatus } from '@prisma/client';
+import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, Max, Min, MinLength, ValidateNested } from 'class-validator';
+import { BusinessStatus, ShopType } from '@prisma/client';
+import { StrongPassword } from '../common/password';
 
 export class OwnerDto {
   @IsString()
@@ -10,8 +11,7 @@ export class OwnerDto {
   @IsString()
   phone: string;
 
-  @IsString()
-  @MinLength(6)
+  @StrongPassword()
   password: string;
 }
 
@@ -19,6 +19,10 @@ export class CreateBusinessDto {
   @IsString()
   @MinLength(2)
   name: string;
+
+  @IsOptional()
+  @IsEnum(ShopType)
+  shopType?: ShopType;
 
   @ValidateNested()
   @Type(() => OwnerDto)
@@ -44,11 +48,18 @@ export class UpdateBusinessUserDto {
   name?: string;
 
   @IsOptional()
-  @IsString()
-  @MinLength(6)
+  @StrongPassword()
   password?: string;
 
   @IsOptional()
   @IsBoolean()
   active?: boolean;
+}
+
+export class ExtendDto {
+  /** Days of paid time to add */
+  @IsInt()
+  @Min(1)
+  @Max(366)
+  days: number;
 }

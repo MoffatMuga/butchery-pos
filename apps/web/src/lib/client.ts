@@ -36,9 +36,15 @@ export async function call<T = unknown>(method: 'GET' | 'POST' | 'PUT' | 'PATCH'
 }
 
 /** A readable temporary password: no look-alike characters (0/O, 1/l/I) */
-export function generatePassword(length = 8): string {
-  const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export function generatePassword(length = 10): string {
+  const letters = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ';
+  const digits = '23456789';
+  const chars = letters + digits;
   const bytes = new Uint32Array(length);
   crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => chars[b % chars.length]).join('');
+  const out = Array.from(bytes, (b) => chars[b % chars.length]);
+  // the API wants at least one letter and one number
+  out[0] = letters[bytes[0] % letters.length];
+  out[length - 1] = digits[bytes[length - 1] % digits.length];
+  return out.join('');
 }

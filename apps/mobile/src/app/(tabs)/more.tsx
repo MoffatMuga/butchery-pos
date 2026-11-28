@@ -1,0 +1,88 @@
+import { useEffect, useState } from 'react';
+import { BackHandler, Pressable, ScrollView, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Card, ScreenHeader, SyncBadge, T } from '@/components/ui';
+import { useSession } from '@/lib/session';
+import Sales from './sales';
+import Stock from './stock';
+import Settings from './settings';
+import TeamPage from '@/components/more/TeamPage';
+import ProductsPage from '@/components/more/ProductsPage';
+import AccountPage from '@/components/more/AccountPage';
+
+type IconName = React.ComponentProps<typeof Ionicons>['name'];
+type Page = 'sales' | 'stock' | 'products' | 'team' | 'account' | 'settings';
+
+/**
+ * The screens that did not fit in the tab bar. They open right here instead of through the
+ * router, so there is nothing to navigate to and nothing that can bounce back to the Sell tab.
+ */
+export default function More() {
+  const insets = useSafeAreaInsets();
+  const { session } = useSession();
+  const isOwner = session?.user.role === 'OWNER';
+  const [page, setPage] = useState<Page | null>(null);
+
+  // The phone's back button returns to this list instead of leaving the screen
+  useEffect(() => {
+    if (!page) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setPage(null);
+      return true;
+    });
+    return () => sub.remove();
+  }, [page]);
+
+  const items: { icon: IconName; title: string; hint: string; page: Page; show: boolean }[] = [
+    { icon: 'trending-up-outline', title: 'Sales graph', hint: 'Sales per day', page: 'sales', show: isOwner },
+    { icon: 'cube-outline', title: 'Stock', hint: 'What is left, restock, wastage', page: 'stock', show: true },
+    { icon: 'pricetags-outline', title: 'Items and prices', hint: 'Add items, change the price per kg', page: 'products', show: isOwner },
+    { icon: 'people-outline', title: 'Cashiers', hint: 'Add, reset password, switch off', page: 'team', show: isOwner },
+    { icon: 'key-outline', title: 'Change password', hint: 'Your own password', page: 'account', show: true },
+    { icon: 'settings-outline', title: 'Settings', hint: 'Printer, scale, server, sign out', page: 'settings', show: true },
+  ];
+
+  if (page) {
+    return (
+      <View className="flex-1 bg-paper">
+        {page === 'sales' ? <Sales /> : page === 'stock' ? <Stock /> : page === 'products' ? <ProductsPage /> : page === 'team' ? <TeamPage /> : page === 'account' ? <AccountPage /> : <Settings />}
+        <Pressable
+          onPress={() => setPage(null)}
+          hitSlop={8}
+          className="absolute self-center flex-row items-center gap-1 bg-white border border-stone-300 rounded-full px-4 py-2.5 shadow"
+          style={{ bottom: 14 }}
+        >
+          <Ionicons name="chevron-back" size={18} color="#B42318" />
+          <T weight="semibold" className="text-brand-700 text-sm">
+            Back to More
+          </T>
+        </Pressable>
+      </View>
+    );
+  }
+
+  return (
+    <View className="flex-1 bg-paper" style={{ paddingTop: insets.top }}>
+      <ScreenHeader title="More" right={<SyncBadge />} />
+      <ScrollView contentContainerClassName="px-4 pb-8 gap-2">
+        {items
+          .filter((i) => i.show)
+          .map((i) => (
+            <Pressable key={i.page} onPress={() => setPage(i.page)}>
+              <Card className="flex-row items-center gap-3">
+                <View className="h-11 w-11 rounded-xl bg-brand-50 items-center justify-center">
+                  <Ionicons name={i.icon} size={22} color="#B42318" />
+                </View>
+                <View className="flex-1">
+                  <T weight="semibold">{i.title}</T>
+                  <T className="text-xs text-stone-500">{i.hint}</T>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color="#A8A29E" />
+              </Card>
+            </Pressable>
+          ))}
+      </ScrollView>
+    </View>
+  );
+}

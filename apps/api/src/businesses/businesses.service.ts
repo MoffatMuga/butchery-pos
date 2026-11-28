@@ -4,6 +4,8 @@ import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizePhone } from '../common/phone';
 import { audit, isUniqueViolation } from '../common/audit';
+import { ensureBusinessDefaults } from '../common/business-defaults';
+import { extendedUntil } from '../common/subscription';
 import { CreateBusinessDto, UpdateBusinessDto, UpdateBusinessUserDto } from './businesses.dto';
 
 @Injectable()
@@ -14,7 +16,8 @@ export class BusinessesService {
   async create(dto: CreateBusinessDto, actorId: string) {
     try {
       return await this.prisma.$transaction(async (tx) => {
-        const business = await tx.business.create({ data: { name: dto.name.trim() } });
+        const business = await tx.business.create({ data: { name: dto.name.trim(), ...(dto.shopType ? { shopType: dto.shopType } : {}) } });
+        await ensureBusinessDefaults(tx, business.id, dto.shopType);
         const owner = await tx.user.create({
           data: {
             businessId: business.id,
@@ -98,6 +101,16 @@ export class BusinessesService {
       entityId: id,
       meta: { name: dto.name ?? null, status: dto.status ?? null },
     });
+    return updated;
+  }
+
+  /** The platform admin records a payment: adds days to the shop's paid period (or starts one if the trial is over). */
+  async extend(id: string, days: number, actorId: string) {
+    const b = await this.prisma.business.findUnique({ where: { id }, select: { trialEndsAt: true, paidUntil: true } });
+    if (!b) throw new NotFoundException('Business not found');
+    const paidUntil = extendedUntil(b, days);
+    const updated = await this.prisma.business.update({ where: { id }, data: { paidUntil } });
+    await audit(this.prisma, { businessId: id, userId: actorId, action: 'business.extend', entity: 'business', entityId: id, meta: { days, paidUntil: paidUntil.toISOString() } });
     return updated;
   }
 }

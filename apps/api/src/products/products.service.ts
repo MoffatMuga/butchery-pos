@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser, requireBusinessId } from '../auth/auth.types';
@@ -23,7 +23,7 @@ export class ProductsService {
     const businessId = requireBusinessId(actor);
     try {
       const product = await this.prisma.product.create({
-        data: { businessId, name: dto.name.trim(), pricePerKg: dto.pricePerKg },
+        data: { businessId, name: dto.name.trim().replace(/\s+/g, ' '), pricePerKg: dto.pricePerKg },
       });
       await audit(this.prisma, {
         businessId,
@@ -48,7 +48,13 @@ export class ProductsService {
     try {
       const product = await this.prisma.product.update({
         where: { id },
-        data: { name: dto.name?.trim(), pricePerKg: dto.pricePerKg, active: dto.active },
+        data: {
+          name: dto.name?.trim(),
+          pricePerKg: dto.pricePerKg,
+          active: dto.active,
+          // setting a real price on a starter item is what puts it on sale
+          ...(dto.pricePerKg !== undefined && !existing.priceSet ? { priceSet: true, active: dto.active ?? true } : {}),
+        },
       });
       await audit(this.prisma, {
         businessId,

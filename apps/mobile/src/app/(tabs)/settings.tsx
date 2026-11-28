@@ -75,9 +75,7 @@ export default function Settings() {
           </T>
           <Row label="Scale" value={getScale().name} />
           <Row label="Printer" value={getPrinter().name} />
-          <T className="text-xs text-stone-500 mt-2">
-            The demo scale and printer are simulated. A real Bluetooth scale and thermal printer plug in here later without changing the rest of the app.
-          </T>
+          
         </Card>
 
         <Button title="Sign out" variant="danger" onPress={confirmLogout} />

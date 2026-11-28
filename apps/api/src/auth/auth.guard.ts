@@ -2,6 +2,7 @@ import {
   CanActivate,
   ExecutionContext,
   ForbiddenException,
+  HttpException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -11,6 +12,7 @@ import { BusinessStatus, Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { IS_PUBLIC_KEY, ROLES_KEY } from './decorators';
 import { AuthUser } from './auth.types';
+import { subscriptionOf } from '../common/subscription';
 
 /**
  * Global guard: every route needs a valid token unless marked @Public().
@@ -43,11 +45,19 @@ export class AuthGuard implements CanActivate {
 
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
-      include: { business: { select: { status: true } } },
+      include: { business: { select: { status: true, trialEndsAt: true, paidUntil: true } } },
     });
     if (!user || !user.active) throw new UnauthorizedException('Account disabled');
     if (user.business && user.business.status === BusinessStatus.SUSPENDED) {
       throw new ForbiddenException('This business is suspended');
+    }
+
+    // After the trial and the grace days the account is read-only: owners can still look at their data,
+    // but nothing new is recorded until they renew. Signing in and changing a password always work.
+    if (user.business && req.method !== 'GET' && req.method !== 'HEAD' && !String(req.path ?? req.url).startsWith('/auth/')) {
+      if (subscriptionOf(user.business).state === 'EXPIRED') {
+        throw new HttpException('Your subscription has ended. Renew to keep selling. Your data is safe.', 402);
+      }
     }
 
     const authUser: AuthUser = {

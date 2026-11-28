@@ -1,0 +1,13 @@
+import { ShopType } from '@prisma/client';
+
+/**
+ * Items a new shop starts with. They have no real price: they stay hidden from the till until the owner
+ * sets one, so a shop can never sell at a made-up price by accident.
+ */
+export const STARTER_PRODUCTS: Record<ShopType, string[]> = {
+  BUTCHERY: ['Beef', 'Goat meat', 'Mutton', 'Pork', 'Chicken', 'Liver', 'Offals', 'Beef with bones'],
+  FISH: ['Tilapia', 'Nile perch', 'Omena', 'Catfish', 'Fillet', 'Mkorogo'],
+  CEREALS: ['Maize', 'Beans', 'Rice', 'Green grams', 'Wheat flour', 'Maize flour', 'Sugar', 'Cooking fat'],
+  GROCERY: ['Tomatoes', 'Onions', 'Potatoes', 'Cabbage', 'Bananas', 'Kales'],
+  OTHER: [],
+};

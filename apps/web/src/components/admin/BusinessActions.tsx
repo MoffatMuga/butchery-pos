@@ -7,6 +7,7 @@ import { call } from '@/lib/client';
 import type { BusinessStatus } from '@/lib/types';
 
 export default function BusinessActions({ id, name, status }: { id: string; name: string; status: BusinessStatus }) {
+  const [extending, setExtending] = useState(false);
   const router = useRouter();
   const [renaming, setRenaming] = useState(false);
   const [newName, setNewName] = useState(name);
@@ -27,6 +28,20 @@ export default function BusinessActions({ id, name, status }: { id: string; name
     }
   }
 
+  async function extend(days: number) {
+    if (!window.confirm(`Record a payment from ${name}: add ${days} days?`)) return;
+    setExtending(true);
+    setError(null);
+    try {
+      await call('POST', `businesses/${id}/extend`, { days });
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not extend.');
+    } finally {
+      setExtending(false);
+    }
+  }
+
   function toggleStatus() {
     const suspending = status === 'ACTIVE';
     const ok = window.confirm(
@@ -40,6 +55,12 @@ export default function BusinessActions({ id, name, status }: { id: string; name
   return (
     <div className="flex flex-col items-end gap-2">
       <div className="flex flex-wrap justify-end gap-2">
+        <button onClick={() => extend(30)} disabled={extending} className={btnCls('primary')}>
+          +30 days
+        </button>
+        <button onClick={() => extend(365)} disabled={extending} className={btnCls('secondary')}>
+          +1 year
+        </button>
         <button onClick={() => setRenaming((v) => !v)} className={btnCls('secondary')}>
           Rename
         </button>

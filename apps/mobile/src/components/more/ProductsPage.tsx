@@ -1,0 +1,162 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Button, Card, EmptyState, Pill, ScreenHeader, T } from '@/components/ui';
+import { api, ManagedProduct } from '@/lib/api';
+import { useSession } from '@/lib/session';
+
+const input = 'bg-white border border-stone-300 rounded-xl px-4 py-3 text-base font-poppins text-ink';
+
+/** Owner only: what the shop sells and the price per kg. Cashiers can only sell what is listed here. Needs internet. */
+export default function ProductsPage() {
+  const insets = useSafeAreaInsets();
+  const { session, syncNow } = useSession();
+  const [items, setItems] = useState<ManagedProduct[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [name, setName] = useState('');
+  const [price, setPrice] = useState('');
+  const [editId, setEditId] = useState<string | null>(null);
+  const [editPrice, setEditPrice] = useState('');
+
+  const load = useCallback(async () => {
+    if (!session) return;
+    try {
+      setItems(await api.products(session.apiUrl, session.token));
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not load. You need internet for this page.');
+    }
+  }, [session]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function run(fn: () => Promise<unknown>): Promise<boolean> {
+    setBusy(true);
+    setError(null);
+    try {
+      await fn();
+      await load();
+      void syncNow(); // so the till has the new price straight away
+      return true;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'That did not work.');
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function add() {
+    if (!session) return;
+    const ok = await run(() => api.addProduct(session.apiUrl, session.token, { name: name.trim(), pricePerKg: Number(price) }));
+    if (ok) {
+      setName('');
+      setPrice('');
+    }
+  }
+
+  async function savePrice(id: string) {
+    if (!session) return;
+    const ok = await run(() => api.updateProduct(session.apiUrl, session.token, id, { pricePerKg: Number(editPrice) }));
+    if (ok) setEditId(null);
+  }
+
+  const validAdd = name.trim().length > 0 && Number(price) > 0;
+
+  return (
+    <View className="flex-1 bg-paper" style={{ paddingTop: insets.top }}>
+      <ScreenHeader title="Items and prices" subtitle="Cashiers can only sell what is listed here" />
+      <ScrollView contentContainerClassName="px-4 pb-24 gap-2" keyboardShouldPersistTaps="handled">
+        <Card>
+          <T weight="semibold" className="mb-2">
+            Add an item
+          </T>
+          <TextInput value={name} onChangeText={setName} placeholder="Item name, e.g. Tilapia" placeholderTextColor="#A8A29E" maxLength={40} className={input} />
+          <TextInput
+            value={price}
+            onChangeText={setPrice}
+            placeholder="Price per kg (KES)"
+            placeholderTextColor="#A8A29E"
+            keyboardType="decimal-pad"
+            className={`${input} mt-2`}
+          />
+          <Button title="Add item" onPress={add} loading={busy} disabled={!validAdd} className="mt-3" />
+        </Card>
+
+        {error ? (
+          <View className="bg-red-50 border border-red-200 rounded-xl p-3">
+            <T className="text-red-800 text-sm">{error}</T>
+          </View>
+        ) : null}
+
+        {items === null && !error ? <T className="text-stone-500 text-sm text-center mt-4">Loading…</T> : null}
+        {items && items.length === 0 ? <EmptyState emoji="🥩" title="No items yet" hint="Add your first item above." /> : null}
+
+        {items?.map((p) => {
+          const editing = editId === p.id;
+          return (
+            <Card key={p.id}>
+              <View className="flex-row items-center justify-between">
+                <View className="flex-1 pr-2">
+                  <T weight="semibold">{p.name}</T>
+                  <T className="text-xs text-stone-500">{p.priceSet ? `KES ${Number(p.pricePerKg).toLocaleString()} per kg` : 'Set a price to start selling'}</T>
+                </View>
+                {!p.priceSet ? <Pill label="Needs price" tone="amber" /> : p.active ? <Pill label="On sale" tone="green" /> : <Pill label="Hidden" tone="gray" />}
+              </View>
+              {editing ? (
+                <View className="mt-3">
+                  <TextInput
+                    value={editPrice}
+                    onChangeText={setEditPrice}
+                    placeholder="New price per kg"
+                    placeholderTextColor="#A8A29E"
+                    keyboardType="decimal-pad"
+                    autoFocus
+                    className={input}
+                  />
+                  <View className="flex-row gap-2 mt-2">
+                    <View className="flex-1">
+                      <Button title="Save" small onPress={() => savePrice(p.id)} loading={busy} disabled={!(Number(editPrice) > 0)} />
+                    </View>
+                    <View className="flex-1">
+                      <Button title="Cancel" small variant="secondary" onPress={() => setEditId(null)} />
+                    </View>
+                  </View>
+                </View>
+              ) : (
+                <View className="flex-row gap-2 mt-3">
+                  <View className="flex-1">
+                    <Button
+                      title={p.priceSet ? 'Change price' : 'Set price'}
+                      small
+                      variant="secondary"
+                      onPress={() => {
+                        setEditId(p.id);
+                        setEditPrice(p.priceSet ? String(Number(p.pricePerKg)) : '');
+                      }}
+                    />
+                  </View>
+                  {p.priceSet ? (
+                    <View className="flex-1">
+                      <Button
+                        title={p.active ? 'Hide' : 'Show'}
+                        small
+                        variant="secondary"
+                        onPress={() => run(() => api.updateProduct(session!.apiUrl, session!.token, p.id, { active: !p.active }))}
+                        disabled={busy}
+                      />
+                    </View>
+                  ) : null}
+                </View>
+              )}
+            </Card>
+          );
+        })}
+        <T className="text-xs text-stone-500 mt-2 px-1">A price change applies to new sales only. Receipts already printed keep the price they were sold at.</T>
+      </ScrollView>
+    </View>
+  );
+}

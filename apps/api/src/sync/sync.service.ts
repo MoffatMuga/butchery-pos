@@ -4,6 +4,8 @@ import { AuthUser, requireBusinessId } from '../auth/auth.types';
 import { SalesService } from '../sales/sales.service';
 import { StockService } from '../stock/stock.service';
 import { CustomersService } from '../customers/customers.service';
+import { ensureBusinessDefaults } from '../common/business-defaults';
+import { subscriptionOf } from '../common/subscription';
 import { ExpensesService } from '../expenses/expenses.service';
 import { ClosesService } from '../closes/closes.service';
 import { MpesaService } from '../mpesa/mpesa.service';
@@ -110,8 +112,11 @@ export class SyncService {
     const businessId = requireBusinessId(actor);
     const serverTime = new Date().toISOString();
 
+    // Shops made before "Other items" existed get it the first time their phone syncs
+    await ensureBusinessDefaults(this.prisma, businessId);
+
     const [business, products, stock, customers, mpesaEnabled] = await Promise.all([
-      this.prisma.business.findUniqueOrThrow({ where: { id: businessId }, select: { id: true, name: true, phone: true, address: true, receiptFooter: true } }),
+      this.prisma.business.findUniqueOrThrow({ where: { id: businessId }, select: { id: true, name: true, phone: true, address: true, receiptFooter: true, trialEndsAt: true, paidUntil: true } }),
       this.prisma.product.findMany({
         where: { businessId, ...(q.since ? { updatedAt: { gt: new Date(q.since) } } : {}) },
         orderBy: { name: 'asc' },
@@ -123,7 +128,14 @@ export class SyncService {
 
     return {
       serverTime,
-      business,
+      business: {
+        id: business.id,
+        name: business.name,
+        phone: business.phone,
+        address: business.address,
+        receiptFooter: business.receiptFooter,
+      },
+      subscription: subscriptionOf(business),
       products: products.map((p) => ({ id: p.id, name: p.name, pricePerKg: p.pricePerKg, active: p.active })),
       stock: stock.map((s) => ({ productId: s.productId, remainingKg: s.remainingKg })),
       // everyone the shop sells to on credit, and what each owes as of this moment

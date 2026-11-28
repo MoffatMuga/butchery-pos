@@ -1,4 +1,5 @@
 import { IsBoolean, IsOptional, IsString, MinLength } from 'class-validator';
+import { StrongPassword } from '../common/password';
 
 export class CreateEmployeeDto {
   @IsString()
@@ -8,8 +9,7 @@ export class CreateEmployeeDto {
   @IsString()
   phone: string;
 
-  @IsString()
-  @MinLength(6)
+  @StrongPassword()
   password: string;
 }
 
@@ -24,7 +24,6 @@ export class UpdateEmployeeDto {
   active?: boolean;
 
   @IsOptional()
-  @IsString()
-  @MinLength(6)
+  @StrongPassword()
   password?: string;
 }

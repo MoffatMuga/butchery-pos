@@ -84,21 +84,50 @@ export function Pill({ label, tone }: { label: string; tone: 'green' | 'amber' |
   );
 }
 
+const SUPPORT_PHONE = process.env.EXPO_PUBLIC_SUPPORT_PHONE ?? '';
+
+/** Tells the owner (and cashiers) when the free trial is nearly over, or the shop has to renew. Silent otherwise. */
+export function TrialBanner() {
+  const { subscription } = useSession();
+  if (!subscription) return null;
+  const { state, daysLeft } = subscription;
+  let text: string | null = null;
+  let tone = 'bg-amber-50 border-amber-200 text-amber-900';
+  if (state === 'TRIAL' && daysLeft !== null && daysLeft <= 5) text = daysLeft <= 0 ? 'Your free trial ends today.' : `Your free trial ends in ${daysLeft} day${daysLeft === 1 ? '' : 's'}.`;
+  else if (state === 'GRACE') text = 'Your plan has ended. Renew now to keep selling.';
+  else if (state === 'EXPIRED') {
+    text = 'Your plan has ended. Selling is switched off until you renew.';
+    tone = 'bg-red-50 border-red-200 text-red-900';
+  }
+  if (!text) return null;
+  return (
+    <View className={`mx-4 mb-2 rounded-xl border px-3 py-2 ${tone.split(' ').slice(0, 2).join(' ')}`}>
+      <T className={`text-xs ${tone.split(' ')[2]}`}>
+        {text}
+        {SUPPORT_PHONE ? ` To renew, call or WhatsApp ${SUPPORT_PHONE}.` : ' Contact support to renew.'}
+      </T>
+    </View>
+  );
+}
+
 export function ScreenHeader({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) {
   return (
-    <View className="flex-row items-center justify-between px-4 pt-3 pb-2">
-      <View className="flex-1 pr-3">
-        <T weight="bold" className="text-xl" numberOfLines={1}>
-          {title}
-        </T>
-        {subtitle ? (
-          <T className="text-xs text-stone-500" numberOfLines={1}>
-            {subtitle}
+    <>
+      <View className="flex-row items-center justify-between px-4 pt-3 pb-2">
+        <View className="flex-1 pr-3">
+          <T weight="bold" className="text-xl" numberOfLines={1}>
+            {title}
           </T>
-        ) : null}
+          {subtitle ? (
+            <T className="text-xs text-stone-500" numberOfLines={1}>
+              {subtitle}
+            </T>
+          ) : null}
+        </View>
+        {right}
       </View>
-      {right}
-    </View>
+      <TrialBanner />
+    </>
   );
 }
 

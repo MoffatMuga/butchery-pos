@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import ChangePasswordForm from '@/components/owner/ChangePasswordForm';
 import MpesaSettings from '@/components/owner/MpesaSettings';
 import ShopDetailsForm from '@/components/owner/ShopDetailsForm';
 import { Notice, PageHeader, Pill, SectionTitle } from '@/components/ui';
@@ -16,6 +17,9 @@ export default async function SettingsPage() {
 
       <SectionTitle>Receipt</SectionTitle>
       {shop.error !== null ? <Notice tone="error">{shop.error}</Notice> : <ShopDetailsForm shop={shop.data} />}
+
+      <SectionTitle>Password</SectionTitle>
+      <ChangePasswordForm />
 
       <SectionTitle right={res.error === null ? res.data.configured || res.data.mode === 'mock' ? <Pill tone="green">Ready</Pill> : <Pill tone="amber">Not set up</Pill> : null}>
         M-Pesa

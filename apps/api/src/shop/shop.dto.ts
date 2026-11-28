@@ -22,4 +22,5 @@ export class UpdateShopDto {
   @IsString()
   @MaxLength(60)
   receiptFooter?: string;
+
 }

@@ -29,7 +29,7 @@ const POLL_MS = 3000;
 const GIVE_UP_MS = 90_000;
 
 export default function Sell() {
-  const { session, dataVersion, bumpData, refreshCounts, syncNow } = useSession();
+  const { session, dataVersion, bumpData, refreshCounts, syncNow, subscription } = useSession();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { scale, reading } = useScale();
@@ -182,6 +182,10 @@ export default function Sell() {
 
   async function completeSale() {
     if (!session || cart.length === 0 || busy) return;
+    if (subscription?.state === 'EXPIRED') {
+      Alert.alert('Plan ended', 'Selling is switched off until the shop renews its plan. Ask the owner.');
+      return;
+    }
     if (payment === 'CREDIT' && !customer) {
       Alert.alert('Choose a customer', 'Tap "Choose customer" to say who is taking this on credit.');
       return;

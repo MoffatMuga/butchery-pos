@@ -22,7 +22,7 @@ export function normalizeBaseUrl(input: string): string {
 
 async function request<T>(
   baseUrl: string,
-  method: 'GET' | 'POST',
+  method: 'GET' | 'POST' | 'PATCH',
   path: string,
   opts: { token?: string; body?: unknown; timeoutMs?: number } = {},
 ): Promise<T> {
@@ -70,14 +70,50 @@ export interface ApiUser {
   businessName: string | null;
 }
 
+export type SubscriptionState = 'UNLIMITED' | 'TRIAL' | 'ACTIVE' | 'GRACE' | 'EXPIRED';
+
+export interface Subscription {
+  state: SubscriptionState;
+  endsAt: string | null;
+  daysLeft: number | null;
+  lockedAt: string | null;
+}
+
 export interface LoginResponse {
   accessToken: string;
   user: ApiUser;
+  subscription?: Subscription | null;
+}
+
+export interface RegisterInput {
+  shopName: string;
+  shopType: string;
+  ownerName: string;
+  phone: string;
+  password: string;
+  acceptTerms: boolean;
+}
+
+export interface TeamMember {
+  id: string;
+  name: string;
+  phone: string;
+  role: 'OWNER' | 'EMPLOYEE' | 'SUPER_ADMIN';
+  active: boolean;
+}
+
+export interface ManagedProduct {
+  id: string;
+  name: string;
+  pricePerKg: number;
+  active: boolean;
+  priceSet: boolean;
 }
 
 export interface PullResponse {
   serverTime: string;
   business: { id: string; name: string; phone?: string | null; address?: string | null; receiptFooter?: string | null };
+  subscription?: Subscription | null;
   products: { id: string; name: string; pricePerKg: number; active: boolean }[];
   stock: { productId: string; remainingKg: number }[];
   customers: { id: string; name: string; phone: string | null; owed: number }[];
@@ -174,6 +210,25 @@ export interface DailyStatsResponse {
 export const api = {
   login: (baseUrl: string, phone: string, password: string) =>
     request<LoginResponse>(baseUrl, 'POST', '/auth/login', { body: { phone, password } }),
+
+  register: (baseUrl: string, input: RegisterInput) =>
+    request<LoginResponse>(baseUrl, 'POST', '/auth/register', { body: input, timeoutMs: 30000 }),
+
+  changePassword: (baseUrl: string, token: string, currentPassword: string, newPassword: string) =>
+    request<{ ok: true }>(baseUrl, 'POST', '/auth/change-password', { token, body: { currentPassword, newPassword } }),
+
+  // ---- the owner's shop management (needs internet) ----
+  team: (baseUrl: string, token: string) => request<TeamMember[]>(baseUrl, 'GET', '/users', { token }),
+  addCashier: (baseUrl: string, token: string, body: { name: string; phone: string; password: string }) =>
+    request<TeamMember>(baseUrl, 'POST', '/users', { token, body }),
+  updateCashier: (baseUrl: string, token: string, id: string, body: { active?: boolean; password?: string }) =>
+    request<TeamMember>(baseUrl, 'PATCH', `/users/${id}`, { token, body }),
+
+  products: (baseUrl: string, token: string) => request<ManagedProduct[]>(baseUrl, 'GET', '/products?includeInactive=true', { token }),
+  addProduct: (baseUrl: string, token: string, body: { name: string; pricePerKg: number }) =>
+    request<ManagedProduct>(baseUrl, 'POST', '/products', { token, body }),
+  updateProduct: (baseUrl: string, token: string, id: string, body: { pricePerKg?: number; active?: boolean }) =>
+    request<ManagedProduct>(baseUrl, 'PATCH', `/products/${id}`, { token, body }),
 
   registerDevice: (baseUrl: string, token: string, deviceId: string, name: string) =>
     request<{ deviceId: string; code: string; name: string }>(baseUrl, 'POST', '/devices/register', {

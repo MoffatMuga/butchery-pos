@@ -1,6 +1,8 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import helmet from 'helmet';
 import { AppModule } from './app.module';
 
 /** A public server must never run with a guessable signing secret: anyone could forge a super admin login. */
@@ -14,8 +16,16 @@ function assertSafeSecrets() {
 
 async function bootstrap() {
   assertSafeSecrets();
-  const app = await NestFactory.create(AppModule);
-  app.enableCors();
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // Behind Render's proxy, so the rate limiter sees each visitor's real address, not the proxy's
+  app.set('trust proxy', 1);
+  app.disable('x-powered-by');
+  app.use(helmet());
+  app.useBodyParser('json', { limit: '1mb' });
+  // The phone app does not send an Origin header and the website calls the API from its own server,
+  // so browsers never need to call this API directly. Open it up only if CORS_ORIGINS is set.
+  const origins = (process.env.CORS_ORIGINS ?? '').split(',').map((o) => o.trim()).filter(Boolean);
+  if (origins.length > 0) app.enableCors({ origin: origins });
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,

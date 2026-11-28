@@ -62,7 +62,10 @@ export class SalesService {
       select: { id: true, name: true },
     });
     if (products.length !== productIds.length) throw new BadRequestException('Sale contains an unknown product');
-    const nameById = new Map(products.map((p) => [p.id, p.name]));
+    const byId = new Map(products.map((p) => [p.id, p]));
+
+    // One name per line, in the same order as the lines
+    const lineNames = dto.items.map((i) => byId.get(i.productId)!.name);
 
     const { lines, total } = priceSale(dto.items);
 
@@ -110,9 +113,9 @@ export class SalesService {
             mpesaPaymentId,
             createdAt,
             items: {
-              create: lines.map((l) => ({
+              create: lines.map((l, i) => ({
                 productId: l.productId,
-                productName: nameById.get(l.productId)!,
+                productName: lineNames[i],
                 weightKg: l.weightKg,
                 pricePerKg: l.pricePerKg,
                 amount: l.amount,
