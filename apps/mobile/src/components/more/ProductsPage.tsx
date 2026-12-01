@@ -5,6 +5,7 @@ import { Button, Card, EmptyState, Pill, ScreenHeader, T } from '@/components/ui
 import { api, ManagedProduct } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { useSellByCount } from '@/lib/shop';
+import { gasName, normalizeSize, splitGas } from '@/lib/gas';
 
 const input = 'bg-white border border-stone-300 rounded-xl px-4 py-3 text-base font-poppins text-ink';
 
@@ -19,6 +20,12 @@ export default function ProductsPage() {
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
+  // gas: one brand with a price for each size
+  const [brand, setBrand] = useState('');
+  const [p6, setP6] = useState('');
+  const [p13, setP13] = useState('');
+  const [otherSize, setOtherSize] = useState('');
+  const [otherPrice, setOtherPrice] = useState('');
   const [editId, setEditId] = useState<string | null>(null);
   const [editPrice, setEditPrice] = useState('');
 
@@ -61,6 +68,25 @@ export default function ProductsPage() {
     }
   }
 
+  async function addGas() {
+    if (!session) return;
+    const rows = [
+      { size: '6kg', price: p6 },
+      { size: '13kg', price: p13 },
+      { size: normalizeSize(otherSize), price: otherPrice },
+    ].filter((x) => x.size && Number(x.price) > 0);
+    const ok = await run(async () => {
+      for (const x of rows) await api.addProduct(session.apiUrl, session.token, { name: gasName(brand, x.size), pricePerKg: Number(x.price) });
+    });
+    if (ok) {
+      setBrand('');
+      setP6('');
+      setP13('');
+      setOtherSize('');
+      setOtherPrice('');
+    }
+  }
+
   async function savePrice(id: string) {
     if (!session) return;
     const ok = await run(() => api.updateProduct(session.apiUrl, session.token, id, { pricePerKg: Number(editPrice) }));
@@ -68,11 +94,28 @@ export default function ProductsPage() {
   }
 
   const validAdd = name.trim().length > 0 && Number(price) > 0;
+  const validGas = brand.trim().length > 0 && (Number(p6) > 0 || Number(p13) > 0 || (normalizeSize(otherSize) !== '' && Number(otherPrice) > 0));
 
   return (
     <View className="flex-1 bg-paper" style={{ paddingTop: insets.top }}>
       <ScreenHeader title="Items and prices" subtitle="Cashiers can only sell what is listed here" />
       <ScrollView contentContainerClassName="px-4 pb-24 gap-2" keyboardShouldPersistTaps="handled">
+        {byCount ? (
+          <Card>
+            <T weight="semibold" className="mb-1">Add a gas type</T>
+            <T className="text-xs text-stone-500 mb-2">Type the brand, then the price of each cylinder size you sell. To add a size later, use the same brand name.</T>
+            <TextInput value={brand} onChangeText={setBrand} placeholder="Gas type, e.g. Total, Afrigas, K-Gas" placeholderTextColor="#A8A29E" maxLength={25} className={input} />
+            <View className="flex-row gap-2 mt-2">
+              <TextInput value={p6} onChangeText={setP6} placeholder="6kg price" placeholderTextColor="#A8A29E" keyboardType="decimal-pad" className={`${input} flex-1`} />
+              <TextInput value={p13} onChangeText={setP13} placeholder="13kg price" placeholderTextColor="#A8A29E" keyboardType="decimal-pad" className={`${input} flex-1`} />
+            </View>
+            <View className="flex-row gap-2 mt-2">
+              <TextInput value={otherSize} onChangeText={setOtherSize} placeholder="Other size, e.g. 3 or 22.5" placeholderTextColor="#A8A29E" keyboardType="decimal-pad" className={`${input} flex-1`} />
+              <TextInput value={otherPrice} onChangeText={setOtherPrice} placeholder="Its price" placeholderTextColor="#A8A29E" keyboardType="decimal-pad" className={`${input} flex-1`} />
+            </View>
+            <Button title="Add gas type" onPress={addGas} loading={busy} disabled={!validGas} className="mt-3" />
+          </Card>
+        ) : (
         <Card>
           <T weight="semibold" className="mb-2">
             Add an item
@@ -88,6 +131,7 @@ export default function ProductsPage() {
           />
           <Button title="Add item" onPress={add} loading={busy} disabled={!validAdd} className="mt-3" />
         </Card>
+        )}
 
         {error ? (
           <View className="bg-red-50 border border-red-200 rounded-xl p-3">

@@ -112,7 +112,7 @@ export interface ManagedProduct {
 
 export interface PullResponse {
   serverTime: string;
-  business: { id: string; name: string; phone?: string | null; address?: string | null; receiptFooter?: string | null; tracksStock?: boolean; weighOnly?: boolean };
+  business: { id: string; name: string; phone?: string | null; address?: string | null; receiptFooter?: string | null; tracksStock?: boolean; weighOnly?: boolean; sellByCount?: boolean };
   subscription?: Subscription | null;
   products: { id: string; name: string; pricePerKg: number; active: boolean }[];
   stock: { productId: string; remainingKg: number }[];

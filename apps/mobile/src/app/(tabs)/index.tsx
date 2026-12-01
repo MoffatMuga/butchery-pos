@@ -7,9 +7,10 @@ import { Button, Card, EmptyState, Pill, ScreenHeader, SyncBadge, T } from '@/co
 import CustomerPicker from '@/components/CustomerPicker';
 import { useSession } from '@/lib/session';
 import { api, ApiError } from '@/lib/api';
-import { useTracksStock, useWeighOnly } from '@/lib/shop';
+import { splitGas } from '@/lib/gas';
+import { useSellByCount, useTracksStock, useWeighOnly } from '@/lib/shop';
 import { CartLine, createSale, kvGet, listProducts, LocalProduct } from '@/lib/db';
-import { amountCents, formatKg, formatMoney, gramsForAmount, parseAmountToCents, parseKgToGrams, sumCents } from '@/lib/money';
+import { amountCents, formatKg, formatQty, unitName, formatMoney, gramsForAmount, parseAmountToCents, parseKgToGrams, sumCents } from '@/lib/money';
 import { SimulatedScale } from '@/lib/scale';
 import { useScale } from '@/lib/useScale';
 import { getPrinter } from '@/lib/printer';
@@ -48,6 +49,9 @@ export default function Sell() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const tracksStock = useTracksStock();
   const weighOnly = useWeighOnly();
+  const byCount = useSellByCount();
+  const [qty, setQty] = useState(1);
+  const [brandSel, setBrandSel] = useState<string | null>(null);
   const entryMode: 'WEIGH' | 'AMOUNT' = weighOnly ? 'WEIGH' : entryModeChoice;
   const [mpesaEnabled, setMpesaEnabled] = useState(false);
   const [stkPhone, setStkPhone] = useState('');
@@ -61,13 +65,23 @@ export default function Sell() {
     load();
   }, [load, dataVersion]);
 
+  // gas: items are "Brand · size"; the cashier picks the brand, then the size
+  const brands = useMemo(() => Array.from(new Set(products.map((p) => splitGas(p.name).brand))), [products]);
+  const brandSizes = useMemo(() => products.filter((p) => splitGas(p.name).brand === brandSel), [products, brandSel]);
+  function pickBrand(b: string) {
+    setBrandSel(b);
+    const list = products.filter((p) => splitGas(p.name).brand === b);
+    setSelectedId(list.length === 1 ? list[0].id : null);
+  }
+
   const selected = useMemo(() => products.find((p) => p.id === selectedId) ?? null, [products, selectedId]);
 
   // Stock left on the shelf after what is already in this cart (never blocks a sale, just warns)
   const inCartG = selected ? sumCents(cart.filter((l) => l.productId === selected.id).map((l) => l.grams)) : 0;
-  const leftAfterG = selected ? selected.remainingG - inCartG - reading.grams : 0;
+  const pendingG = byCount ? qty * 1000 : reading.grams;
+  const leftAfterG = selected ? selected.remainingG - inCartG - pendingG : 0;
 
-  const lineAmount = selected ? amountCents(reading.grams, selected.priceCents) : 0;
+  const lineAmount = selected ? amountCents(pendingG, selected.priceCents) : 0;
   const lineTotal = (l: CartLine) => l.fixedAmountCents ?? amountCents(l.grams, l.pricePerKgCents);
   const total = sumCents(cart.map(lineTotal));
   const canAdd = !!selected && reading.grams > 0 && reading.stable;
@@ -149,6 +163,21 @@ export default function Sell() {
       },
     ]);
     setAmountText('');
+  }
+
+  function addCount() {
+    if (!selected || qty < 1 || stkLocked) return;
+    const g = qty * 1000;
+    setCart((c) => {
+      const i = c.findIndex((l) => l.productId === selected.id && l.pricePerKgCents === selected.priceCents && l.fixedAmountCents === undefined);
+      if (i >= 0) {
+        const next = [...c];
+        next[i] = { ...next[i], grams: next[i].grams + g };
+        return next;
+      }
+      return [...c, { productId: selected.id, productName: selected.name, grams: g, pricePerKgCents: selected.priceCents }];
+    });
+    setQty(1);
   }
 
   function addToCart() {
@@ -250,7 +279,7 @@ export default function Sell() {
         {/* 1. choose the item */}
         <View>
           <T weight="semibold" className="text-sm text-stone-600 mb-2">
-            1. Choose item
+            {byCount ? '1. Gas type' : '1. Choose item'}
           </T>
           {products.length === 0 ? (
             <Card>
@@ -260,6 +289,37 @@ export default function Sell() {
                 hint="Ask the owner to add products on the web dashboard, then tap the sync badge above."
               />
             </Card>
+          ) : byCount ? (
+            <View>
+              <View className="flex-row flex-wrap gap-2">
+                {brands.map((b) => {
+                  const on = b === brandSel;
+                  return (
+                    <Pressable key={b} onPress={() => pickBrand(b)} className={`rounded-xl px-4 py-3 border ${on ? 'bg-brand-600 border-brand-600' : 'bg-white border-stone-300'}`}>
+                      <T weight="semibold" className={`text-base ${on ? 'text-white' : 'text-ink'}`}>{b}</T>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              {brandSel ? (
+                <View className="mt-3">
+                  <T weight="semibold" className="text-sm text-stone-600 mb-2">Size</T>
+                  <View className="flex-row flex-wrap gap-2">
+                    {brandSizes.map((p) => {
+                      const on = p.id === selectedId;
+                      return (
+                        <Pressable key={p.id} onPress={() => setSelectedId(p.id)} className={`rounded-xl px-4 py-2.5 border items-center ${on ? 'bg-brand-600 border-brand-600' : 'bg-white border-stone-300'}`} style={{ minWidth: 96 }}>
+                          <T weight="bold" className={`text-lg ${on ? 'text-white' : 'text-ink'}`}>{splitGas(p.name).size || 'Cylinder'}</T>
+                          <T className={`text-xs ${on ? 'text-brand-100' : 'text-stone-500'}`}>KES {formatMoney(p.priceCents)}{tracksStock ? ` · ${formatQty(p.remainingG, true)} left` : ''}</T>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+              ) : (
+                <T className="text-sm text-stone-400 mt-2">Choose the gas type, then the size</T>
+              )}
+            </View>
           ) : (
             <View className="flex-row flex-wrap gap-2">
               {products.map((p) => {
@@ -274,7 +334,7 @@ export default function Sell() {
                       {p.name}
                     </T>
                     <T className={`text-xs ${on ? 'text-brand-100' : 'text-stone-500'}`}>
-                      {formatMoney(p.priceCents)}/kg{tracksStock ? ` · ${formatKg(p.remainingG)} kg left` : ''}
+                      {formatMoney(p.priceCents)}{byCount ? ' each' : '/kg'}{tracksStock ? ` · ${formatQty(p.remainingG, byCount)} ${byCount ? 'in stock' : 'kg left'}` : ''}
                     </T>
                   </Pressable>
                 );
@@ -283,7 +343,40 @@ export default function Sell() {
           )}
         </View>
 
-        {/* 2. weigh, or sell by amount */}
+        {byCount ? (
+        <View>
+          <T weight="semibold" className="text-sm text-stone-600 mb-2">
+            2. How many
+          </T>
+          <Card>
+            <View className="flex-row items-center justify-center my-2" style={{ gap: 24 }}>
+              <Pressable onPress={() => setQty((q) => Math.max(1, q - 1))} className="w-14 h-14 rounded-full bg-stone-100 active:bg-stone-200 items-center justify-center">
+                <T weight="bold" className="text-3xl text-stone-600">−</T>
+              </Pressable>
+              <View className="items-center" style={{ minWidth: 90 }}>
+                <T weight="bold" className="text-6xl">{qty}</T>
+                <T className="text-sm text-stone-500">{unitName(true, qty * 1000)}</T>
+              </View>
+              <Pressable onPress={() => setQty((q) => q + 1)} className="w-14 h-14 rounded-full bg-brand-600 active:bg-brand-700 items-center justify-center">
+                <T weight="bold" className="text-3xl text-white">+</T>
+              </Pressable>
+            </View>
+            {selected ? (
+              <View className="items-center mb-3">
+                <T className="text-sm text-stone-500">{formatMoney(selected.priceCents)} each</T>
+                <T weight="bold" className="text-2xl text-brand-700">KES {formatMoney(lineAmount)}</T>
+                {tracksStock && leftAfterG < 0 ? (
+                  <T className="text-xs text-amber-700 mt-1">Heads up: only {formatQty(Math.max(0, selected.remainingG - inCartG), true)} recorded in stock.</T>
+                ) : null}
+              </View>
+            ) : (
+              <T className="text-center text-sm text-stone-400 mb-3">Choose an item first</T>
+            )}
+            <Button title={selected ? `Add ${qty} to cart` : 'Add to cart'} onPress={addCount} disabled={!selected || stkLocked} />
+          </Card>
+        </View>
+
+        ) : (
         <View>
           <View className="flex-row items-center justify-between mb-2">
             <T weight="semibold" className="text-sm text-stone-600">
@@ -424,6 +517,7 @@ export default function Sell() {
           </Card>
           ) : null}
         </View>
+        )}
 
         {/* 3. cart and pay */}
         <View>
@@ -440,7 +534,7 @@ export default function Sell() {
                     <View className="flex-1">
                       <T weight="semibold">{l.productName}</T>
                       <T className="text-xs text-stone-500">
-                        {formatKg(l.grams)} kg × {formatMoney(l.pricePerKgCents)}
+                        {formatQty(l.grams, byCount)} {unitName(byCount, l.grams)} × {formatMoney(l.pricePerKgCents)}
                       </T>
                     </View>
                     <T weight="semibold" className="mr-3">

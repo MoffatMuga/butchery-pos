@@ -38,16 +38,6 @@
           "backgroundColor": "#FAF7F5"
         }
       ]
-    ],
-    "extra": {
-      "router": {
-        "asyncRoutes": {
-          "web": true
-        }
-      },
-      "eas": {
-        "projectId": "365b90e0-6292-4bf0-b45b-d552f0a0a0fa"
-      }
-    }
+    ]
   }
 }

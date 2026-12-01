@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { btnCls, Card, EmptyState, inputCls, labelCls, Notice, Pill, tdCls, thCls } from '@/components/ui';
 import { call } from '@/lib/client';
 import { fmtMoney } from '@/lib/format';
+import { gasName, normalizeSize } from '@/lib/gas';
 import type { Product } from '@/lib/types';
 
 export default function ProductsManager({ products: all, unit = 'kg' }: { products: Product[]; unit?: 'kg' | 'cylinder' }) {
@@ -13,6 +14,11 @@ export default function ProductsManager({ products: all, unit = 'kg' }: { produc
   const router = useRouter();
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
+  const [brand, setBrand] = useState('');
+  const [p6, setP6] = useState('');
+  const [p13, setP13] = useState('');
+  const [otherSize, setOtherSize] = useState('');
+  const [otherPrice, setOtherPrice] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editPrice, setEditPrice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -42,6 +48,29 @@ export default function ProductsManager({ products: all, unit = 'kg' }: { produc
     }
   }
 
+  async function addGas(e: React.FormEvent) {
+    e.preventDefault();
+    const rows = [
+      { size: '6kg', price: p6 },
+      { size: '13kg', price: p13 },
+      { size: normalizeSize(otherSize), price: otherPrice },
+    ].filter((x) => x.size && Number(x.price) > 0);
+    if (rows.length === 0) {
+      setError('Type the price of at least one size.');
+      return;
+    }
+    const ok = await run(async () => {
+      for (const x of rows) await call('POST', 'products', { name: gasName(brand, x.size), pricePerKg: Number(x.price) });
+    });
+    if (ok) {
+      setBrand('');
+      setP6('');
+      setP13('');
+      setOtherSize('');
+      setOtherPrice('');
+    }
+  }
+
   async function savePrice(id: string) {
     const ok = await run(() => call('PATCH', `products/${id}`, { pricePerKg: Number(editPrice) }));
     if (ok) setEditingId(null);
@@ -49,6 +78,37 @@ export default function ProductsManager({ products: all, unit = 'kg' }: { produc
 
   return (
     <div className="space-y-4">
+      {unit === 'cylinder' ? (
+        <Card className="p-5">
+          <h2 className="mb-1 text-base font-semibold">Add a gas type</h2>
+          <p className="mb-4 text-sm text-stone-600">Type the brand, then the price of each cylinder size you sell. To add a size later, use the same brand name.</p>
+          <form onSubmit={addGas} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6 lg:items-end">
+            <div className="lg:col-span-2">
+              <label htmlFor="gbrand" className={labelCls}>Gas type</label>
+              <input id="gbrand" className={inputCls} value={brand} onChange={(e) => setBrand(e.target.value)} placeholder="e.g. Total, Afrigas, K-Gas" required maxLength={25} />
+            </div>
+            <div>
+              <label htmlFor="g6" className={labelCls}>6kg price</label>
+              <input id="g6" type="number" step="0.01" min="0" className={inputCls} value={p6} onChange={(e) => setP6(e.target.value)} />
+            </div>
+            <div>
+              <label htmlFor="g13" className={labelCls}>13kg price</label>
+              <input id="g13" type="number" step="0.01" min="0" className={inputCls} value={p13} onChange={(e) => setP13(e.target.value)} />
+            </div>
+            <div>
+              <label htmlFor="gos" className={labelCls}>Other size (kg)</label>
+              <input id="gos" className={inputCls} value={otherSize} onChange={(e) => setOtherSize(e.target.value)} placeholder="e.g. 3 or 22.5" />
+            </div>
+            <div>
+              <label htmlFor="gop" className={labelCls}>Its price</label>
+              <input id="gop" type="number" step="0.01" min="0" className={inputCls} value={otherPrice} onChange={(e) => setOtherPrice(e.target.value)} />
+            </div>
+            <div className="sm:col-span-2 lg:col-span-6">
+              <button type="submit" disabled={busy} className={btnCls('primary')}>Add gas type</button>
+            </div>
+          </form>
+        </Card>
+      ) : (
       <Card className="p-5">
         <h2 className="mb-4 text-base font-semibold">Add a product</h2>
         <form onSubmit={add} className="grid gap-3 sm:grid-cols-[1fr_12rem_auto] sm:items-end">
@@ -69,6 +129,7 @@ export default function ProductsManager({ products: all, unit = 'kg' }: { produc
           </button>
         </form>
       </Card>
+      )}
 
       {needPrice > 0 ? (
         <Notice tone="warn">

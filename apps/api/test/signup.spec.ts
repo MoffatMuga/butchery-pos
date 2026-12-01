@@ -45,9 +45,9 @@ test('password rules', () => {
   assert.equal(passwordProblem('Karibu2026', '254712345678'), null);
 });
 
-test('every shop type has starters except OTHER, and names are unique', () => {
+test('every shop type has starters except OTHER and GAS (owners add their own brands), and names are unique', () => {
   for (const [type, names] of Object.entries(STARTER_PRODUCTS)) {
     assert.equal(new Set(names).size, names.length, type);
-    if (type !== 'OTHER') assert.ok(names.length > 0, type);
+    if (type !== 'OTHER' && type !== 'GAS') assert.ok(names.length > 0, type);
   }
 });
