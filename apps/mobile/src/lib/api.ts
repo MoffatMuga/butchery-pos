@@ -211,6 +211,9 @@ export const api = {
   login: (baseUrl: string, phone: string, password: string) =>
     request<LoginResponse>(baseUrl, 'POST', '/auth/login', { body: { phone, password } }),
 
+  /** First step of signing in: is there an account for this number? */
+  checkPhone: (baseUrl: string, phone: string) => request<{ exists: boolean }>(baseUrl, 'POST', '/auth/check-phone', { body: { phone } }),
+
   register: (baseUrl: string, input: RegisterInput) =>
     request<LoginResponse>(baseUrl, 'POST', '/auth/register', { body: input, timeoutMs: 30000 }),
 

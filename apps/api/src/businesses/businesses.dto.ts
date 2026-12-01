@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, Max, Min, MinLength, ValidateNested } from 'class-validator';
+import { IsBoolean, IsEnum, IsInt, IsNumber, IsOptional, IsString, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { BusinessStatus, ShopType } from '@prisma/client';
 import { StrongPassword } from '../common/password';
 
@@ -62,4 +62,24 @@ export class ExtendDto {
   @Min(1)
   @Max(366)
   days: number;
+
+  /** KES the shop paid for these days (0 = given free of charge) */
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(10_000_000)
+  amount?: number;
+
+  /** how they paid, e.g. MPESA, CASH, BANK */
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  method?: string;
+
+  /** e.g. the M-Pesa confirmation code */
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  reference?: string;
 }

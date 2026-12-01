@@ -1,4 +1,4 @@
-# Butchery POS
+# Kilo Pay POS
 
 - `apps/api`: NestJS + PostgreSQL backend (step 1, done)
 - `apps/mobile`: React Native cashier app, offline-first (step 2, see `apps/mobile/README.md`)

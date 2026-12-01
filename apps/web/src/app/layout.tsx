@@ -6,8 +6,8 @@ import '@fontsource/poppins/latin-700.css';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: { default: 'Butchery POS', template: '%s · Butchery POS' },
-  description: 'Sales, stock and statistics for butcheries and shops that sell by weight.',
+  title: { default: 'Kilo Pay POS', template: '%s · Kilo Pay POS' },
+  description: 'Sales, stock and statistics for butcheries, fish sellers, cereal shops and other shops that sell by weight.',
 };
 
 export const viewport: Viewport = {

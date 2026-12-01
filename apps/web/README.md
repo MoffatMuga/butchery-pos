@@ -1,4 +1,4 @@
-# Butchery POS – web dashboard (Next.js)
+# Kilo Pay POS – web dashboard (Next.js)
 
 Two kinds of people sign in here:
 

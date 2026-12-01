@@ -37,7 +37,7 @@ export class BusinessesController {
 
   @Post(':id/extend')
   extend(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ExtendDto, @CurrentUser() user: AuthUser) {
-    return this.businesses.extend(id, dto.days, user.id);
+    return this.businesses.extend(id, dto, user.id);
   }
 
   @Patch(':id')

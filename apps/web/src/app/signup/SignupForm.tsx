@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import PasswordInput from '@/components/PasswordInput';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { btnCls, inputCls, labelCls, Notice } from '@/components/ui';
@@ -78,10 +79,10 @@ export default function SignupForm() {
       </div>
       <div>
         <label htmlFor="spass" className={labelCls}>Password</label>
-        <input id="spass" type="password" autoComplete="new-password" className={inputCls} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} maxLength={72} />
+        <PasswordInput id="spass" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} maxLength={72} />
         <p className={`mt-1 text-xs ${password && !strong ? 'text-amber-700' : 'text-stone-500'}`}>At least 8 characters, with letters and numbers.</p>
         <label htmlFor="spass2" className={labelCls}>Confirm password</label>
-        <input id="spass2" type="password" autoComplete="new-password" className={inputCls} value={confirm} onChange={(e) => setConfirm(e.target.value)} required maxLength={72} />
+        <PasswordInput id="spass2" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required maxLength={72} />
         {confirm && confirm !== password ? <p className="mt-1 text-xs text-amber-700">Passwords do not match yet.</p> : null}
       </div>
       <label className="flex items-start gap-2 text-sm text-stone-600">

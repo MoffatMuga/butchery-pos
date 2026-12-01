@@ -1,4 +1,4 @@
-# Butchery POS: Mobile app (step 2 of 3)
+# Kilo Pay POS: Mobile app (step 2 of 3)
 
 React Native (Expo) cashier app. Tailwind styling through NativeWind, Poppins font.
 Works offline: every sale is saved on the phone first and uploaded when the server is reachable.

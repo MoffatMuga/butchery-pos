@@ -64,6 +64,22 @@ export interface Overview {
   rows: OverviewRow[];
 }
 
+export interface SubscriptionStats {
+  shops: {
+    total: number;
+    active: number;
+    paying: number;
+    freePlan: number;
+    trial: number;
+    grace: number;
+    expired: number;
+    notActive: number;
+    activePercent: number;
+  };
+  revenue: { total: number; thisMonth: number; months: { month: string; revenue: number }[] };
+  recent: { id: string; businessId: string; businessName: string; amount: number; days: number; method: string | null; reference: string | null; createdAt: string }[];
+}
+
 export interface BusinessUser {
   id: string;
   name: string;

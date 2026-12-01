@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { Equals, IsBoolean, IsEnum, IsString, Length, MaxLength, MinLength } from 'class-validator';
+import { Equals, IsBoolean, IsEnum, IsOptional, IsString, Length, MaxLength, MinLength } from 'class-validator';
 import { ShopType } from '@prisma/client';
 import { StrongPassword } from '../common/password';
 
@@ -15,6 +15,20 @@ export class LoginDto {
   @MinLength(1)
   @MaxLength(72)
   password: string;
+}
+
+export class CheckPhoneDto {
+  @IsString()
+  @MaxLength(40)
+  phone: string;
+}
+
+export class AvatarDto {
+  /** a small image as a data URL, or null to remove the picture */
+  @IsOptional()
+  @IsString()
+  @MaxLength(80_000)
+  avatar?: string | null;
 }
 
 /** A shop owner signing themselves up from the app or the website */

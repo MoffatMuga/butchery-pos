@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import Logo from '@/components/Logo';
 import LoginForm from './LoginForm';
 
 export const metadata: Metadata = { title: 'Sign in' };
@@ -9,8 +10,8 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center px-4 py-10">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-3xl bg-brand-600 text-3xl">🥩</div>
-          <h1 className="text-2xl font-semibold tracking-tight">Butchery POS</h1>
+          <Logo size={64} className="mx-auto mb-4" />
+          <h1 className="text-2xl font-semibold tracking-tight">Kilo Pay POS</h1>
           <p className="mt-1 text-sm text-stone-500">Sign in to your dashboard</p>
         </div>
         <LoginForm />

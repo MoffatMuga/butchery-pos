@@ -6,7 +6,7 @@ import { normalizePhone } from '../common/phone';
 import { audit, isUniqueViolation } from '../common/audit';
 import { ensureBusinessDefaults } from '../common/business-defaults';
 import { extendedUntil } from '../common/subscription';
-import { CreateBusinessDto, UpdateBusinessDto, UpdateBusinessUserDto } from './businesses.dto';
+import { CreateBusinessDto, ExtendDto, UpdateBusinessDto, UpdateBusinessUserDto } from './businesses.dto';
 
 @Injectable()
 export class BusinessesService {
@@ -105,12 +105,32 @@ export class BusinessesService {
   }
 
   /** The platform admin records a payment: adds days to the shop's paid period (or starts one if the trial is over). */
-  async extend(id: string, days: number, actorId: string) {
+  async extend(id: string, dto: ExtendDto, actorId: string) {
     const b = await this.prisma.business.findUnique({ where: { id }, select: { trialEndsAt: true, paidUntil: true } });
     if (!b) throw new NotFoundException('Business not found');
-    const paidUntil = extendedUntil(b, days);
-    const updated = await this.prisma.business.update({ where: { id }, data: { paidUntil } });
-    await audit(this.prisma, { businessId: id, userId: actorId, action: 'business.extend', entity: 'business', entityId: id, meta: { days, paidUntil: paidUntil.toISOString() } });
-    return updated;
+    const paidUntil = extendedUntil(b, dto.days);
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.business.update({ where: { id }, data: { paidUntil } });
+      // every renewal is written down, so the revenue figures on the admin dashboard add up
+      await tx.subscriptionPayment.create({
+        data: {
+          businessId: id,
+          amount: dto.amount ?? 0,
+          days: dto.days,
+          method: dto.method?.trim() || null,
+          reference: dto.reference?.trim() || null,
+          createdById: actorId,
+        },
+      });
+      await audit(tx, {
+        businessId: id,
+        userId: actorId,
+        action: 'business.extend',
+        entity: 'business',
+        entityId: id,
+        meta: { days: dto.days, amount: dto.amount ?? 0, paidUntil: paidUntil.toISOString() },
+      });
+      return updated;
+    });
   }
 }

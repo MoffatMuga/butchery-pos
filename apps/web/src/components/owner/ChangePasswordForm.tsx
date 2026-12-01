@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import PasswordInput from '@/components/PasswordInput';
 import { btnCls, Card, inputCls, labelCls, Notice } from '@/components/ui';
 import { call } from '@/lib/client';
 
@@ -40,15 +41,15 @@ export default function ChangePasswordForm() {
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <div>
           <label htmlFor="curpw" className={labelCls}>Current password</label>
-          <input id="curpw" type="password" autoComplete="current-password" className={inputCls} value={current} onChange={(e) => setCurrent(e.target.value)} required />
+          <PasswordInput id="curpw" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />
         </div>
         <div>
           <label htmlFor="newpw" className={labelCls}>New password</label>
-          <input id="newpw" type="password" autoComplete="new-password" className={inputCls} value={next} onChange={(e) => setNext(e.target.value)} required minLength={8} maxLength={72} />
+          <PasswordInput id="newpw" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} required minLength={8} maxLength={72} />
         </div>
         <div>
           <label htmlFor="newpw2" className={labelCls}>Confirm new password</label>
-          <input id="newpw2" type="password" autoComplete="new-password" className={inputCls} value={confirm} onChange={(e) => setConfirm(e.target.value)} required maxLength={72} />
+          <PasswordInput id="newpw2" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required maxLength={72} />
         </div>
         <button type="submit" disabled={busy || !current || next.length < 8 || next !== confirm} className={btnCls('primary')}>
           {busy ? 'Saving…' : 'Change'}

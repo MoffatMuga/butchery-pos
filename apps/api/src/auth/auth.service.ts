@@ -98,6 +98,24 @@ export class AuthService {
     }
   }
 
+  /** True when an active account exists for the number. Never says anything else about it. */
+  async checkPhone(phone: string) {
+    const normalized = normalizePhone(phone);
+    if (!/^\d{9,15}$/.test(normalized)) return { exists: false };
+    const user = await this.prisma.user.findUnique({ where: { phone: normalized }, select: { active: true } });
+    return { exists: !!user && user.active };
+  }
+
+  /** Saves a small profile picture (a data URL of at most ~60 KB), or removes it with null. */
+  async setAvatar(userId: string, avatar: string | null) {
+    if (avatar !== null && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(avatar)) {
+      throw new BadRequestException('Use a JPEG, PNG or WebP picture');
+    }
+    if (avatar !== null && avatar.length > 70_000) throw new BadRequestException('That picture is too big');
+    await this.prisma.user.update({ where: { id: userId }, data: { avatar } });
+    return { ok: true };
+  }
+
   async changePassword(userId: string, dto: ChangePasswordDto) {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     if (!(await bcrypt.compare(dto.currentPassword, user.passwordHash))) throw new UnauthorizedException('Your current password is wrong');
@@ -142,6 +160,6 @@ export class AuthService {
       where: { id: userId },
       include: { business: { select: BUSINESS_SELECT } },
     });
-    return { ...this.view(user), subscription: user.business ? subscriptionOf(user.business) : null };
+    return { ...this.view(user), avatar: user.avatar, subscription: user.business ? subscriptionOf(user.business) : null };
   }
 }

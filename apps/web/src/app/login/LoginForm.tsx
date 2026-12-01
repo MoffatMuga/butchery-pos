@@ -1,17 +1,45 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { ArrowLeft } from 'lucide-react';
+import PasswordInput from '@/components/PasswordInput';
 import { btnCls, inputCls, labelCls, Notice } from '@/components/ui';
 
+/** Two steps: the phone number first (we check there is an account), then the password. */
 export default function LoginForm() {
   const router = useRouter();
+  const [step, setStep] = useState<'phone' | 'password'>('phone');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [noAccount, setNoAccount] = useState(false);
 
-  async function submit(e: React.FormEvent) {
+  async function checkPhone(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setNoAccount(false);
+    setBusy(true);
+    try {
+      const res = await fetch('/api/auth/check-phone', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.message ?? 'Could not check that number.');
+      if (json.exists) setStep('password');
+      else setNoAccount(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not check that number.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function signIn(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setBusy(true);
@@ -31,42 +59,70 @@ export default function LoginForm() {
     }
   }
 
+  if (step === 'phone') {
+    return (
+      <form onSubmit={checkPhone} className="space-y-4 rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
+        <div>
+          <label htmlFor="phone" className={labelCls}>
+            Phone number
+          </label>
+          <input
+            id="phone"
+            type="tel"
+            autoComplete="username"
+            inputMode="tel"
+            placeholder="07XX XXX XXX"
+            value={phone}
+            onChange={(e) => {
+              setPhone(e.target.value);
+              setNoAccount(false);
+            }}
+            className={inputCls}
+            autoFocus
+            required
+          />
+        </div>
+        {noAccount ? (
+          <Notice tone="warn">
+            No account uses this number. Check it for a typo, or{' '}
+            <Link href="/signup" className="font-semibold underline">
+              create a shop
+            </Link>
+            .
+          </Notice>
+        ) : null}
+        {error ? <Notice tone="error">{error}</Notice> : null}
+        <button type="submit" disabled={busy || phone.replace(/\D/g, '').length < 9} className={`${btnCls('primary')} w-full`}>
+          {busy ? 'Checking…' : 'Continue'}
+        </button>
+      </form>
+    );
+  }
+
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
-      <div>
-        <label htmlFor="phone" className={labelCls}>
-          Phone number
-        </label>
-        <input
-          id="phone"
-          type="tel"
-          autoComplete="username"
-          inputMode="tel"
-          placeholder="07XX XXX XXX"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-          className={inputCls}
-          required
-        />
-      </div>
+    <form onSubmit={signIn} className="space-y-4 rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
+      <button
+        type="button"
+        onClick={() => {
+          setStep('phone');
+          setPassword('');
+          setError(null);
+        }}
+        className="flex items-center gap-1.5 text-xs font-medium text-stone-500 hover:text-brand-700"
+      >
+        <ArrowLeft size={14} /> {phone}
+      </button>
       <div>
         <label htmlFor="password" className={labelCls}>
           Password
         </label>
-        <input
-          id="password"
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className={inputCls}
-          required
-        />
+        <PasswordInput id="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus required />
       </div>
       {error ? <Notice tone="error">{error}</Notice> : null}
-      <button type="submit" disabled={busy || !phone || !password} className={`${btnCls('primary')} w-full`}>
+      <button type="submit" disabled={busy || !password} className={`${btnCls('primary')} w-full`}>
         {busy ? 'Signing in…' : 'Sign in'}
       </button>
+      <p className="text-center text-xs text-stone-400">Forgot your password? Contact support to reset it.</p>
     </form>
   );
 }

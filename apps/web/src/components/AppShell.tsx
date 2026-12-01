@@ -2,38 +2,93 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
+import {
+  BarChart3,
+  Boxes,
+  Building2,
+  Calculator,
+  Camera,
+  Handshake,
+  LayoutDashboard,
+  LogOut,
+  Receipt,
+  Settings,
+  Tags,
+  TrendingUp,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react';
+import Logo from '@/components/Logo';
+import { call } from '@/lib/client';
 import type { SessionUser } from '@/lib/types';
 
 interface NavItem {
   href: string;
   label: string;
-  icon: string;
+  icon: LucideIcon;
 }
 
 const ADMIN_NAV: NavItem[] = [
-  { href: '/admin', label: 'Overview', icon: '🏠' },
-  { href: '/admin/businesses', label: 'Businesses', icon: '🏢' },
-  { href: '/admin/statistics', label: 'Statistics', icon: '📈' },
+  { href: '/admin', label: 'Overview', icon: LayoutDashboard },
+  { href: '/admin/businesses', label: 'Businesses', icon: Building2 },
+  { href: '/admin/statistics', label: 'Statistics', icon: TrendingUp },
 ];
 
 const OWNER_NAV: NavItem[] = [
-  { href: '/dashboard', label: 'Today', icon: '📊' },
-  { href: '/statistics', label: 'Statistics', icon: '📈' },
-  { href: '/sales', label: 'Sales', icon: '🧾' },
-  { href: '/stock', label: 'Stock', icon: '📦' },
-  { href: '/expenses', label: 'Expenses', icon: '💸' },
-  { href: '/closes', label: 'Daily close', icon: '🧮' },
-  { href: '/customers', label: 'Customers', icon: '🤝' },
-  { href: '/products', label: 'Products', icon: '🏷️' },
-  { href: '/team', label: 'Team', icon: '👥' },
-  { href: '/settings', label: 'Settings', icon: '⚙️' },
+  { href: '/dashboard', label: 'Today', icon: LayoutDashboard },
+  { href: '/statistics', label: 'Statistics', icon: BarChart3 },
+  { href: '/sales', label: 'Sales', icon: Receipt },
+  { href: '/stock', label: 'Stock', icon: Boxes },
+  { href: '/expenses', label: 'Expenses', icon: Wallet },
+  { href: '/closes', label: 'Daily close', icon: Calculator },
+  { href: '/customers', label: 'Customers', icon: Handshake },
+  { href: '/products', label: 'Products', icon: Tags },
+  { href: '/team', label: 'Team', icon: Users },
+  { href: '/settings', label: 'Settings', icon: Settings },
 ];
 
-export default function AppShell({ user, children }: { user: SessionUser; children: ReactNode }) {
+/** Shrinks a picked photo to a small square in the browser, so only a few KB are stored. */
+async function toSmallSquare(file: File, size = 160): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const side = Math.min(bitmap.width, bitmap.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Cannot read that picture.');
+  ctx.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, size, size);
+  return canvas.toDataURL('image/jpeg', 0.82);
+}
+
+function Avatar({ name, src, size = 44 }: { name: string; src: string | null; size?: number }) {
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join('');
+  return src ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt="" width={size} height={size} className="rounded-full object-cover ring-2 ring-brand-300/50" style={{ width: size, height: size }} />
+  ) : (
+    <span
+      className="flex items-center justify-center rounded-full bg-brand-500/90 font-semibold text-white ring-2 ring-brand-300/50"
+      style={{ width: size, height: size, fontSize: size * 0.36 }}
+    >
+      {initials || '?'}
+    </span>
+  );
+}
+
+export default function AppShell({ user, avatar, children }: { user: SessionUser; avatar: string | null; children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
+  const [photo, setPhoto] = useState<string | null>(avatar);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const nav = user.role === 'SUPER_ADMIN' ? ADMIN_NAV : OWNER_NAV;
 
   // /admin must only light up on its own page, the others also match their sub-pages
@@ -46,72 +101,125 @@ export default function AppShell({ user, children }: { user: SessionUser; childr
     router.refresh();
   }
 
+  async function pickPhoto(file: File | undefined) {
+    if (!file) return;
+    setPhotoError(null);
+    try {
+      const dataUrl = await toSmallSquare(file);
+      await call('POST', 'auth/avatar', { avatar: dataUrl });
+      setPhoto(dataUrl);
+    } catch (e) {
+      setPhotoError(e instanceof Error ? e.message : 'Could not save the picture.');
+    }
+    if (fileRef.current) fileRef.current.value = '';
+  }
+
   return (
-    <div className="min-h-screen md:flex">
-      {/* wide screens: sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-stone-200 bg-white md:flex">
-        <div className="flex items-center gap-3 px-5 py-5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-xl">🥩</div>
+    <div className="min-h-screen md:flex md:gap-0 md:p-3">
+      {/* wide screens: a floating dark sidebar in the theme colour */}
+      <aside className="sticky top-3 hidden h-[calc(100vh-1.5rem)] w-64 shrink-0 flex-col overflow-hidden rounded-3xl bg-gradient-to-b from-[#4a1511] via-[#33100d] to-[#1f0a08] text-white shadow-xl md:flex">
+        <div className="flex items-center gap-3 px-6 pb-4 pt-6">
+          <Logo size={40} />
           <div className="leading-tight">
-            <div className="text-sm font-semibold">Butchery POS</div>
-            <div className="text-xs text-stone-500">{user.role === 'SUPER_ADMIN' ? 'Platform admin' : 'Business owner'}</div>
+            <div className="text-[15px] font-semibold tracking-tight">Kilo Pay POS</div>
+            <div className="text-[11px] text-brand-200/80">{user.role === 'SUPER_ADMIN' ? 'Platform admin' : 'Business owner'}</div>
           </div>
         </div>
 
-        <nav className="flex-1 space-y-1 px-3" aria-label="Main">
-          {nav.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={isActive(item.href) ? 'page' : undefined}
-              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
-                isActive(item.href) ? 'bg-brand-50 text-brand-700' : 'text-stone-600 hover:bg-stone-100'
-              }`}
-            >
-              <span aria-hidden>{item.icon}</span>
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="border-t border-stone-200 p-4">
-          <div className="truncate text-sm font-medium">{user.name}</div>
-          <div className="truncate text-xs text-stone-500">{user.businessName ?? user.phone}</div>
-          <button onClick={signOut} disabled={signingOut} className="mt-3 text-xs font-medium text-brand-700 hover:underline disabled:opacity-50">
-            {signingOut ? 'Signing out…' : 'Sign out'}
-          </button>
-        </div>
-      </aside>
-
-      <div className="min-w-0 flex-1">
-        {/* phones: a top bar with the menu as a scrolling row, since many owners will use this on a phone */}
-        <header className="sticky top-0 z-20 border-b border-stone-200 bg-white md:hidden">
-          <div className="flex items-center justify-between px-4 py-3">
-            <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600">🥩</span>
-              <span className="text-sm font-semibold">{user.businessName ?? 'Butchery POS'}</span>
-            </div>
-            <button onClick={signOut} disabled={signingOut} className="text-xs font-medium text-brand-700">
-              Sign out
-            </button>
-          </div>
-          <nav className="flex gap-1 overflow-x-auto px-3 pb-2" aria-label="Main">
-            {nav.map((item) => (
+        <div className="px-6 pb-2 pt-3 text-[10px] font-medium uppercase tracking-[0.14em] text-brand-200/50">Navigation</div>
+        <nav className="flex-1 space-y-1 overflow-y-auto px-3" aria-label="Main">
+          {nav.map((item) => {
+            const active = isActive(item.href);
+            const Icon = item.icon;
+            return (
               <Link
                 key={item.href}
                 href={item.href}
-                aria-current={isActive(item.href) ? 'page' : undefined}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium ${
-                  isActive(item.href) ? 'bg-brand-600 text-white' : 'bg-stone-100 text-stone-600'
+                aria-current={active ? 'page' : undefined}
+                className={`group flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-medium transition-all ${
+                  active ? 'bg-brand-50 text-brand-700 shadow-sm' : 'text-brand-100/80 hover:bg-white/10 hover:text-white'
                 }`}
               >
+                <Icon size={19} strokeWidth={active ? 2.4 : 2} className={active ? 'text-brand-600' : 'text-brand-200/70 group-hover:text-white'} />
                 {item.label}
               </Link>
-            ))}
+            );
+          })}
+        </nav>
+
+        {/* profile */}
+        <div className="m-3 rounded-2xl bg-white/[0.07] p-3.5 ring-1 ring-white/10">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              className="group relative shrink-0 rounded-full"
+              aria-label="Change profile photo"
+              title="Change profile photo"
+            >
+              <Avatar name={user.name} src={photo} />
+              <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/55 opacity-0 transition-opacity group-hover:opacity-100">
+                <Camera size={16} />
+              </span>
+            </button>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm font-semibold">{user.name}</div>
+              <div className="truncate text-[11px] text-brand-200/70">{user.businessName ?? user.phone}</div>
+            </div>
+            <button
+              onClick={signOut}
+              disabled={signingOut}
+              aria-label="Sign out"
+              title="Sign out"
+              className="rounded-xl p-2 text-brand-200/80 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"
+            >
+              <LogOut size={17} />
+            </button>
+          </div>
+          {photoError ? <div className="mt-2 text-[11px] text-brand-200">{photoError}</div> : null}
+          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => pickPhoto(e.target.files?.[0])} />
+        </div>
+      </aside>
+
+      <div className="min-w-0 flex-1 md:pl-5">
+        {/* phones: a top bar with the menu as a scrolling row, since many owners will use this on a phone */}
+        <header className="sticky top-0 z-20 bg-gradient-to-b from-[#4a1511] to-[#33100d] text-white md:hidden">
+          <div className="flex items-center justify-between px-4 py-3">
+            <div className="flex items-center gap-2.5">
+              <Logo size={32} />
+              <span className="text-sm font-semibold">{user.businessName ?? 'Kilo Pay POS'}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={() => fileRef.current?.click()} aria-label="Change profile photo">
+                <Avatar name={user.name} src={photo} size={32} />
+              </button>
+              <button onClick={signOut} disabled={signingOut} aria-label="Sign out" className="rounded-lg p-1.5 text-brand-100">
+                <LogOut size={18} />
+              </button>
+            </div>
+          </div>
+          <nav className="flex gap-1.5 overflow-x-auto px-3 pb-3" aria-label="Main">
+            {nav.map((item) => {
+              const Icon = item.icon;
+              const active = isActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium ${
+                    active ? 'bg-brand-50 text-brand-700' : 'bg-white/10 text-brand-100'
+                  }`}
+                >
+                  <Icon size={14} className={active ? 'text-brand-600' : ''} />
+                  {item.label}
+                </Link>
+              );
+            })}
           </nav>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-8">{children}</main>
+        <main className="mx-auto w-full max-w-6xl px-4 py-6 md:px-4 md:py-5">{children}</main>
       </div>
     </div>
   );

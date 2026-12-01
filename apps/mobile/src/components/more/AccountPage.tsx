@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { ScrollView, TextInput, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import PasswordField from '@/components/PasswordField';
 import { Button, Card, ScreenHeader, T } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
@@ -40,9 +41,9 @@ export default function AccountPage() {
       <ScreenHeader title="Change password" subtitle={session?.user.name} />
       <ScrollView contentContainerClassName="px-4 pb-24" keyboardShouldPersistTaps="handled">
         <Card>
-          <TextInput value={current} onChangeText={setCurrent} placeholder="Current password" placeholderTextColor="#A8A29E" secureTextEntry autoCapitalize="none" className={input} />
-          <TextInput value={next} onChangeText={setNext} placeholder="New password" placeholderTextColor="#A8A29E" secureTextEntry autoCapitalize="none" className={`${input} mt-2`} />
-          <TextInput value={confirm} onChangeText={setConfirm} placeholder="Type the new password again" placeholderTextColor="#A8A29E" secureTextEntry autoCapitalize="none" className={`${input} mt-2`} />
+          <PasswordField value={current} onChangeText={setCurrent} placeholder="Current password" />
+          <PasswordField value={next} onChangeText={setNext} placeholder="New password" className="mt-2" />
+          <PasswordField value={confirm} onChangeText={setConfirm} placeholder="Type the new password again" className="mt-2" />
           {confirm && confirm !== next ? <T className="text-xs text-amber-700 mt-1.5">The passwords do not match yet.</T> : null}
           <T className="text-xs text-stone-500 mt-1.5">At least 8 characters, with a letter and a number.</T>
           {error ? <T className="text-red-700 text-sm mt-3">{error}</T> : null}

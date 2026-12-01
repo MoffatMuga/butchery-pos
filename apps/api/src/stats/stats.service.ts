@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { BusinessStatus, Prisma, Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { dayRange } from '../common/day-range';
+import { subscriptionOf } from '../common/subscription';
 import { DayRow, fillDays, periodRange, totalsOf } from './stats.logic';
 
 const DEFAULT_DAYS = 30;
@@ -160,6 +161,79 @@ export class StatsService {
   }
 
   /** The super admin's landing page: platform totals and one line per business. */
+  /**
+   * How the platform itself is doing: money received for subscriptions, and how many shops are
+   *  - active (paid up, or on a free plan you gave them),
+   *  - on trial,
+   *  - not active (past their end date, including the grace week).
+   */
+  async subscriptions() {
+    const offset = this.offset;
+    const now = new Date();
+    const [businesses, payments] = await Promise.all([
+      this.prisma.business.findMany({ select: { id: true, trialEndsAt: true, paidUntil: true } }),
+      this.prisma.subscriptionPayment.findMany({
+        orderBy: { createdAt: 'desc' },
+        include: { business: { select: { id: true, name: true } } },
+      }),
+    ]);
+
+    const counts = { ACTIVE: 0, UNLIMITED: 0, TRIAL: 0, GRACE: 0, EXPIRED: 0 };
+    for (const b of businesses) counts[subscriptionOf(b, now).state] += 1;
+    const total = businesses.length;
+    const active = counts.ACTIVE + counts.UNLIMITED;
+    const notActive = counts.GRACE + counts.EXPIRED;
+
+    // months in the shop's local time
+    const monthKey = (d: Date) => new Date(d.getTime() + offset * 60_000).toISOString().slice(0, 7);
+    const thisMonth = monthKey(now);
+    const round2 = (n: number) => Math.round(n * 100) / 100;
+    let revenueTotal = 0;
+    let revenueThisMonth = 0;
+    const byMonth = new Map<string, number>();
+    for (const p of payments) {
+      const amt = p.amount.toNumber();
+      revenueTotal += amt;
+      const k = monthKey(p.createdAt);
+      if (k === thisMonth) revenueThisMonth += amt;
+      byMonth.set(k, (byMonth.get(k) ?? 0) + amt);
+    }
+    // the last 6 months, oldest first, including months with nothing
+    const months: { month: string; revenue: number }[] = [];
+    const cursor = new Date(now.getTime() + offset * 60_000);
+    cursor.setUTCDate(1);
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth() - i, 1));
+      const k = d.toISOString().slice(0, 7);
+      months.push({ month: k, revenue: round2(byMonth.get(k) ?? 0) });
+    }
+
+    return {
+      shops: {
+        total,
+        active,
+        paying: counts.ACTIVE,
+        freePlan: counts.UNLIMITED,
+        trial: counts.TRIAL,
+        grace: counts.GRACE,
+        expired: counts.EXPIRED,
+        notActive,
+        activePercent: total ? Math.round((active / total) * 100) : 0,
+      },
+      revenue: { total: round2(revenueTotal), thisMonth: round2(revenueThisMonth), months },
+      recent: payments.slice(0, 8).map((p) => ({
+        id: p.id,
+        businessId: p.business.id,
+        businessName: p.business.name,
+        amount: p.amount.toNumber(),
+        days: p.days,
+        method: p.method,
+        reference: p.reference,
+        createdAt: p.createdAt,
+      })),
+    };
+  }
+
   async overview() {
     const offset = this.offset;
     const today = dayRange(undefined, offset);

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import PasswordField from '@/components/PasswordField';
 import { Button, T } from '@/components/ui';
 import { useSession } from '@/lib/session';
 
@@ -100,12 +101,12 @@ export default function Signup() {
         <T weight="medium" className={label}>
           Password
         </T>
-        <TextInput value={password} onChangeText={setPassword} placeholder="At least 8, with a letter and a number" placeholderTextColor="#A8A29E" secureTextEntry autoCapitalize="none" className={input} />
+        <PasswordField value={password} onChangeText={setPassword} placeholder="At least 8, with a letter and a number" />
 
         <T weight="medium" className={label}>
           Confirm password
         </T>
-        <TextInput value={confirm} onChangeText={setConfirm} placeholder="Type the password again" placeholderTextColor="#A8A29E" secureTextEntry autoCapitalize="none" className={input} />
+        <PasswordField value={confirm} onChangeText={setConfirm} placeholder="Type the password again" />
         {confirm && confirm !== password ? <T className="text-xs text-amber-700 mt-1">The passwords do not match yet.</T> : null}
 
         <Pressable onPress={() => setAccept((v) => !v)} className="flex-row items-start gap-3 mt-5">

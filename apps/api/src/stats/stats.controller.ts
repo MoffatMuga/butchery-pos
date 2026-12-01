@@ -24,6 +24,13 @@ export class StatsController {
     return this.stats.overview();
   }
 
+  /** Super admin: subscription revenue and how many shops are active, on trial or lapsed. */
+  @Roles(Role.SUPER_ADMIN)
+  @Get('admin/subscriptions')
+  subscriptions() {
+    return this.stats.subscriptions();
+  }
+
   /** Super admin: sales per day for one business (?businessId=) or all combined. */
   @Roles(Role.SUPER_ADMIN)
   @Get('admin/stats/daily')

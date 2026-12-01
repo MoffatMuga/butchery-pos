@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { BusinessStatus } from '@/lib/types';
 
@@ -21,7 +22,7 @@ export function btnCls(variant: BtnVariant = 'primary', small = false): string {
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border border-stone-200 bg-white ${className}`}>{children}</div>;
+  return <div className={`rounded-3xl border border-stone-200/80 bg-white shadow-[0_1px_2px_rgba(60,20,15,0.04)] ${className}`}>{children}</div>;
 }
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
@@ -41,11 +42,13 @@ export function KpiCard({
   value,
   hint,
   tone = 'default',
+  icon: Icon,
 }: {
   label: string;
   value: ReactNode;
   hint?: ReactNode;
   tone?: 'default' | 'brand' | 'warn';
+  icon?: LucideIcon;
 }) {
   const tones = {
     default: 'bg-white border-stone-200',
@@ -54,8 +57,11 @@ export function KpiCard({
   }[tone];
   const sub = tone === 'brand' ? 'text-brand-100' : 'text-stone-500';
   return (
-    <div className={`rounded-2xl border p-4 ${tones}`}>
-      <div className={`text-xs font-medium ${sub}`}>{label}</div>
+    <div className={`rounded-3xl border p-4 sm:p-5 ${tones}`}>
+      <div className={`flex items-center justify-between text-xs font-medium ${sub}`}>
+        {label}
+        {Icon ? <Icon size={16} className={tone === 'brand' ? 'text-white/80' : 'text-brand-500'} /> : null}
+      </div>
       <div className="mt-1 text-2xl font-semibold tracking-tight">{value}</div>
       {hint ? <div className={`mt-0.5 text-xs ${sub}`}>{hint}</div> : null}
     </div>

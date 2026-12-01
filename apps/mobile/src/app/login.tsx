@@ -2,19 +2,44 @@ import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import PasswordField from '@/components/PasswordField';
 import { Button, T } from '@/components/ui';
+import { api, normalizeBaseUrl } from '@/lib/api';
 import { useSession } from '@/lib/session';
 
 export default function Login() {
   const { login, savedApiUrl } = useSession();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const [step, setStep] = useState<'phone' | 'password'>('phone');
+  const [noAccount, setNoAccount] = useState(false);
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [apiUrl, setApiUrl] = useState(savedApiUrl);
   const [showServer, setShowServer] = useState(!savedApiUrl);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  async function checkPhone() {
+    setError(null);
+    setNoAccount(false);
+    setBusy(true);
+    try {
+      const base = normalizeBaseUrl(apiUrl);
+      if (!base) {
+        setShowServer(true);
+        throw new Error('Enter the server address first.');
+      }
+      const res = await api.checkPhone(base, phone);
+      if (res.exists) setStep('password');
+      else setNoAccount(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not check that number');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function submit() {
     setError(null);
@@ -39,47 +64,69 @@ export default function Login() {
       >
         <View className="items-center mb-8">
           <View className="bg-brand-600 w-20 h-20 rounded-3xl items-center justify-center mb-4">
-            <Text className="text-4xl">🥩</Text>
+            <Ionicons name="scale-outline" size={40} color="#fff" />
           </View>
           <T weight="bold" className="text-2xl">
-            Butchery POS
+            Kilo Pay POS
           </T>
           <T className="text-stone-500 text-sm mt-1">Weigh. Sell. Print. Track.</T>
         </View>
 
-        <T weight="medium" className="text-sm mb-1.5">
-          Phone number
-        </T>
-        <TextInput
-          value={phone}
-          onChangeText={setPhone}
-          placeholder="07XX XXX XXX"
-          placeholderTextColor="#A8A29E"
-          keyboardType="phone-pad"
-          autoComplete="tel"
-          className={input}
-        />
-
-        <T weight="medium" className="text-sm mb-1.5 mt-4">
-          Password
-        </T>
-        <TextInput
-          value={password}
-          onChangeText={setPassword}
-          placeholder="Password"
-          placeholderTextColor="#A8A29E"
-          secureTextEntry
-          autoCapitalize="none"
-          className={input}
-        />
-
-        {error ? (
-          <View className="bg-red-50 border border-red-200 rounded-xl p-3 mt-4">
-            <T className="text-red-800 text-sm">{error}</T>
-          </View>
-        ) : null}
-
-        <Button title="Sign in" onPress={submit} loading={busy} disabled={!phone || !password} className="mt-6" />
+        {step === 'phone' ? (
+          <>
+            <T weight="medium" className="text-sm mb-1.5">
+              Phone number
+            </T>
+            <TextInput
+              value={phone}
+              onChangeText={(v) => {
+                setPhone(v);
+                setNoAccount(false);
+              }}
+              placeholder="07XX XXX XXX"
+              placeholderTextColor="#A8A29E"
+              keyboardType="phone-pad"
+              autoComplete="tel"
+              className={input}
+            />
+            {noAccount ? (
+              <View className="bg-amber-50 border border-amber-200 rounded-xl p-3 mt-4">
+                <T className="text-amber-900 text-sm">No account uses this number. Check it for a typo, or create a shop below.</T>
+              </View>
+            ) : null}
+            {error ? (
+              <View className="bg-red-50 border border-red-200 rounded-xl p-3 mt-4">
+                <T className="text-red-800 text-sm">{error}</T>
+              </View>
+            ) : null}
+            <Button title="Continue" onPress={checkPhone} loading={busy} disabled={phone.replace(/\D/g, '').length < 9} className="mt-6" />
+          </>
+        ) : (
+          <>
+            <Pressable
+              onPress={() => {
+                setStep('phone');
+                setPassword('');
+                setError(null);
+              }}
+              className="flex-row items-center gap-1.5 mb-4"
+              hitSlop={8}
+            >
+              <Ionicons name="arrow-back" size={16} color="#78716C" />
+              <T className="text-stone-500 text-sm">{phone}</T>
+            </Pressable>
+            <T weight="medium" className="text-sm mb-1.5">
+              Password
+            </T>
+            <PasswordField value={password} onChangeText={setPassword} placeholder="Password" autoFocus />
+            {error ? (
+              <View className="bg-red-50 border border-red-200 rounded-xl p-3 mt-4">
+                <T className="text-red-800 text-sm">{error}</T>
+              </View>
+            ) : null}
+            <Button title="Sign in" onPress={submit} loading={busy} disabled={!password} className="mt-6" />
+          </>
+        )}
 
         <T className="text-xs text-stone-500 text-center mt-4">
           Forgot your password? Cashiers: ask your shop owner. Owners: contact support{process.env.EXPO_PUBLIC_SUPPORT_PHONE ? ` on ${process.env.EXPO_PUBLIC_SUPPORT_PHONE}` : ''}.
