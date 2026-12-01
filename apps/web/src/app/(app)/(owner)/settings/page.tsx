@@ -21,6 +21,13 @@ export default async function SettingsPage() {
       <SectionTitle>Password</SectionTitle>
       <ChangePasswordForm />
 
+      {res.error === null && !res.data.stkEnabled ? (
+        <>
+          <SectionTitle>Payments</SectionTitle>
+          <Notice tone="info">Customers pay by cash, by M-Pesa (the cashier types the code from the customer&apos;s message) or on credit. Sending a payment request to the customer&apos;s phone is switched off for now.</Notice>
+        </>
+      ) : (
+        <>
       <SectionTitle right={res.error === null ? res.data.configured || res.data.mode === 'mock' ? <Pill tone="green">Ready</Pill> : <Pill tone="amber">Not set up</Pill> : null}>
         M-Pesa
       </SectionTitle>
@@ -42,6 +49,8 @@ export default async function SettingsPage() {
             <MpesaSettings config={res.data} />
           </div>
         </div>
+      )}
+        </>
       )}
     </>
   );

@@ -5,6 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { tracksStock } from '../common/shop-type';
 import { MovementType, PaymentMethod, Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser, requireBusinessId } from '../auth/auth.types';
@@ -68,6 +69,8 @@ export class SalesService {
     const lineNames = dto.items.map((i) => byId.get(i.productId)!.name);
 
     const { lines, total } = priceSale(dto.items);
+    const shop = await this.prisma.business.findUnique({ where: { id: businessId }, select: { shopType: true } });
+    const trackStock = shop ? tracksStock(shop.shopType) : true;
 
     // Credit sales must say who owes the money, and that person must belong to this business
     let customerId: string | null = null;
@@ -125,7 +128,7 @@ export class SalesService {
         });
         // Stock goes down by the weight sold. Dated when the sale happened, not when it synced,
         // so the day's numbers are right even if a phone uploads a day late.
-        await tx.stockMovement.createMany({
+        if (trackStock) await tx.stockMovement.createMany({
           data: lines.map((l) => ({
             businessId,
             productId: l.productId,

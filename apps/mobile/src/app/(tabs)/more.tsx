@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Card, ScreenHeader, SyncBadge, T } from '@/components/ui';
 import { useSession } from '@/lib/session';
+import { useTracksStock } from '@/lib/shop';
 import Sales from './sales';
 import Stock from './stock';
 import Settings from './settings';
@@ -22,6 +23,7 @@ export default function More() {
   const insets = useSafeAreaInsets();
   const { session } = useSession();
   const isOwner = session?.user.role === 'OWNER';
+  const tracksStock = useTracksStock();
   const [page, setPage] = useState<Page | null>(null);
 
   // The phone's back button returns to this list instead of leaving the screen
@@ -36,7 +38,7 @@ export default function More() {
 
   const items: { icon: IconName; title: string; hint: string; page: Page; show: boolean }[] = [
     { icon: 'trending-up-outline', title: 'Sales graph', hint: 'Sales per day', page: 'sales', show: isOwner },
-    { icon: 'cube-outline', title: 'Stock', hint: 'What is left, restock, wastage', page: 'stock', show: true },
+    { icon: 'cube-outline', title: 'Stock', hint: 'What is left, restock, wastage', page: 'stock', show: tracksStock },
     { icon: 'pricetags-outline', title: 'Items and prices', hint: 'Add items, change the price per kg', page: 'products', show: isOwner },
     { icon: 'people-outline', title: 'Cashiers', hint: 'Add, reset password, switch off', page: 'team', show: isOwner },
     { icon: 'key-outline', title: 'Change password', hint: 'Your own password', page: 'account', show: true },

@@ -1,3 +1,4 @@
+import { tracksStock } from '../common/shop-type';
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { ExpenseCategory, MovementType, Prisma, Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -52,7 +53,8 @@ export class ExpensesService {
             createdAt,
           },
         });
-        if (dto.productId && dto.kg) {
+        const shop = await tx.business.findUnique({ where: { id: businessId }, select: { shopType: true } });
+        if (dto.productId && dto.kg && (!shop || tracksStock(shop.shopType))) {
           await tx.stockMovement.create({
             data: {
               businessId,

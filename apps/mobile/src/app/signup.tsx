@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PasswordField from '@/components/PasswordField';
 import { Button, T } from '@/components/ui';
+import { API_URL } from '@/lib/config';
 import { useSession } from '@/lib/session';
 
 const TYPES: { value: string; label: string }[] = [
@@ -11,13 +12,14 @@ const TYPES: { value: string; label: string }[] = [
   { value: 'FISH', label: '🐟 Fish' },
   { value: 'CEREALS', label: '🌾 Cereals' },
   { value: 'GROCERY', label: '🍅 Groceries' },
+  { value: 'LAUNDRY', label: '🧺 Laundry' },
   { value: 'OTHER', label: '🛒 Other' },
 ];
 
 const WEB = (process.env.EXPO_PUBLIC_WEB_URL ?? '').replace(/\/+$/, '');
 
 export default function Signup() {
-  const { register, savedApiUrl } = useSession();
+  const { register } = useSession();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [shopType, setShopType] = useState('BUTCHERY');
@@ -27,7 +29,6 @@ export default function Signup() {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [accept, setAccept] = useState(false);
-  const [apiUrl] = useState(savedApiUrl || (process.env.EXPO_PUBLIC_API_URL ?? ''));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,7 +39,7 @@ export default function Signup() {
     setError(null);
     setBusy(true);
     try {
-      await register(apiUrl, {
+      await register(API_URL, {
         shopName: shopName.trim(),
         shopType,
         ownerName: ownerName.trim(),

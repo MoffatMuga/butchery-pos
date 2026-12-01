@@ -6,9 +6,9 @@ import { btnCls, Card, inputCls, labelCls, Notice } from '@/components/ui';
 import { call } from '@/lib/client';
 import { EXPENSE_LABEL, type ExpenseCategory, type Product } from '@/lib/types';
 
-export default function AddExpenseForm({ products }: { products: Product[] }) {
+export default function AddExpenseForm({ products, tracksStock = true }: { products: Product[]; tracksStock?: boolean }) {
   const router = useRouter();
-  const [category, setCategory] = useState<ExpenseCategory>('STOCK_PURCHASE');
+  const [category, setCategory] = useState<ExpenseCategory>(tracksStock ? 'STOCK_PURCHASE' : 'TRANSPORT');
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
   const [productId, setProductId] = useState('');
@@ -17,7 +17,7 @@ export default function AddExpenseForm({ products }: { products: Product[] }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const purchase = category === 'STOCK_PURCHASE';
+  const purchase = tracksStock && category === 'STOCK_PURCHASE';
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -50,7 +50,7 @@ export default function AddExpenseForm({ products }: { products: Product[] }) {
         <div>
           <label htmlFor="xcat" className={labelCls}>What for</label>
           <select id="xcat" className={inputCls} value={category} onChange={(e) => setCategory(e.target.value as ExpenseCategory)}>
-            {(Object.keys(EXPENSE_LABEL) as ExpenseCategory[]).map((c) => (
+            {(Object.keys(EXPENSE_LABEL) as ExpenseCategory[]).filter((c) => tracksStock || c !== 'STOCK_PURCHASE').map((c) => (
               <option key={c} value={c}>{EXPENSE_LABEL[c]}</option>
             ))}
           </select>
@@ -90,7 +90,7 @@ export default function AddExpenseForm({ products }: { products: Product[] }) {
           </button>
         </div>
       </form>
-      <p className="mt-3 text-xs text-stone-500">Choosing a product adds the kg to your stock as well. Tick “paid from the till” only when the money came out of the cash drawer; the daily cash count allows for it.</p>
+      <p className="mt-3 text-xs text-stone-500">{tracksStock ? 'Choosing a product adds the kg to your stock as well. ' : ''}Tick “paid from the till” only when the money came out of the cash drawer; the daily cash count allows for it.</p>
       {error ? <div className="mt-4"><Notice tone="error">{error}</Notice></div> : null}
     </Card>
   );

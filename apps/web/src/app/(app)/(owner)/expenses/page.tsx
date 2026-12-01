@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import DateFilter from '@/components/owner/DateFilter';
 import AddExpenseForm from '@/components/owner/AddExpenseForm';
 import { Card, EmptyState, KpiCard, Notice, PageHeader, Pill, tdCls, thCls } from '@/components/ui';
-import { apiSafe, TZ_OFFSET } from '@/lib/server';
+import { apiSafe, getTracksStock, TZ_OFFSET } from '@/lib/server';
 import { dayBoundsIso, fmtDateTime, fmtDayLong, fmtKes, fmtKg, isDateParam, todayLocal } from '@/lib/format';
 import { EXPENSE_LABEL, type Expense, type Product } from '@/lib/types';
 
@@ -18,11 +18,12 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
     apiSafe<Expense[]>(`/expenses?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&limit=500`),
     apiSafe<Product[]>('/products'),
   ]);
+  const tracksStock = await getTracksStock();
   const total = res.data?.reduce((s, x) => s + x.amount, 0) ?? 0;
 
   return (
     <>
-      <PageHeader title="Expenses" subtitle={`${fmtDayLong(date)} · meat bought and other costs`} actions={<DateFilter path="/expenses" value={date} max={today} />} />
+      <PageHeader title="Expenses" subtitle={`${fmtDayLong(date)} · ${tracksStock ? 'meat bought and other costs' : 'costs of running the shop'}`} actions={<DateFilter path="/expenses" value={date} max={today} />} />
 
       {res.error !== null ? (
         <Notice tone="error">{res.error}</Notice>
@@ -67,7 +68,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
           </Card>
 
           <div className="mt-6">
-            <AddExpenseForm products={products.data ?? []} />
+            <AddExpenseForm products={products.data ?? []} tracksStock={tracksStock} />
           </div>
         </>
       )}

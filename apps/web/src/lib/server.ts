@@ -83,3 +83,9 @@ export async function apiSafe<T>(path: string): Promise<{ data: T; error: null }
     throw e; // redirects and real bugs must keep going
   }
 }
+
+/** Laundry shops do not track stock. True for everyone else, and when the profile cannot be read. */
+export async function getTracksStock(): Promise<boolean> {
+  const me = await apiSafe<{ tracksStock?: boolean }>('/auth/me');
+  return me.error === null ? me.data.tracksStock !== false : true;
+}

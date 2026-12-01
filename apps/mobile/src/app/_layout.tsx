@@ -11,6 +11,7 @@ import { Poppins_500Medium } from '@expo-google-fonts/poppins/500Medium';
 import { Poppins_600SemiBold } from '@expo-google-fonts/poppins/600SemiBold';
 import { Poppins_700Bold } from '@expo-google-fonts/poppins/700Bold';
 import { SessionProvider, useSession } from '@/lib/session';
+import Splash from '@/components/Splash';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -26,6 +27,9 @@ function Gate() {
     if (!session && !onAuth) router.replace('/login');
     else if (session && onAuth) router.replace('/');
   }, [ready, session, segments, router]);
+
+  // while the saved login is being restored, show the animated splash instead of a blank screen
+  if (!ready) return <Splash />;
 
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#FAF7F5' } }}>

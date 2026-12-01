@@ -1,5 +1,6 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import { API_URL } from '@/lib/config';
 import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
 import NetInfo from '@react-native-community/netinfo';
@@ -137,7 +138,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     (async () => {
       const [saved, url] = await Promise.all([readJson<Session>(SESSION_KEY), SecureStore.getItemAsync(URL_KEY)]);
       if (url) setSavedApiUrl(url);
-      if (saved) setSession(saved);
+      // the server address is part of the build; ignore any older address saved on the phone
+      if (saved) setSession(API_URL ? { ...saved, apiUrl: API_URL } : saved);
       await refreshCounts();
       await loadShopInfo();
       setReady(true);
@@ -166,8 +168,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [session, runSync]);
 
   const login = useCallback(async (apiUrlInput: string, phone: string, password: string) => {
-    const apiUrl = normalizeBaseUrl(apiUrlInput);
-    if (!apiUrl) throw new Error('Enter the server address first (Server settings below).');
+    const apiUrl = API_URL || normalizeBaseUrl(apiUrlInput);
+    if (!apiUrl) throw new Error('This app was built without a server address. Rebuild it with EXPO_PUBLIC_API_URL set.');
 
     const res = await api.login(apiUrl, phone, password);
     await finishLogin(apiUrl, res);
@@ -232,8 +234,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const register = useCallback(async (apiUrlInput: string, input: RegisterInput) => {
-    const apiUrl = normalizeBaseUrl(apiUrlInput);
-    if (!apiUrl) throw new Error('Enter the server address first.');
+    const apiUrl = API_URL || normalizeBaseUrl(apiUrlInput);
+    if (!apiUrl) throw new Error('This app was built without a server address. Rebuild it with EXPO_PUBLIC_API_URL set.');
     const res = await api.register(apiUrl, input);
     await finishLogin(apiUrl, res);
   }, [finishLogin]);

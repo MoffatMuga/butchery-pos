@@ -1,3 +1,4 @@
+import { tracksStock } from '../common/shop-type';
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { BusinessStatus, Role } from '@prisma/client';
@@ -15,7 +16,7 @@ const LOCK_MINUTES = 15;
 // Compared against when the phone number is unknown, so "no such account" takes as long as "wrong password"
 const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 10);
 
-const BUSINESS_SELECT = { id: true, name: true, status: true, trialEndsAt: true, paidUntil: true } as const;
+const BUSINESS_SELECT = { id: true, name: true, status: true, trialEndsAt: true, paidUntil: true, shopType: true } as const;
 
 @Injectable()
 export class AuthService {
@@ -160,6 +161,12 @@ export class AuthService {
       where: { id: userId },
       include: { business: { select: BUSINESS_SELECT } },
     });
-    return { ...this.view(user), avatar: user.avatar, subscription: user.business ? subscriptionOf(user.business) : null };
+    return {
+      ...this.view(user),
+      avatar: user.avatar,
+      shopType: user.business?.shopType ?? null,
+      tracksStock: user.business ? tracksStock(user.business.shopType) : true,
+      subscription: user.business ? subscriptionOf(user.business) : null,
+    };
   }
 }

@@ -41,7 +41,13 @@ export class MpesaService {
   }
 
   /** Does this business have working M-Pesa STK? The phone uses this to show or hide the button. */
+  /** STK requests are switched off unless MPESA_STK_ENABLED=true. Cash, credit and typing in the M-Pesa code always work. */
+  get stkEnabled(): boolean {
+    return this.config.get('MPESA_STK_ENABLED') === 'true';
+  }
+
   async isEnabled(businessId: string): Promise<boolean> {
+    if (!this.stkEnabled) return false;
     if (this.mode === 'mock') return true;
     return !!(await this.prisma.mpesaConfig.findUnique({ where: { businessId }, select: { businessId: true } }));
   }
@@ -53,6 +59,7 @@ export class MpesaService {
     const c = await this.prisma.mpesaConfig.findUnique({ where: { businessId } });
     return {
       mode: this.mode,
+      stkEnabled: this.stkEnabled,
       configured: !!c,
       type: c?.type ?? null,
       shortcode: c?.shortcode ?? null,
@@ -109,15 +116,21 @@ export class MpesaService {
     const c = await this.prisma.mpesaConfig.findUnique({ where: { businessId } });
     if (!c) return null;
     const key = this.secretKey;
-    return {
-      env: c.env,
-      type: c.type,
-      shortcode: c.shortcode,
-      tillNumber: c.tillNumber,
-      passkey: decryptSecret(c.passkeyEnc, key),
-      consumerKey: decryptSecret(c.consumerKeyEnc, key),
-      consumerSecret: decryptSecret(c.consumerSecretEnc, key),
-    };
+    try {
+      return {
+        env: c.env,
+        type: c.type,
+        shortcode: c.shortcode,
+        tillNumber: c.tillNumber,
+        passkey: decryptSecret(c.passkeyEnc, key),
+        consumerKey: decryptSecret(c.consumerKeyEnc, key),
+        consumerSecret: decryptSecret(c.consumerSecretEnc, key),
+      };
+    } catch {
+      // The server's MPESA_SECRET_KEY is not the one the details were saved with (it was added or changed later)
+      this.log.error('Could not decrypt the saved M-Pesa details: MPESA_SECRET_KEY differs from the key they were saved with');
+      throw new BadRequestException('The saved M-Pesa details cannot be read. The owner must open Settings > M-Pesa and enter them again.');
+    }
   }
 
   // ---- taking a payment ---------------------------------------------------------
@@ -135,6 +148,7 @@ export class MpesaService {
   /** Sends the "enter your PIN" prompt to the customer's phone. Safe to repeat with the same id. */
   async request(actor: AuthUser, dto: StkRequestDto) {
     const businessId = requireBusinessId(actor);
+    if (!this.stkEnabled) throw new BadRequestException('M-Pesa requests are switched off for now. Choose "M-Pesa code" and type the code from the customer\'s message.');
 
     const existing = await this.prisma.mpesaPayment.findUnique({ where: { id: dto.id } });
     if (existing) {

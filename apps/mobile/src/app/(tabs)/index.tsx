@@ -7,6 +7,7 @@ import { Button, Card, EmptyState, Pill, ScreenHeader, SyncBadge, T } from '@/co
 import CustomerPicker from '@/components/CustomerPicker';
 import { useSession } from '@/lib/session';
 import { api, ApiError } from '@/lib/api';
+import { useTracksStock } from '@/lib/shop';
 import { CartLine, createSale, kvGet, listProducts, LocalProduct } from '@/lib/db';
 import { amountCents, formatKg, formatMoney, gramsForAmount, parseAmountToCents, parseKgToGrams, sumCents } from '@/lib/money';
 import { SimulatedScale } from '@/lib/scale';
@@ -45,6 +46,7 @@ export default function Sell() {
   const [amountText, setAmountText] = useState('');
   const [customer, setCustomer] = useState<{ id: string; name: string } | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const tracksStock = useTracksStock();
   const [mpesaEnabled, setMpesaEnabled] = useState(false);
   const [stkPhone, setStkPhone] = useState('');
   const [stk, setStk] = useState<Stk | null>(null);
@@ -270,7 +272,7 @@ export default function Sell() {
                       {p.name}
                     </T>
                     <T className={`text-xs ${on ? 'text-brand-100' : 'text-stone-500'}`}>
-                      {formatMoney(p.priceCents)}/kg · {formatKg(p.remainingG)} kg left
+                      {formatMoney(p.priceCents)}/kg{tracksStock ? ` · ${formatKg(p.remainingG)} kg left` : ''}
                     </T>
                   </Pressable>
                 );
@@ -325,7 +327,7 @@ export default function Sell() {
                       kg
                     </T>
                   </View>
-                  {selected.remainingG - inCartG - amountGrams < 0 ? (
+                  {tracksStock && selected.remainingG - inCartG - amountGrams < 0 ? (
                     <T className="text-xs text-amber-700 mt-1">
                       Heads up: only {formatKg(Math.max(0, selected.remainingG - inCartG))} kg recorded in stock.
                     </T>
@@ -368,7 +370,7 @@ export default function Sell() {
                 <T weight="bold" className="text-2xl text-brand-700">
                   KES {formatMoney(lineAmount)}
                 </T>
-                {leftAfterG < 0 ? (
+                {tracksStock && leftAfterG < 0 ? (
                   <T className="text-xs text-amber-700 mt-1">
                     Heads up: only {formatKg(Math.max(0, selected.remainingG - inCartG))} kg recorded in stock.
                   </T>

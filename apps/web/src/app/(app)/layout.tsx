@@ -6,9 +6,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const session = await getSession();
   if (!session) redirect('/login');
   // the profile picture is too big for the login cookie, so it is fetched here
-  const me = await apiSafe<{ avatar: string | null }>('/auth/me');
+  const me = await apiSafe<{ avatar: string | null; tracksStock?: boolean }>('/auth/me');
   return (
-    <AppShell user={session.user} avatar={me.error === null ? me.data.avatar : null}>
+    <AppShell user={session.user} avatar={me.error === null ? me.data.avatar : null} tracksStock={me.error === null ? me.data.tracksStock !== false : true}>
       {children}
     </AppShell>
   );

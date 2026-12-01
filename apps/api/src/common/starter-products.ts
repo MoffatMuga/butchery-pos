@@ -9,5 +9,6 @@ export const STARTER_PRODUCTS: Record<ShopType, string[]> = {
   FISH: ['Tilapia', 'Nile perch', 'Omena', 'Catfish', 'Fillet', 'Mkorogo'],
   CEREALS: ['Maize', 'Beans', 'Rice', 'Green grams', 'Wheat flour', 'Maize flour', 'Sugar', 'Cooking fat'],
   GROCERY: ['Tomatoes', 'Onions', 'Potatoes', 'Cabbage', 'Bananas', 'Kales'],
+  LAUNDRY: ['Wash and fold', 'Wash and iron', 'Ironing only', 'Duvets and blankets'],
   OTHER: [],
 };

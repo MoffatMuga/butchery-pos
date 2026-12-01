@@ -13,12 +13,13 @@ enum Role {
   EMPLOYEE
 }
 
-/// What kind of shop. It only decides which starter products a new shop gets.
+/// What kind of shop. It decides which starter products a new shop gets, and whether stock is tracked (not for LAUNDRY).
 enum ShopType {
   BUTCHERY
   FISH
   CEREALS
   GROCERY
+  LAUNDRY
   OTHER
 }
 

@@ -1,3 +1,4 @@
+import { tracksStock } from '../common/shop-type';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { MovementType, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -38,6 +39,12 @@ export class StockService {
     return this.remaining(requireBusinessId(actor));
   }
 
+  /** Laundry shops have no stock: restocking, wastage and stock takes make no sense for them. */
+  private async assertTracksStock(businessId: string) {
+    const shop = await this.prisma.business.findUnique({ where: { id: businessId }, select: { shopType: true } });
+    if (shop && !tracksStock(shop.shopType)) throw new BadRequestException('Stock is not tracked for laundry shops.');
+  }
+
   private async assertProduct(businessId: string, productId: string) {
     const product = await this.prisma.product.findFirst({ where: { id: productId, businessId } });
     if (!product) throw new NotFoundException('Product not found');
@@ -46,6 +53,7 @@ export class StockService {
 
   async addMovement(actor: AuthUser, dto: CreateMovementDto) {
     const businessId = requireBusinessId(actor);
+    await this.assertTracksStock(businessId);
     await this.assertProduct(businessId, dto.productId);
 
     let kg = new Prisma.Decimal(dto.kg);
@@ -83,6 +91,7 @@ export class StockService {
    */
   async count(actor: AuthUser, dto: StockCountDto) {
     const businessId = requireBusinessId(actor);
+    await this.assertTracksStock(businessId);
     const product = await this.assertProduct(businessId, dto.productId);
 
     const agg = await this.prisma.stockMovement.aggregate({

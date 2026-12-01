@@ -192,6 +192,7 @@ export interface CustomerStatement {
 
 export interface MpesaConfigView {
   mode: 'mock' | 'live';
+  stkEnabled: boolean;
   configured: boolean;
   type: 'PAYBILL' | 'TILL' | null;
   shortcode: string | null;
@@ -266,5 +267,6 @@ export const SHOP_TYPES = [
   { value: 'FISH', label: 'Fish', emoji: '🐟' },
   { value: 'CEREALS', label: 'Cereals and dry goods', emoji: '🌾' },
   { value: 'GROCERY', label: 'Fruits and vegetables', emoji: '🥬' },
+  { value: 'LAUNDRY', label: 'Laundry', emoji: '🧺' },
   { value: 'OTHER', label: 'Something else', emoji: '🛒' },
 ] as const;

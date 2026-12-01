@@ -54,7 +54,6 @@ export default function Settings() {
           <T weight="semibold" className="mb-1">
             Sync
           </T>
-          <Row label="Server" value={session.apiUrl} />
           <Row label="Last synced" value={sync.lastSyncAt ? formatDateTime(sync.lastSyncAt) : 'Not yet'} />
           <Row label="Waiting to upload" value={String(sync.pending)} />
           <Row label="Need attention" value={String(sync.rejected)} />
@@ -75,7 +74,9 @@ export default function Settings() {
           </T>
           <Row label="Scale" value={getScale().name} />
           <Row label="Printer" value={getPrinter().name} />
-          
+          <T className="text-xs text-stone-500 mt-2">
+            The demo scale and printer are simulated. A real Bluetooth scale and thermal printer plug in here later without changing the rest of the app.
+          </T>
         </Card>
 
         <Button title="Sign out" variant="danger" onPress={confirmLogout} />

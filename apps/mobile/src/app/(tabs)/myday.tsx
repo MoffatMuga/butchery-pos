@@ -8,6 +8,7 @@ import { addExpense, dayFigures, DayFigures, getClose, kvGet, listExpensesForDay
 import { differenceCents, EXPENSE_CATEGORIES, expectedCashCents, expenseLabel, localDateKey } from '@/lib/dayclose';
 import { formatKg, formatMoney, parseAmountToCents, parseKgToGrams } from '@/lib/money';
 import { useSession } from '@/lib/session';
+import { useTracksStock } from '@/lib/shop';
 
 const EMPTY: DayFigures = { cashSalesCents: 0, mpesaSalesCents: 0, creditSalesCents: 0, cashPaymentsCents: 0, cashExpensesCents: 0 };
 const inputCls = 'bg-white border border-stone-300 rounded-xl px-3.5 py-3 font-poppins text-ink';
@@ -62,7 +63,8 @@ export default function MyDay() {
   const expected = useMemo(() => expectedCashCents({ openingCents, ...figures }), [openingCents, figures]);
   const diff = countedCents == null ? null : differenceCents(countedCents, expected);
 
-  const categories = EXPENSE_CATEGORIES.filter(([k]) => isOwner || k !== 'STOCK_PURCHASE');
+  const tracksStock = useTracksStock();
+  const categories = EXPENSE_CATEGORIES.filter(([k]) => (isOwner && tracksStock) || k !== 'STOCK_PURCHASE');
   const purchase = category === 'STOCK_PURCHASE';
 
   function openAdd() {

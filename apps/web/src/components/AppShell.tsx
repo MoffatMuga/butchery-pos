@@ -82,14 +82,14 @@ function Avatar({ name, src, size = 44 }: { name: string; src: string | null; si
   );
 }
 
-export default function AppShell({ user, avatar, children }: { user: SessionUser; avatar: string | null; children: ReactNode }) {
+export default function AppShell({ user, avatar, tracksStock = true, children }: { user: SessionUser; avatar: string | null; tracksStock?: boolean; children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
   const [photo, setPhoto] = useState<string | null>(avatar);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const nav = user.role === 'SUPER_ADMIN' ? ADMIN_NAV : OWNER_NAV;
+  const nav = user.role === 'SUPER_ADMIN' ? ADMIN_NAV : OWNER_NAV.filter((n) => tracksStock || n.href !== '/stock');
 
   // /admin must only light up on its own page, the others also match their sub-pages
   const isActive = (href: string) => (href === '/admin' ? pathname === href : pathname === href || pathname.startsWith(href + '/'));
