@@ -268,5 +268,6 @@ export const SHOP_TYPES = [
   { value: 'CEREALS', label: 'Cereals and dry goods', emoji: '🌾' },
   { value: 'GROCERY', label: 'Fruits and vegetables', emoji: '🥬' },
   { value: 'LAUNDRY', label: 'Laundry', emoji: '🧺' },
+  { value: 'GAS', label: 'Gas refilling', emoji: '🔥' },
   { value: 'OTHER', label: 'Something else', emoji: '🛒' },
 ] as const;

@@ -13,6 +13,7 @@ const TYPES: { value: string; label: string }[] = [
   { value: 'CEREALS', label: '🌾 Cereals' },
   { value: 'GROCERY', label: '🍅 Groceries' },
   { value: 'LAUNDRY', label: '🧺 Laundry' },
+  { value: 'GAS', label: '🔥 Gas' },
   { value: 'OTHER', label: '🛒 Other' },
 ];
 

@@ -7,9 +7,9 @@ import { Button, Card, EmptyState, Pill, ScreenHeader, SyncBadge, T } from '@/co
 import CustomerPicker from '@/components/CustomerPicker';
 import { useSession } from '@/lib/session';
 import { api, ApiError } from '@/lib/api';
-import { useSellByCount, useTracksStock, useWeighOnly } from '@/lib/shop';
+import { useTracksStock, useWeighOnly } from '@/lib/shop';
 import { CartLine, createSale, kvGet, listProducts, LocalProduct } from '@/lib/db';
-import { amountCents, formatKg, formatQty, unitName, formatMoney, gramsForAmount, parseAmountToCents, parseKgToGrams, sumCents } from '@/lib/money';
+import { amountCents, formatKg, formatMoney, gramsForAmount, parseAmountToCents, parseKgToGrams, sumCents } from '@/lib/money';
 import { SimulatedScale } from '@/lib/scale';
 import { useScale } from '@/lib/useScale';
 import { getPrinter } from '@/lib/printer';
@@ -48,8 +48,6 @@ export default function Sell() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const tracksStock = useTracksStock();
   const weighOnly = useWeighOnly();
-  const byCount = useSellByCount();
-  const [qty, setQty] = useState(1);
   const entryMode: 'WEIGH' | 'AMOUNT' = weighOnly ? 'WEIGH' : entryModeChoice;
   const [mpesaEnabled, setMpesaEnabled] = useState(false);
   const [stkPhone, setStkPhone] = useState('');
@@ -67,10 +65,9 @@ export default function Sell() {
 
   // Stock left on the shelf after what is already in this cart (never blocks a sale, just warns)
   const inCartG = selected ? sumCents(cart.filter((l) => l.productId === selected.id).map((l) => l.grams)) : 0;
-  const pendingG = byCount ? qty * 1000 : reading.grams;
-  const leftAfterG = selected ? selected.remainingG - inCartG - pendingG : 0;
+  const leftAfterG = selected ? selected.remainingG - inCartG - reading.grams : 0;
 
-  const lineAmount = selected ? amountCents(pendingG, selected.priceCents) : 0;
+  const lineAmount = selected ? amountCents(reading.grams, selected.priceCents) : 0;
   const lineTotal = (l: CartLine) => l.fixedAmountCents ?? amountCents(l.grams, l.pricePerKgCents);
   const total = sumCents(cart.map(lineTotal));
   const canAdd = !!selected && reading.grams > 0 && reading.stable;
@@ -152,21 +149,6 @@ export default function Sell() {
       },
     ]);
     setAmountText('');
-  }
-
-  function addCount() {
-    if (!selected || qty < 1 || stkLocked) return;
-    const g = qty * 1000;
-    setCart((c) => {
-      const i = c.findIndex((l) => l.productId === selected.id && l.pricePerKgCents === selected.priceCents && l.fixedAmountCents === undefined);
-      if (i >= 0) {
-        const next = [...c];
-        next[i] = { ...next[i], grams: next[i].grams + g };
-        return next;
-      }
-      return [...c, { productId: selected.id, productName: selected.name, grams: g, pricePerKgCents: selected.priceCents }];
-    });
-    setQty(1);
   }
 
   function addToCart() {
@@ -292,7 +274,7 @@ export default function Sell() {
                       {p.name}
                     </T>
                     <T className={`text-xs ${on ? 'text-brand-100' : 'text-stone-500'}`}>
-                      {formatMoney(p.priceCents)}{byCount ? ' each' : '/kg'}{tracksStock ? ` · ${formatQty(p.remainingG, byCount)} ${byCount ? 'in stock' : 'kg left'}` : ''}
+                      {formatMoney(p.priceCents)}/kg{tracksStock ? ` · ${formatKg(p.remainingG)} kg left` : ''}
                     </T>
                   </Pressable>
                 );
@@ -301,40 +283,7 @@ export default function Sell() {
           )}
         </View>
 
-        {byCount ? (
-        <View>
-          <T weight="semibold" className="text-sm text-stone-600 mb-2">
-            2. How many
-          </T>
-          <Card>
-            <View className="flex-row items-center justify-center my-2" style={{ gap: 24 }}>
-              <Pressable onPress={() => setQty((q) => Math.max(1, q - 1))} className="w-14 h-14 rounded-full bg-stone-100 active:bg-stone-200 items-center justify-center">
-                <T weight="bold" className="text-3xl text-stone-600">−</T>
-              </Pressable>
-              <View className="items-center" style={{ minWidth: 90 }}>
-                <T weight="bold" className="text-6xl">{qty}</T>
-                <T className="text-sm text-stone-500">{unitName(true, qty * 1000)}</T>
-              </View>
-              <Pressable onPress={() => setQty((q) => q + 1)} className="w-14 h-14 rounded-full bg-brand-600 active:bg-brand-700 items-center justify-center">
-                <T weight="bold" className="text-3xl text-white">+</T>
-              </Pressable>
-            </View>
-            {selected ? (
-              <View className="items-center mb-3">
-                <T className="text-sm text-stone-500">{formatMoney(selected.priceCents)} each</T>
-                <T weight="bold" className="text-2xl text-brand-700">KES {formatMoney(lineAmount)}</T>
-                {tracksStock && leftAfterG < 0 ? (
-                  <T className="text-xs text-amber-700 mt-1">Heads up: only {formatQty(Math.max(0, selected.remainingG - inCartG), true)} recorded in stock.</T>
-                ) : null}
-              </View>
-            ) : (
-              <T className="text-center text-sm text-stone-400 mb-3">Choose an item first</T>
-            )}
-            <Button title={selected ? `Add ${qty} to cart` : 'Add to cart'} onPress={addCount} disabled={!selected || stkLocked} />
-          </Card>
-        </View>
-
-        ) : (
+        {/* 2. weigh, or sell by amount */}
         <View>
           <View className="flex-row items-center justify-between mb-2">
             <T weight="semibold" className="text-sm text-stone-600">
@@ -475,7 +424,6 @@ export default function Sell() {
           </Card>
           ) : null}
         </View>
-        )}
 
         {/* 3. cart and pay */}
         <View>
@@ -492,7 +440,7 @@ export default function Sell() {
                     <View className="flex-1">
                       <T weight="semibold">{l.productName}</T>
                       <T className="text-xs text-stone-500">
-                        {formatQty(l.grams, byCount)} {unitName(byCount, l.grams)} × {formatMoney(l.pricePerKgCents)}
+                        {formatKg(l.grams)} kg × {formatMoney(l.pricePerKgCents)}
                       </T>
                     </View>
                     <T weight="semibold" className="mr-3">

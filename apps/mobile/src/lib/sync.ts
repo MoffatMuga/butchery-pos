@@ -144,7 +144,6 @@ async function doSync(creds: SyncCredentials): Promise<SyncResult> {
   await replaceCustomers(pull.customers.map((c) => ({ id: c.id, name: c.name, phone: c.phone, owedCents: priceToCents(c.owed) })));
   await saveShopProfile({ phone: pull.business.phone ?? null, address: pull.business.address ?? null, footer: pull.business.receiptFooter ?? null });
   await kvSet('tracks_stock', pull.business.tracksStock === false ? '0' : '1');
-  await kvSet('sell_by_count', pull.business.sellByCount ? '1' : '0');
   await kvSet('weigh_only', pull.business.weighOnly ? '1' : '0');
   await kvSet('mpesa_enabled', pull.mpesa.enabled ? '1' : '0');
   await kvSet('subscription', JSON.stringify(pull.subscription ?? null));

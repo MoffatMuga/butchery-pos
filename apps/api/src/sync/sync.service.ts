@@ -1,4 +1,4 @@
-import { sellByCount, tracksStock, weighOnly } from '../common/shop-type';
+import { tracksStock, weighOnly } from '../common/shop-type';
 import { HttpException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser, requireBusinessId } from '../auth/auth.types';
@@ -138,7 +138,6 @@ export class SyncService {
         shopType: business.shopType,
         tracksStock: tracksStock(business.shopType),
         weighOnly: weighOnly(business.shopType),
-        sellByCount: sellByCount(business.shopType),
       },
       subscription: subscriptionOf(business),
       products: products.map((p) => ({ id: p.id, name: p.name, pricePerKg: p.pricePerKg, active: p.active })),

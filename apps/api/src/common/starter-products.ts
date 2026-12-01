@@ -10,6 +10,6 @@ export const STARTER_PRODUCTS: Record<ShopType, string[]> = {
   CEREALS: ['Maize', 'Beans', 'Rice', 'Green grams', 'Wheat flour', 'Maize flour', 'Sugar', 'Cooking fat'],
   GROCERY: ['Tomatoes', 'Onions', 'Potatoes', 'Cabbage', 'Bananas', 'Kales'],
   LAUNDRY: ['Wash and fold', 'Wash and iron', 'Ironing only', 'Duvets and blankets'],
-  GAS: ['K-Gas 6kg refill', 'K-Gas 13kg refill', 'Total 6kg refill', 'Total 13kg refill', 'Pro Gas 6kg refill', 'Pro Gas 13kg refill'],
+  GAS: ['6kg gas refill', '13kg gas refill', '3kg gas refill'],
   OTHER: [],
 };

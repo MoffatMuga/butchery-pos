@@ -21,13 +21,3 @@ export function useWeighOnly(): boolean {
   }, [dataVersion]);
   return only;
 }
-
-/** Gas shops sell whole cylinders: quantities are counts, prices are per cylinder, and there is no scale. */
-export function useSellByCount(): boolean {
-  const { dataVersion } = useSession();
-  const [by, setBy] = useState(false);
-  useEffect(() => {
-    kvGet('sell_by_count').then((v) => setBy(v === '1'));
-  }, [dataVersion]);
-  return by;
-}
