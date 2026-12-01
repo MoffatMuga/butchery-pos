@@ -1,17 +1,16 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { T } from '@/components/ui';
 
-/** The K mark. Neutral on purpose, so it suits a butchery, a fish stall or a laundry. */
+/** The app mark: a weighing scale on the brand colour. */
 export function KMark({ size = 80 }: { size?: number }) {
   return (
     <View
       style={{ width: size, height: size, borderRadius: size * 0.3 }}
       className="bg-brand-600 items-center justify-center"
     >
-      <T weight="bold" style={{ color: '#fff', fontSize: size * 0.55, lineHeight: size * 0.7 }}>
-        K
-      </T>
+      <Ionicons name="scale-outline" size={size * 0.58} color="#fff" />
     </View>
   );
 }
