@@ -5,8 +5,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, EmptyState, Pill, ScreenHeader, SyncBadge, T } from '@/components/ui';
 import { api } from '@/lib/api';
 import { listProducts, LocalProduct } from '@/lib/db';
-import { formatKg, formatMoney } from '@/lib/money';
+import { formatKg, formatMoney, formatQty } from '@/lib/money';
 import { formatDateTime } from '@/lib/receipt';
+import { useSellByCount } from '@/lib/shop';
 import { useSession } from '@/lib/session';
 
 const LOW_G = 5000;
@@ -17,6 +18,7 @@ export default function Stock() {
   const insets = useSafeAreaInsets();
   const [products, setProducts] = useState<LocalProduct[]>([]);
   const [open, setOpen] = useState<{ id: string; mode: 'RESTOCK' | 'WASTAGE' | 'COUNT' } | null>(null);
+  const byCount = useSellByCount();
   const [kg, setKg] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -85,12 +87,12 @@ export default function Stock() {
                   {item.name}
                 </T>
                 <T className="text-xs text-stone-500">
-                  KES {formatMoney(item.priceCents)} per kg{item.active ? '' : ' · hidden from sales'}
+                  KES {formatMoney(item.priceCents)} {byCount ? 'each' : 'per kg'}{item.active ? '' : ' · hidden from sales'}
                 </T>
               </View>
               <View className="items-end gap-1">
                 <T weight="bold" className={`text-2xl ${empty ? 'text-red-700' : low ? 'text-amber-700' : 'text-ink'}`}>
-                  {formatKg(item.remainingG)} kg
+                  {formatQty(item.remainingG, byCount)} {byCount ? '' : 'kg'}
                 </T>
                 {empty ? <Pill label="Out / check stock" tone="red" /> : low ? <Pill label="Running low" tone="amber" /> : null}
               </View>
@@ -99,7 +101,7 @@ export default function Stock() {
                 open?.id === item.id ? (
                   <View className="mt-3">
                     <T weight="semibold" className="text-sm mb-1.5">
-                      {open.mode === 'RESTOCK' ? 'Kg received' : open.mode === 'WASTAGE' ? 'Kg spoilt or lost' : 'Kg on the shelf right now'}
+                      {byCount ? (open.mode === 'RESTOCK' ? 'Cylinders received' : open.mode === 'WASTAGE' ? 'Cylinders damaged or lost' : 'Cylinders in stock right now') : open.mode === 'RESTOCK' ? 'Kg received' : open.mode === 'WASTAGE' ? 'Kg spoilt or lost' : 'Kg on the shelf right now'}
                     </T>
                     <TextInput value={kg} onChangeText={setKg} keyboardType="decimal-pad" placeholder="0.000" placeholderTextColor="#A8A29E" autoFocus className="bg-white border border-stone-300 rounded-xl px-4 py-3 text-base font-poppins text-ink" />
                     <TextInput

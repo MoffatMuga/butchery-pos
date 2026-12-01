@@ -7,7 +7,7 @@ import { call } from '@/lib/client';
 import { fmtMoney } from '@/lib/format';
 import type { Product } from '@/lib/types';
 
-export default function ProductsManager({ products: all }: { products: Product[] }) {
+export default function ProductsManager({ products: all, unit = 'kg' }: { products: Product[]; unit?: 'kg' | 'cylinder' }) {
   const products = all;
   const needPrice = products.filter((p) => p.priceSet === false).length;
   const router = useRouter();
@@ -60,7 +60,7 @@ export default function ProductsManager({ products: all }: { products: Product[]
           </div>
           <div>
             <label htmlFor="pprice" className={labelCls}>
-              Price per kg (KES)
+              Price per {unit} (KES)
             </label>
             <input id="pprice" type="number" inputMode="decimal" step="0.01" min="0.01" className={inputCls} value={price} onChange={(e) => setPrice(e.target.value)} required />
           </div>
@@ -86,7 +86,7 @@ export default function ProductsManager({ products: all }: { products: Product[]
               <thead className="border-b border-stone-200 bg-stone-50">
                 <tr>
                   <th className={thCls}>Product</th>
-                  <th className={`${thCls} text-right`}>Price per kg</th>
+                  <th className={`${thCls} text-right`}>Price per {unit}</th>
                   <th className={thCls}>On sale</th>
                   <th className={`${thCls} text-right`}>Actions</th>
                 </tr>

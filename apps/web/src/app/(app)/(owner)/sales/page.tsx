@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
 import DateFilter from '@/components/owner/DateFilter';
 import { Card, EmptyState, Notice, PageHeader, Pill } from '@/components/ui';
-import { apiSafe, TZ_OFFSET } from '@/lib/server';
-import { dayBoundsIso, fmtDateTime, fmtDayLong, fmtKes, fmtKg, fmtMoney, isDateParam, PAYMENT_LABEL, todayLocal } from '@/lib/format';
+import { apiSafe, getSellByCount, TZ_OFFSET } from '@/lib/server';
+import { dayBoundsIso, fmtDateTime, fmtDayLong, fmtKes, fmtKg, fmtMoney, fmtQty, isDateParam, PAYMENT_LABEL, todayLocal } from '@/lib/format';
 import type { SaleListItem } from '@/lib/types';
 
 export const metadata: Metadata = { title: 'Sales' };
 
 export default async function SalesPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
+  const byCount = await getSellByCount();
   const today = todayLocal(TZ_OFFSET);
   const sp = await searchParams;
   const date = isDateParam(sp.date) && sp.date <= today ? sp.date : today;
@@ -60,7 +61,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
                         <tr key={i.id}>
                           <td className="py-1.5 font-medium">{i.productName}</td>
                           <td className="py-1.5 text-right text-stone-500">
-                            {fmtKg(i.weightKg)} × {fmtMoney(i.pricePerKg)}
+                            {fmtQty(i.weightKg, byCount)} × {fmtMoney(i.pricePerKg)}
                           </td>
                           <td className="py-1.5 pl-4 text-right font-medium">{fmtMoney(i.amount)}</td>
                         </tr>

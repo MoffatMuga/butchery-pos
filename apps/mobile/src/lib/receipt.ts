@@ -29,6 +29,8 @@ export interface Receipt {
   balanceCents?: number | null;
   items: ReceiptItem[];
   totalCents: number;
+  /** gas shops: quantities are cylinders, not kg */
+  byCount?: boolean;
 }
 
 export type PaymentMethod = 'CASH' | 'MPESA_MANUAL' | 'MPESA' | 'CREDIT';
@@ -104,7 +106,7 @@ export function buildReceiptLines(r: Receipt, width: number = WIDTH_58MM): strin
     lines.push(item.productName.slice(0, width));
     lines.push(
       leftRight(
-        `  ${formatKg(item.grams)} kg x ${formatMoney(item.pricePerKgCents)}`,
+        `  ${r.byCount ? Math.round(item.grams / 1000) : formatKg(item.grams)} ${r.byCount ? 'x' : 'kg x'} ${formatMoney(item.pricePerKgCents)}`,
         formatMoney(item.amountCents),
         width,
       ),

@@ -89,3 +89,9 @@ export async function getTracksStock(): Promise<boolean> {
   const me = await apiSafe<{ tracksStock?: boolean }>('/auth/me');
   return me.error === null ? me.data.tracksStock !== false : true;
 }
+
+/** Gas shops sell whole cylinders: quantities are counts and prices are per cylinder. */
+export async function getSellByCount(): Promise<boolean> {
+  const me = await apiSafe<{ sellByCount?: boolean }>('/auth/me');
+  return me.error === null ? me.data.sellByCount === true : false;
+}

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { btnCls, Card, inputCls, labelCls, Notice } from '@/components/ui';
 import { call } from '@/lib/client';
-import { fmtKg } from '@/lib/format';
+import { fmtQty } from '@/lib/format';
 import type { StockRow } from '@/lib/types';
 
 type Mode = 'movement' | 'count';
@@ -16,7 +16,8 @@ const TYPES = [
   { value: 'ADJUSTMENT', label: 'Correction (+ adds, − removes)' },
 ];
 
-export default function StockActions({ stock }: { stock: StockRow[] }) {
+export default function StockActions({ stock, byCount = false }: { stock: StockRow[]; byCount?: boolean }) {
+  const fmtKg = (n: number) => fmtQty(n, byCount);
   const router = useRouter();
   const [mode, setMode] = useState<Mode>('movement');
   const [productId, setProductId] = useState(stock[0]?.productId ?? '');
@@ -134,7 +135,7 @@ export default function StockActions({ stock }: { stock: StockRow[] }) {
 
         <div>
           <label htmlFor="skg" className={labelCls}>
-            {mode === 'count' ? 'Kg you counted' : 'Kg'}
+            {byCount ? (mode === 'count' ? 'Cylinders you counted' : 'Cylinders') : mode === 'count' ? 'Kg you counted' : 'Kg'}
           </label>
           <input
             id="skg"

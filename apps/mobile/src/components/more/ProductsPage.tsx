@@ -4,13 +4,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, EmptyState, Pill, ScreenHeader, T } from '@/components/ui';
 import { api, ManagedProduct } from '@/lib/api';
 import { useSession } from '@/lib/session';
+import { useSellByCount } from '@/lib/shop';
 
 const input = 'bg-white border border-stone-300 rounded-xl px-4 py-3 text-base font-poppins text-ink';
 
-/** Owner only: what the shop sells and the price per kg. Cashiers can only sell what is listed here. Needs internet. */
+/** Owner only: what the shop sells and the price per kg (per cylinder for gas). Cashiers can only sell what is listed here. Needs internet. */
 export default function ProductsPage() {
   const insets = useSafeAreaInsets();
   const { session, syncNow } = useSession();
+  const byCount = useSellByCount();
+  const per = byCount ? 'cylinder' : 'kg';
   const [items, setItems] = useState<ManagedProduct[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -78,7 +81,7 @@ export default function ProductsPage() {
           <TextInput
             value={price}
             onChangeText={setPrice}
-            placeholder="Price per kg (KES)"
+            placeholder={`Price per ${per} (KES)`}
             placeholderTextColor="#A8A29E"
             keyboardType="decimal-pad"
             className={`${input} mt-2`}
@@ -102,7 +105,7 @@ export default function ProductsPage() {
               <View className="flex-row items-center justify-between">
                 <View className="flex-1 pr-2">
                   <T weight="semibold">{p.name}</T>
-                  <T className="text-xs text-stone-500">{p.priceSet ? `KES ${Number(p.pricePerKg).toLocaleString()} per kg` : 'Set a price to start selling'}</T>
+                  <T className="text-xs text-stone-500">{p.priceSet ? `KES ${Number(p.pricePerKg).toLocaleString()} per ${per}` : 'Set a price to start selling'}</T>
                 </View>
                 {!p.priceSet ? <Pill label="Needs price" tone="amber" /> : p.active ? <Pill label="On sale" tone="green" /> : <Pill label="Hidden" tone="gray" />}
               </View>
@@ -111,7 +114,7 @@ export default function ProductsPage() {
                   <TextInput
                     value={editPrice}
                     onChangeText={setEditPrice}
-                    placeholder="New price per kg"
+                    placeholder={`New price per ${per}`}
                     placeholderTextColor="#A8A29E"
                     keyboardType="decimal-pad"
                     autoFocus

@@ -71,3 +71,13 @@ export function parseAmountToCents(text: string): number | null {
   const cents = Math.round(parseFloat(cleaned) * 100);
   return Number.isFinite(cents) ? cents : null;
 }
+
+/** A quantity as people read it: "1.250" kg normally, or "3" cylinders for a shop that sells by count. Quantities are stored as thousandths either way. */
+export function formatQty(grams: number, byCount: boolean): string {
+  return byCount ? String(Math.round(grams / 1000)) : formatKg(grams);
+}
+
+/** "kg", or "cylinder(s)" for a shop that sells by count */
+export function unitName(byCount: boolean, grams = 2000): string {
+  return byCount ? (Math.round(grams / 1000) === 1 ? 'cylinder' : 'cylinders') : 'kg';
+}

@@ -1,4 +1,4 @@
-import { tracksStock } from '../common/shop-type';
+import { sellByCount, tracksStock, weighOnly } from '../common/shop-type';
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { BusinessStatus, Role } from '@prisma/client';
@@ -166,6 +166,8 @@ export class AuthService {
       avatar: user.avatar,
       shopType: user.business?.shopType ?? null,
       tracksStock: user.business ? tracksStock(user.business.shopType) : true,
+      weighOnly: user.business ? weighOnly(user.business.shopType) : false,
+      sellByCount: user.business ? sellByCount(user.business.shopType) : false,
       subscription: user.business ? subscriptionOf(user.business) : null,
     };
   }

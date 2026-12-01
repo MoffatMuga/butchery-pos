@@ -23,6 +23,11 @@ export function fmtKg(n: number): string {
   return `${(Math.round(n * 1000) / 1000).toFixed(3).replace(/\.?0+$/, '') || '0'} kg`;
 }
 
+/** A quantity for gas shops (whole cylinders) or kilograms for everyone else */
+export function fmtQty(n: number, byCount: boolean): string {
+  return byCount ? String(Math.round(n)) : fmtKg(n);
+}
+
 /** Kilograms with a sign, for stock movements: +50 kg / -1.25 kg */
 export function fmtSignedKg(n: number): string {
   return `${n > 0 ? '+' : ''}${fmtKg(n)}`;

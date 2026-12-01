@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import StockActions from '@/components/owner/StockActions';
 import { Card, EmptyState, Notice, PageHeader, Pill, SectionTitle, tdCls, thCls } from '@/components/ui';
 import { redirect } from 'next/navigation';
-import { apiSafe, getTracksStock } from '@/lib/server';
-import { fmtDateTime, fmtKg, fmtSignedKg } from '@/lib/format';
+import { apiSafe, getSellByCount, getTracksStock } from '@/lib/server';
+import { fmtDateTime, fmtKg, fmtQty, fmtSignedKg } from '@/lib/format';
 import type { Movement, MovementType, StockRow } from '@/lib/types';
 
 export const metadata: Metadata = { title: 'Stock' };
@@ -18,6 +18,7 @@ const TYPE_LABEL: Record<MovementType, string> = {
 
 export default async function StockPage() {
   if (!(await getTracksStock())) redirect('/dashboard');
+  const byCount = await getSellByCount();
   const [stock, moves] = await Promise.all([
     apiSafe<StockRow[]>('/stock'),
     apiSafe<Movement[]>('/stock/movements?limit=100'),
@@ -34,14 +35,14 @@ export default async function StockPage() {
             {stock.data.map((s) => (
               <div key={s.productId} className={`rounded-2xl border p-4 ${s.remainingKg <= 0 ? 'border-red-200 bg-red-50' : 'border-stone-200 bg-white'}`}>
                 <div className="text-sm font-medium">{s.name}</div>
-                <div className="mt-2 text-3xl font-semibold tracking-tight">{fmtKg(s.remainingKg)}</div>
+                <div className="mt-2 text-3xl font-semibold tracking-tight">{fmtQty(s.remainingKg, byCount)}</div>
                 <div className="mt-0.5 text-xs text-stone-500">left</div>
               </div>
             ))}
           </div>
 
           <SectionTitle>Record stock</SectionTitle>
-          <StockActions stock={stock.data} />
+          <StockActions stock={stock.data} byCount={byCount} />
         </>
       )}
 
@@ -60,7 +61,7 @@ export default async function StockPage() {
                     <th className={thCls}>When</th>
                     <th className={thCls}>Product</th>
                     <th className={thCls}>What</th>
-                    <th className={`${thCls} text-right`}>Kg</th>
+                    <th className={`${thCls} text-right`}>{byCount ? 'Cylinders' : 'Kg'}</th>
                     <th className={thCls}>By</th>
                     <th className={thCls}>Note</th>
                   </tr>
@@ -73,7 +74,7 @@ export default async function StockPage() {
                       <td className={tdCls}>
                         <Pill tone={m.type === 'SALE' ? 'gray' : m.kg < 0 ? 'amber' : 'green'}>{TYPE_LABEL[m.type]}</Pill>
                       </td>
-                      <td className={`${tdCls} text-right font-medium ${m.kg < 0 ? 'text-stone-700' : 'text-emerald-700'}`}>{fmtSignedKg(m.kg)}</td>
+                      <td className={`${tdCls} text-right font-medium ${m.kg < 0 ? 'text-stone-700' : 'text-emerald-700'}`}>{byCount ? (m.kg > 0 ? '+' : '') + Math.round(m.kg) : fmtSignedKg(m.kg)}</td>
                       <td className={`${tdCls} text-stone-500`}>{m.createdBy?.name ?? '—'}</td>
                       <td className={`${tdCls} text-stone-500`}>{m.note ?? ''}</td>
                     </tr>

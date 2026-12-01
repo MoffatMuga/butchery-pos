@@ -6,9 +6,9 @@ import * as Crypto from 'expo-crypto';
 import { Button, Card, Pill, ScreenHeader, SyncBadge, T } from '@/components/ui';
 import { addExpense, dayFigures, DayFigures, getClose, kvGet, listExpensesForDay, listProducts, LocalClose, LocalExpense, LocalProduct, saveClose } from '@/lib/db';
 import { differenceCents, EXPENSE_CATEGORIES, expectedCashCents, expenseLabel, localDateKey } from '@/lib/dayclose';
-import { formatKg, formatMoney, parseAmountToCents, parseKgToGrams } from '@/lib/money';
+import { formatKg, formatMoney, formatQty, parseAmountToCents, parseKgToGrams } from '@/lib/money';
 import { useSession } from '@/lib/session';
-import { useTracksStock } from '@/lib/shop';
+import { useSellByCount, useTracksStock } from '@/lib/shop';
 
 const EMPTY: DayFigures = { cashSalesCents: 0, mpesaSalesCents: 0, creditSalesCents: 0, cashPaymentsCents: 0, cashExpensesCents: 0 };
 const inputCls = 'bg-white border border-stone-300 rounded-xl px-3.5 py-3 font-poppins text-ink';
@@ -64,6 +64,7 @@ export default function MyDay() {
   const diff = countedCents == null ? null : differenceCents(countedCents, expected);
 
   const tracksStock = useTracksStock();
+  const byCount = useSellByCount();
   const categories = EXPENSE_CATEGORIES.filter(([k]) => (isOwner && tracksStock) || k !== 'STOCK_PURCHASE');
   const purchase = category === 'STOCK_PURCHASE';
 
@@ -158,7 +159,7 @@ export default function MyDay() {
               <View className="flex-1 pr-2">
                 <T weight="semibold">{expenseLabel(x.category)}</T>
                 <T className="text-xs text-stone-500" numberOfLines={2}>
-                  {[x.productName && x.grams ? `${x.productName} ${formatKg(x.grams)} kg` : null, x.description, x.paidFromCash ? 'from till' : null, x.status === 'PENDING' ? 'waiting to upload' : null]
+                  {[x.productName && x.grams ? `${x.productName} ${formatQty(x.grams, byCount)} ${byCount ? 'pcs' : 'kg'}` : null, x.description, x.paidFromCash ? 'from till' : null, x.status === 'PENDING' ? 'waiting to upload' : null]
                     .filter(Boolean)
                     .join(' · ')}
                 </T>
@@ -246,7 +247,7 @@ export default function MyDay() {
                     </Pressable>
                   ))}
                 </ScrollView>
-                {productId ? <TextInput value={kg} onChangeText={setKg} keyboardType="decimal-pad" placeholder="Kg received, e.g. 48.5" placeholderTextColor="#A8A29E" className={inputCls} /> : null}
+                {productId ? <TextInput value={kg} onChangeText={setKg} keyboardType="decimal-pad" placeholder={byCount ? 'Cylinders received, e.g. 20' : 'Kg received, e.g. 48.5'} placeholderTextColor="#A8A29E" className={inputCls} /> : null}
               </>
             ) : null}
             <TextInput value={desc} onChangeText={setDesc} placeholder="Note (optional)" placeholderTextColor="#A8A29E" className={inputCls} />

@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import DateFilter from '@/components/owner/DateFilter';
 import { EXPENSE_LABEL } from '@/lib/types';
 import { Card, EmptyState, KpiCard, Notice, PageHeader, Pill, SectionTitle, tdCls, thCls } from '@/components/ui';
-import { apiSafe, getTracksStock, TZ_OFFSET } from '@/lib/server';
-import { fmtDayLong, fmtKes, fmtKg, fmtSignedKg, isDateParam, PAYMENT_LABEL, todayLocal } from '@/lib/format';
+import { apiSafe, getSellByCount, getTracksStock, TZ_OFFSET } from '@/lib/server';
+import { fmtDayLong, fmtKes, fmtQty, fmtSignedKg, isDateParam, PAYMENT_LABEL, todayLocal } from '@/lib/format';
 import type { DaySummary } from '@/lib/types';
 
 export const metadata: Metadata = { title: 'Today' };
@@ -16,6 +16,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const res = await apiSafe<DaySummary>(`/dashboard/summary?date=${date}`);
   const isToday = date === today;
   const tracksStock = await getTracksStock();
+  const byCount = await getSellByCount();
 
   return (
     <>
@@ -28,13 +29,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {res.error !== null ? (
         <Notice tone="error">{res.error}</Notice>
       ) : (
-        <Content s={res.data} isToday={isToday} tracksStock={tracksStock} />
+        <Content s={res.data} isToday={isToday} tracksStock={tracksStock} byCount={byCount} />
       )}
     </>
   );
 }
 
-function Content({ s, isToday, tracksStock }: { s: DaySummary; isToday: boolean; tracksStock: boolean }) {
+function Content({ s, isToday, tracksStock, byCount }: { s: DaySummary; isToday: boolean; tracksStock: boolean; byCount: boolean }) {
+  const fmtKg = (n: number) => fmtQty(n, byCount);
   const noProducts = s.products.length === 0;
   const lowKg = 5;
 
@@ -42,7 +44,7 @@ function Content({ s, isToday, tracksStock }: { s: DaySummary; isToday: boolean;
     <>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <KpiCard tone="brand" label="Sales" value={fmtKes(s.totals.revenue, 0)} hint={`${s.totals.salesCount} ${s.totals.salesCount === 1 ? 'sale' : 'sales'}`} />
-        <KpiCard label={tracksStock ? "Kg sold" : "Kg washed"} value={fmtKg(s.totals.soldKg)} />
+        <KpiCard label={byCount ? "Cylinders sold" : tracksStock ? "Kg sold" : "Kg washed"} value={fmtKg(s.totals.soldKg)} />
         <KpiCard label="Average sale" value={fmtKes(s.totals.salesCount ? s.totals.revenue / s.totals.salesCount : 0, 0)} />
         <KpiCard label="Spent" value={fmtKes(s.totals.expenses, 0)} hint={tracksStock ? "Meat bought and other costs" : "Costs of running the shop"} />
         <KpiCard tone={s.totals.profit < 0 ? 'warn' : 'default'} label="Profit" value={fmtKes(s.totals.profit, 0)} hint="Sales minus spending" />
