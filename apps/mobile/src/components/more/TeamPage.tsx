@@ -3,6 +3,7 @@ import { ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, EmptyState, Pill, ScreenHeader, T } from '@/components/ui';
 import { api, TeamMember } from '@/lib/api';
+import { useKeyboardHeight } from '@/lib/keyboard';
 import { useSession } from '@/lib/session';
 
 const input = 'bg-white border border-stone-300 rounded-xl px-4 py-3 text-base font-poppins text-ink';
@@ -18,6 +19,7 @@ function makePassword(): string {
 export default function TeamPage() {
   const insets = useSafeAreaInsets();
   const { session } = useSession();
+  const kb = useKeyboardHeight();
   const [team, setTeam] = useState<TeamMember[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -140,6 +142,7 @@ export default function TeamPage() {
             </View>
           </Card>
         ))}
+        <View style={{ height: kb }} />
       </ScrollView>
     </View>
   );

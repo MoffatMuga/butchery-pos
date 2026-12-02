@@ -2,6 +2,7 @@ import { Alert, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, ScreenHeader, SyncBadge, T } from '@/components/ui';
 import { formatDateTime } from '@/lib/receipt';
+import { useKeyboardHeight } from '@/lib/keyboard';
 import { useSession } from '@/lib/session';
 import { getScale } from '@/lib/scale';
 import { getPrinter } from '@/lib/printer';
@@ -19,6 +20,7 @@ function Row({ label, value }: { label: string; value: string }) {
 
 export default function Settings() {
   const { session, sync, syncNow, retryRejected, logout } = useSession();
+  const kb = useKeyboardHeight();
   const insets = useSafeAreaInsets();
   if (!session) return null;
 
@@ -80,6 +82,7 @@ export default function Settings() {
         </Card>
 
         <Button title="Sign out" variant="danger" onPress={confirmLogout} />
+        <View style={{ height: kb }} />
       </ScrollView>
     </View>
   );

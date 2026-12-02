@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PasswordField from '@/components/PasswordField';
 import { Button, Card, ScreenHeader, T } from '@/components/ui';
 import { api } from '@/lib/api';
+import { useKeyboardHeight } from '@/lib/keyboard';
 import { useSession } from '@/lib/session';
 
 const input = 'bg-white border border-stone-300 rounded-xl px-4 py-3 text-base font-poppins text-ink';
@@ -11,6 +12,7 @@ const input = 'bg-white border border-stone-300 rounded-xl px-4 py-3 text-base f
 export default function AccountPage() {
   const insets = useSafeAreaInsets();
   const { session } = useSession();
+  const kb = useKeyboardHeight();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -50,6 +52,7 @@ export default function AccountPage() {
           {done ? <T className="text-green-700 text-sm mt-3">Password changed.</T> : null}
           <Button title="Change password" onPress={save} loading={busy} disabled={!current || next.length < 8 || next !== confirm} className="mt-3" />
         </Card>
+        <View style={{ height: kb }} />
       </ScrollView>
     </View>
   );

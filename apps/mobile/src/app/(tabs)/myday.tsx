@@ -7,6 +7,7 @@ import { Button, Card, Pill, ScreenHeader, SyncBadge, T } from '@/components/ui'
 import { addExpense, dayFigures, DayFigures, getClose, kvGet, listExpensesForDay, listProducts, LocalClose, LocalExpense, LocalProduct, saveClose } from '@/lib/db';
 import { differenceCents, EXPENSE_CATEGORIES, expectedCashCents, expenseLabel, localDateKey } from '@/lib/dayclose';
 import { formatKg, formatMoney, formatQty, parseAmountToCents, parseKgToGrams } from '@/lib/money';
+import { useKeyboardHeight } from '@/lib/keyboard';
 import { useSession } from '@/lib/session';
 import { useSellByCount, useTracksStock } from '@/lib/shop';
 
@@ -15,6 +16,7 @@ const inputCls = 'bg-white border border-stone-300 rounded-xl px-3.5 py-3 font-p
 
 export default function MyDay() {
   const { session, dataVersion, bumpData, refreshCounts, syncNow, sync } = useSession();
+  const kb = useKeyboardHeight();
   const insets = useSafeAreaInsets();
   const userId = session?.user.id ?? '';
   const isOwner = session?.user.role === 'OWNER';
@@ -217,6 +219,7 @@ export default function MyDay() {
             />
           </Card>
         ) : null}
+        <View style={{ height: kb }} />
       </ScrollView>
 
       <Modal visible={adding} transparent animationType="slide" onRequestClose={() => setAdding(false)}>

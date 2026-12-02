@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Crypto from 'expo-crypto';
 import { Button, Card, EmptyState, Pill, ScreenHeader, SyncBadge, T } from '@/components/ui';
 import CustomerPicker from '@/components/CustomerPicker';
+import { useKeyboardHeight } from '@/lib/keyboard';
 import { useSession } from '@/lib/session';
 import { api, ApiError } from '@/lib/api';
 import { splitGas } from '@/lib/gas';
@@ -32,6 +33,7 @@ const GIVE_UP_MS = 90_000;
 
 export default function Sell() {
   const { session, dataVersion, bumpData, refreshCounts, syncNow, subscription } = useSession();
+  const kb = useKeyboardHeight();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { scale, reading } = useScale();
@@ -280,7 +282,7 @@ export default function Sell() {
         <ScreenHeader title={session.businessName} subtitle={`${session.user.name} · ${session.deviceCode}`} right={<SyncBadge />} />
       </View>
 
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="px-4 pb-8 gap-4">
+      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerClassName="px-4 pb-8 gap-4">
         {/* 1. choose the item */}
         <View>
           <T weight="semibold" className="text-sm text-stone-600 mb-2">
@@ -291,7 +293,7 @@ export default function Sell() {
               <EmptyState
                 emoji="📦"
                 title="No products yet"
-                hint="Ask the owner to add products on the web dashboard, then tap the sync badge above."
+                hint="Ask the owner to add items under More, Items and prices, then tap the sync badge above."
               />
             </Card>
           ) : byCount ? (
@@ -371,7 +373,7 @@ export default function Sell() {
                 <T className="text-sm text-stone-500">{formatMoney(selected.priceCents)} each</T>
                 <T weight="bold" className="text-2xl text-brand-700">KES {formatMoney(lineAmount)}</T>
                 {over(qty * 1000) ? (
-                  <T className="text-xs text-red-700 mt-1">{availG > 0 ? `Only ${formatQty(availG, true)} left in stock, you cannot add more.` : 'Out of stock. Ask the owner to add stock.'}</T>
+                  <T className="text-xs text-red-700 mt-1">{availG > 0 ? `Only ${formatQty(availG, true)} left in stock, you cannot add more.` : 'Out of stock'}</T>
                 ) : null}
               </View>
             ) : (
@@ -429,7 +431,7 @@ export default function Sell() {
                   </View>
                   {over(amountGrams) ? (
                     <T className="text-xs text-red-700 mt-1">
-                      {availG > 0 ? `Only ${formatKg(availG)} kg left in stock, you cannot add more.` : 'Out of stock. Ask the owner to add stock.'}
+                      {availG > 0 ? `Only ${formatKg(availG)} kg left in stock, you cannot add more.` : 'Out of stock'}
                     </T>
                   ) : null}
                 </View>
@@ -472,7 +474,7 @@ export default function Sell() {
                 </T>
                 {over(reading.grams) ? (
                   <T className="text-xs text-red-700 mt-1">
-                    {availG > 0 ? `Only ${formatKg(availG)} kg left in stock, you cannot add more.` : 'Out of stock. Ask the owner to add stock.'}
+                    {availG > 0 ? `Only ${formatKg(availG)} kg left in stock, you cannot add more.` : 'Out of stock'}
                   </T>
                 ) : null}
               </View>
@@ -681,6 +683,7 @@ export default function Sell() {
             />
           </Card>
         </View>
+        <View style={{ height: kb }} />
       </ScrollView>
       <CustomerPicker visible={pickerOpen} onClose={() => setPickerOpen(false)} onPick={setCustomer} />
     </KeyboardAvoidingView>

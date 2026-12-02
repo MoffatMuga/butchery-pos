@@ -4,7 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, EmptyState, Pill, ScreenHeader, T } from '@/components/ui';
 import { api, ManagedProduct } from '@/lib/api';
 import { useSession } from '@/lib/session';
-import { useSellByCount } from '@/lib/shop';
+import { itemNameHint, useSellByCount, useShopType } from '@/lib/shop';
+import { useKeyboardHeight } from '@/lib/keyboard';
 import { gasName, normalizeSize, splitGas } from '@/lib/gas';
 
 const input = 'bg-white border border-stone-300 rounded-xl px-4 py-3 text-base font-poppins text-ink';
@@ -14,6 +15,8 @@ export default function ProductsPage() {
   const insets = useSafeAreaInsets();
   const { session, syncNow } = useSession();
   const byCount = useSellByCount();
+  const shopType = useShopType();
+  const kb = useKeyboardHeight();
   const per = byCount ? 'cylinder' : 'kg';
   const [items, setItems] = useState<ManagedProduct[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -99,7 +102,7 @@ export default function ProductsPage() {
   return (
     <View className="flex-1 bg-paper" style={{ paddingTop: insets.top }}>
       <ScreenHeader title="Items and prices" subtitle="Cashiers can only sell what is listed here" />
-      <ScrollView contentContainerClassName="px-4 pb-24 gap-2" keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerClassName="px-4 pb-24 gap-2" keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         {byCount ? (
           <Card>
             <T weight="semibold" className="mb-1">Add a gas type</T>
@@ -120,7 +123,7 @@ export default function ProductsPage() {
           <T weight="semibold" className="mb-2">
             Add an item
           </T>
-          <TextInput value={name} onChangeText={setName} placeholder="Item name, e.g. Tilapia" placeholderTextColor="#A8A29E" maxLength={40} className={input} />
+          <TextInput value={name} onChangeText={setName} placeholder={itemNameHint(shopType)} placeholderTextColor="#A8A29E" maxLength={40} className={input} />
           <TextInput
             value={price}
             onChangeText={setPrice}
@@ -203,6 +206,7 @@ export default function ProductsPage() {
           );
         })}
         <T className="text-xs text-stone-500 mt-2 px-1">A price change applies to new sales only. Receipts already printed keep the price they were sold at.</T>
+        <View style={{ height: kb }} />
       </ScrollView>
     </View>
   );
