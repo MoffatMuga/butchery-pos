@@ -76,9 +76,14 @@ export default function Sell() {
 
   const selected = useMemo(() => products.find((p) => p.id === selectedId) ?? null, [products, selectedId]);
 
-  // Stock left on the shelf after what is already in this cart (never blocks a sale, just warns)
+  // Stock left on the shelf after what is already in this cart. A shop that tracks stock cannot sell more than that.
   const inCartG = selected ? sumCents(cart.filter((l) => l.productId === selected.id).map((l) => l.grams)) : 0;
   const pendingG = byCount ? qty * 1000 : reading.grams;
+  const availG = selected ? Math.max(0, selected.remainingG - inCartG) : 0;
+  /** True when adding this much would take more than what is left (laundry tracks no stock, so it is never over) */
+  const over = (g: number) => tracksStock && !!selected && g > availG;
+  const cartGramsOf = (id: string) => sumCents(cart.filter((l) => l.productId === id).map((l) => l.grams));
+  const soldOut = (p: { id: string; remainingG: number }) => tracksStock && p.remainingG - cartGramsOf(p.id) <= 0;
   const leftAfterG = selected ? selected.remainingG - inCartG - pendingG : 0;
 
   const lineAmount = selected ? amountCents(pendingG, selected.priceCents) : 0;
@@ -151,7 +156,7 @@ export default function Sell() {
   }
 
   function addByAmount() {
-    if (!selected || !canAddAmount || stkLocked) return;
+    if (!selected || !canAddAmount || stkLocked || over(amountGrams)) return;
     setCart((c) => [
       ...c,
       {
@@ -166,7 +171,7 @@ export default function Sell() {
   }
 
   function addCount() {
-    if (!selected || qty < 1 || stkLocked) return;
+    if (!selected || qty < 1 || stkLocked || over(qty * 1000)) return;
     const g = qty * 1000;
     setCart((c) => {
       const i = c.findIndex((l) => l.productId === selected.id && l.pricePerKgCents === selected.priceCents && l.fixedAmountCents === undefined);
@@ -181,7 +186,7 @@ export default function Sell() {
   }
 
   function addToCart() {
-    if (!selected || !canAdd || stkLocked) return;
+    if (!selected || !canAdd || stkLocked || over(reading.grams)) return;
     setCart((c) => {
       // Same item at the same price: merge into one line, like a real till
       const i = c.findIndex((l) => l.productId === selected.id && l.pricePerKgCents === selected.priceCents && l.fixedAmountCents === undefined);
@@ -308,9 +313,9 @@ export default function Sell() {
                     {brandSizes.map((p) => {
                       const on = p.id === selectedId;
                       return (
-                        <Pressable key={p.id} onPress={() => setSelectedId(p.id)} className={`rounded-xl px-4 py-2.5 border items-center ${on ? 'bg-brand-600 border-brand-600' : 'bg-white border-stone-300'}`} style={{ minWidth: 96 }}>
+                        <Pressable key={p.id} onPress={() => setSelectedId(p.id)} className={`rounded-xl px-4 py-2.5 border items-center ${on ? 'bg-brand-600 border-brand-600' : 'bg-white border-stone-300'} ${soldOut(p) && !on ? 'opacity-50' : ''}`} style={{ minWidth: 96 }}>
                           <T weight="bold" className={`text-lg ${on ? 'text-white' : 'text-ink'}`}>{splitGas(p.name).size || 'Cylinder'}</T>
-                          <T className={`text-xs ${on ? 'text-brand-100' : 'text-stone-500'}`}>KES {formatMoney(p.priceCents)}{tracksStock ? ` · ${formatQty(p.remainingG, true)} left` : ''}</T>
+                          <T className={`text-xs ${on ? 'text-brand-100' : 'text-stone-500'}`}>KES {formatMoney(p.priceCents)}{tracksStock ? (soldOut(p) ? ' · out of stock' : ` · ${formatQty(Math.max(0, p.remainingG - cartGramsOf(p.id)), true)} left`) : ''}</T>
                         </Pressable>
                       );
                     })}
@@ -328,13 +333,13 @@ export default function Sell() {
                   <Pressable
                     key={p.id}
                     onPress={() => setSelectedId(p.id)}
-                    className={`rounded-xl px-3.5 py-2.5 border ${on ? 'bg-brand-600 border-brand-600' : 'bg-white border-stone-300'}`}
+                    className={`rounded-xl px-3.5 py-2.5 border ${on ? 'bg-brand-600 border-brand-600' : 'bg-white border-stone-300'} ${soldOut(p) && !on ? 'opacity-50' : ''}`}
                   >
                     <T weight="semibold" className={`text-base ${on ? 'text-white' : 'text-ink'}`}>
                       {p.name}
                     </T>
                     <T className={`text-xs ${on ? 'text-brand-100' : 'text-stone-500'}`}>
-                      {formatMoney(p.priceCents)}{byCount ? ' each' : '/kg'}{tracksStock ? ` · ${formatQty(p.remainingG, byCount)} ${byCount ? 'in stock' : 'kg left'}` : ''}
+                      {formatMoney(p.priceCents)}{byCount ? ' each' : '/kg'}{tracksStock ? (soldOut(p) ? ' · out of stock' : ` · ${formatQty(Math.max(0, p.remainingG - cartGramsOf(p.id)), byCount)} ${byCount ? 'in stock' : 'kg left'}`) : ''}
                     </T>
                   </Pressable>
                 );
@@ -365,14 +370,14 @@ export default function Sell() {
               <View className="items-center mb-3">
                 <T className="text-sm text-stone-500">{formatMoney(selected.priceCents)} each</T>
                 <T weight="bold" className="text-2xl text-brand-700">KES {formatMoney(lineAmount)}</T>
-                {tracksStock && leftAfterG < 0 ? (
-                  <T className="text-xs text-amber-700 mt-1">Heads up: only {formatQty(Math.max(0, selected.remainingG - inCartG), true)} recorded in stock.</T>
+                {over(qty * 1000) ? (
+                  <T className="text-xs text-red-700 mt-1">{availG > 0 ? `Only ${formatQty(availG, true)} left in stock, you cannot add more.` : 'Out of stock. Ask the owner to add stock.'}</T>
                 ) : null}
               </View>
             ) : (
               <T className="text-center text-sm text-stone-400 mb-3">Choose an item first</T>
             )}
-            <Button title={selected ? `Add ${qty} to cart` : 'Add to cart'} onPress={addCount} disabled={!selected || stkLocked} />
+            <Button title={selected ? `Add ${qty} to cart` : 'Add to cart'} onPress={addCount} disabled={!selected || stkLocked || over(qty * 1000)} />
           </Card>
         </View>
 
@@ -422,9 +427,9 @@ export default function Sell() {
                       kg
                     </T>
                   </View>
-                  {tracksStock && selected.remainingG - inCartG - amountGrams < 0 ? (
-                    <T className="text-xs text-amber-700 mt-1">
-                      Heads up: only {formatKg(Math.max(0, selected.remainingG - inCartG))} kg recorded in stock.
+                  {over(amountGrams) ? (
+                    <T className="text-xs text-red-700 mt-1">
+                      {availG > 0 ? `Only ${formatKg(availG)} kg left in stock, you cannot add more.` : 'Out of stock. Ask the owner to add stock.'}
                     </T>
                   ) : null}
                 </View>
@@ -434,7 +439,7 @@ export default function Sell() {
               <Button
                 title={canAddAmount ? `Add KES ${formatMoney(typedAmountCents)} (${formatKg(amountGrams)} kg) to cart` : 'Add to cart'}
                 onPress={addByAmount}
-                disabled={!canAddAmount || stkLocked}
+                disabled={!canAddAmount || stkLocked || over(amountGrams)}
                 className="mt-4"
               />
               <T className="text-xs text-stone-400 text-center mt-2">Put the meat on the scale to check the weight before cutting more.</T>
@@ -465,9 +470,9 @@ export default function Sell() {
                 <T weight="bold" className="text-2xl text-brand-700">
                   KES {formatMoney(lineAmount)}
                 </T>
-                {tracksStock && leftAfterG < 0 ? (
-                  <T className="text-xs text-amber-700 mt-1">
-                    Heads up: only {formatKg(Math.max(0, selected.remainingG - inCartG))} kg recorded in stock.
+                {over(reading.grams) ? (
+                  <T className="text-xs text-red-700 mt-1">
+                    {availG > 0 ? `Only ${formatKg(availG)} kg left in stock, you cannot add more.` : 'Out of stock. Ask the owner to add stock.'}
                   </T>
                 ) : null}
               </View>
@@ -511,7 +516,7 @@ export default function Sell() {
             <Button
               title={canAdd ? `Add ${formatKg(reading.grams)} kg to cart` : 'Add to cart'}
               onPress={addToCart}
-              disabled={!canAdd || stkLocked}
+              disabled={!canAdd || stkLocked || over(reading.grams)}
               className="mt-4"
             />
           </Card>
