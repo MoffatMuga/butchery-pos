@@ -5,15 +5,15 @@
       "distribution": "internal",
       "android": { "buildType": "apk" },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://YOUR-API-NAME.onrender.com",
-        "EXPO_PUBLIC_WEB_URL": "https://YOUR-WEB-NAME.vercel.app"
+        "EXPO_PUBLIC_API_URL": "https://butchery-api-37h1.onrender.com",
+        "EXPO_PUBLIC_WEB_URL": "https://butchery-pos-five.vercel.app/"
       }
     },
     "production": {
       "android": { "buildType": "app-bundle" },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://YOUR-API-NAME.onrender.com",
-        "EXPO_PUBLIC_WEB_URL": "https://YOUR-WEB-NAME.vercel.app"
+        "EXPO_PUBLIC_API_URL": "https://butchery-api-37h1.onrender.com",
+        "EXPO_PUBLIC_WEB_URL": "https://butchery-pos-five.vercel.app"
       }
     }
   }

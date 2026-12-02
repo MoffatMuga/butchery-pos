@@ -28,11 +28,12 @@ async function forward(req: NextRequest, ctx: { params: Promise<{ path: string[]
     return NextResponse.json({ message: 'Cannot reach the server. Please try again.' }, { status: 502 });
   }
 
-  const text = await res.text();
-  return new NextResponse(text || null, {
-    status: res.status,
-    headers: { 'Content-Type': res.headers.get('Content-Type') ?? 'application/json' },
-  });
+  // Passed through as bytes, so a PDF statement arrives intact as well as JSON
+  const body = await res.arrayBuffer();
+  const headers: Record<string, string> = { 'Content-Type': res.headers.get('Content-Type') ?? 'application/json' };
+  const disposition = res.headers.get('Content-Disposition');
+  if (disposition) headers['Content-Disposition'] = disposition;
+  return new NextResponse(body.byteLength ? body : null, { status: res.status, headers });
 }
 
 export { forward as GET, forward as POST, forward as PUT, forward as PATCH, forward as DELETE };

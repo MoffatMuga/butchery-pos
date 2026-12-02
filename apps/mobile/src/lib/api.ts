@@ -221,6 +221,8 @@ export const api = {
     request<{ ok: true }>(baseUrl, 'POST', '/auth/change-password', { token, body: { currentPassword, newPassword } }),
 
   // ---- the owner's shop management (needs internet) ----
+  statement: (baseUrl: string, token: string, from: string, to: string) =>
+    request<{ filename: string; base64: string }>(baseUrl, 'GET', `/reports/statement?from=${from}&to=${to}&encoding=base64`, { token, timeoutMs: 60000 }),
   team: (baseUrl: string, token: string) => request<TeamMember[]>(baseUrl, 'GET', '/users', { token }),
   addCashier: (baseUrl: string, token: string, body: { name: string; phone: string; password: string }) =>
     request<TeamMember>(baseUrl, 'POST', '/users', { token, body }),

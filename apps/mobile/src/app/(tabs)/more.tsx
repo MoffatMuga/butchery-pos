@@ -11,9 +11,10 @@ import Settings from './settings';
 import TeamPage from '@/components/more/TeamPage';
 import ProductsPage from '@/components/more/ProductsPage';
 import AccountPage from '@/components/more/AccountPage';
+import StatementPage from '@/components/more/StatementPage';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
-type Page = 'sales' | 'stock' | 'products' | 'team' | 'account' | 'settings';
+type Page = 'sales' | 'statements' | 'stock' | 'products' | 'team' | 'account' | 'settings';
 
 /**
  * The screens that did not fit in the tab bar. They open right here instead of through the
@@ -38,17 +39,18 @@ export default function More() {
 
   const items: { icon: IconName; title: string; hint: string; page: Page; show: boolean }[] = [
     { icon: 'trending-up-outline', title: 'Sales graph', hint: 'Sales per day', page: 'sales', show: isOwner },
+    { icon: 'document-text-outline', title: 'Statements', hint: 'Download sales and expenses as a PDF', page: 'statements', show: isOwner },
     { icon: 'cube-outline', title: 'Stock', hint: 'What is left, restock, wastage', page: 'stock', show: tracksStock },
     { icon: 'pricetags-outline', title: 'Items and prices', hint: 'Add items, change the price per kg', page: 'products', show: isOwner },
     { icon: 'people-outline', title: 'Cashiers', hint: 'Add, reset password, switch off', page: 'team', show: isOwner },
     { icon: 'key-outline', title: 'Change password', hint: 'Your own password', page: 'account', show: true },
-    { icon: 'settings-outline', title: 'Settings', hint: 'Printer, scale, server, sign out', page: 'settings', show: true },
+    { icon: 'settings-outline', title: 'Settings', hint: 'Printer, scale, sign out', page: 'settings', show: true },
   ];
 
   if (page) {
     return (
       <View className="flex-1 bg-paper">
-        {page === 'sales' ? <Sales /> : page === 'stock' ? <Stock /> : page === 'products' ? <ProductsPage /> : page === 'team' ? <TeamPage /> : page === 'account' ? <AccountPage /> : <Settings />}
+        {page === 'sales' ? <Sales /> : page === 'statements' ? <StatementPage /> : page === 'stock' ? <Stock /> : page === 'products' ? <ProductsPage /> : page === 'team' ? <TeamPage /> : page === 'account' ? <AccountPage /> : <Settings />}
         <Pressable
           onPress={() => setPage(null)}
           hitSlop={8}

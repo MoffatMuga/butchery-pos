@@ -13,6 +13,7 @@ import { SyncModule } from './sync/sync.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { DevicesModule } from './devices/devices.module';
 import { StatsModule } from './stats/stats.module';
+import { ReportsModule } from './reports/reports.module';
 import { CustomersModule } from './customers/customers.module';
 import { MpesaModule } from './mpesa/mpesa.module';
 import { ShopModule } from './shop/shop.module';
@@ -36,6 +37,7 @@ import { DecimalInterceptor } from './common/decimal.interceptor';
     SyncModule,
     DashboardModule,
     StatsModule,
+    ReportsModule,
     CustomersModule,
     MpesaModule,
     ShopModule,
