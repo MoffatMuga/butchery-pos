@@ -29,28 +29,45 @@ function bt(): any {
   }
 }
 
+/** Never let a Bluetooth step hang forever: say which step stalled instead */
+function within<T>(step: string, p: Promise<T>, ms = 8000): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(`Bluetooth did not answer (${step}). Switch Bluetooth off and on, then try again.`)), ms);
+    p.then(
+      (v) => {
+        clearTimeout(t);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(t);
+        reject(e);
+      },
+    );
+  });
+}
+
 async function ensurePermission(): Promise<void> {
   if (Platform.OS !== 'android') return;
+  const lib = bt();
   if (Number(Platform.Version) >= 31) {
-    const res = await PermissionsAndroid.requestMultiple([
-      'android.permission.BLUETOOTH_CONNECT' as never,
-      'android.permission.BLUETOOTH_SCAN' as never,
-    ]);
-    if (Object.values(res).some((v) => v !== PermissionsAndroid.RESULTS.GRANTED)) {
-      throw new Error('Allow "Nearby devices" for this app in the phone settings so it can reach the printer.');
+    const perm = 'android.permission.BLUETOOTH_CONNECT' as never;
+    // Only this one is needed to list paired printers and talk to them
+    const have = await within('permission check', PermissionsAndroid.check(perm));
+    if (!have) {
+      const res = await within('permission', PermissionsAndroid.request(perm), 60_000);
+      if (res !== PermissionsAndroid.RESULTS.GRANTED) {
+        throw new Error('Allow "Nearby devices" for this app: phone Settings > Apps > Kilo Pay POS > Permissions.');
+      }
     }
   }
-  const lib = bt();
-  if (!(await lib.isBluetoothEnabled())) {
-    const ok = await lib.requestBluetoothEnabled();
-    if (!ok) throw new Error('Switch Bluetooth on to use the printer.');
-  }
+  const on = await within('bluetooth state', lib.isBluetoothEnabled());
+  if (!on) throw new Error('Switch Bluetooth on to use the printer.');
 }
 
 /** Printers already paired in Android's Bluetooth settings */
 export async function listPairedPrinters(): Promise<PairedPrinter[]> {
   await ensurePermission();
-  const devices = (await bt().getBondedDevices()) as { name?: string; address: string }[];
+  const devices = (await within('paired devices', bt().getBondedDevices())) as { name?: string; address: string }[];
   return devices.map((d) => ({ name: d.name || d.address, address: d.address })).sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -100,8 +117,8 @@ export class BluetoothPrinter implements Printer {
   private async connect(): Promise<void> {
     const lib = bt();
     await ensurePermission();
-    if (await lib.isDeviceConnected(this.address)) return;
-    await lib.connectToDevice(this.address, { connectorType: 'rfcomm', secureSocket: false });
+    if (await within('connection check', lib.isDeviceConnected(this.address))) return;
+    await within('connecting', lib.connectToDevice(this.address, { connectorType: 'rfcomm', secureSocket: false }), 15_000);
   }
 
   async sendRaw(data: string): Promise<void> {
@@ -110,7 +127,7 @@ export class BluetoothPrinter implements Printer {
       await this.connect();
       // small chunks so a cheap printer's buffer never overflows
       for (let i = 0; i < data.length; i += 256) {
-        await lib.writeToDevice(this.address, data.slice(i, i + 256), 'latin1');
+        await within('sending', lib.writeToDevice(this.address, data.slice(i, i + 256), 'latin1'));
       }
     };
     try {
@@ -122,7 +139,7 @@ export class BluetoothPrinter implements Printer {
         await write();
       } catch {
         const msg = first instanceof Error ? first.message : '';
-        throw new Error(msg.startsWith('Allow') || msg.startsWith('Switch') ? msg : `Could not reach the printer "${this.label}". Switch it on, keep it close to the phone and try again.`);
+        throw new Error(msg.startsWith('Allow') || msg.startsWith('Switch') || msg.startsWith('Bluetooth did not') ? msg : `Could not reach the printer "${this.label}". Switch it on, keep it close to the phone and try again.`);
       }
     }
   }
