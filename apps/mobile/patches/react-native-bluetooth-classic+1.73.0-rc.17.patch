@@ -1,0 +1,16 @@
+diff --git a/node_modules/react-native-bluetooth-classic/android/build.gradle b/node_modules/react-native-bluetooth-classic/android/build.gradle
+index 0daf907..fcd59ee 100644
+--- a/node_modules/react-native-bluetooth-classic/android/build.gradle
++++ b/node_modules/react-native-bluetooth-classic/android/build.gradle
+@@ -23,6 +23,11 @@ android {
+         namespace = "kjd.reactnative.bluetooth"
+     }
+     
++    // newer Android Gradle plugins no longer generate BuildConfig unless asked; this library's code uses it
++    buildFeatures {
++        buildConfig = true
++    }
++
+     compileSdkVersion getExtOrDefault('compileSdkVersion', 34)
+     buildToolsVersion getExtOrDefault('buildToolsVersion', "34.0.0")
+ 
