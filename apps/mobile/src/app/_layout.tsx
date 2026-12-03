@@ -12,6 +12,7 @@ import { Poppins_600SemiBold } from '@expo-google-fonts/poppins/600SemiBold';
 import { Poppins_700Bold } from '@expo-google-fonts/poppins/700Bold';
 import { SessionProvider, useSession } from '@/lib/session';
 import Splash from '@/components/Splash';
+import { loadSavedPrinter } from '@/lib/btprinter';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -20,6 +21,10 @@ function Gate() {
   const { ready, session } = useSession();
   const segments = useSegments();
   const router = useRouter();
+
+  useEffect(() => {
+    if (ready) loadSavedPrinter().catch(() => undefined);
+  }, [ready]);
 
   useEffect(() => {
     if (!ready) return;
