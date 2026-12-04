@@ -7,7 +7,7 @@ import { normalizePhone } from '../common/phone';
 import { audit, isUniqueViolation } from '../common/audit';
 import { CreateEmployeeDto, UpdateEmployeeDto } from './users.dto';
 
-const PUBLIC_FIELDS = { id: true, name: true, phone: true, role: true, active: true, createdAt: true } as const;
+const PUBLIC_FIELDS = { id: true, name: true, phone: true, role: true, active: true, createdAt: true, branchId: true } as const;
 
 @Injectable()
 export class UsersService {
@@ -23,8 +23,15 @@ export class UsersService {
     });
   }
 
+  private async checkBranch(businessId: string, branchId?: string) {
+    if (!branchId) return;
+    const b = await this.prisma.branch.findFirst({ where: { id: branchId, businessId, active: true }, select: { id: true } });
+    if (!b) throw new NotFoundException('Branch not found');
+  }
+
   async createEmployee(actor: AuthUser, dto: CreateEmployeeDto) {
     const businessId = requireBusinessId(actor);
+    await this.checkBranch(businessId, dto.branchId);
     try {
       const user = await this.prisma.user.create({
         data: {
@@ -33,6 +40,7 @@ export class UsersService {
           phone: normalizePhone(dto.phone),
           passwordHash: await bcrypt.hash(dto.password, 10),
           role: Role.EMPLOYEE,
+          branchId: dto.branchId,
         },
         select: PUBLIC_FIELDS,
       });
@@ -55,12 +63,14 @@ export class UsersService {
     const businessId = requireBusinessId(actor);
     const target = await this.prisma.user.findFirst({ where: { id, businessId, role: Role.EMPLOYEE } });
     if (!target) throw new NotFoundException('Employee not found');
+    await this.checkBranch(businessId, dto.branchId);
 
     const user = await this.prisma.user.update({
       where: { id },
       data: {
         name: dto.name?.trim(),
         active: dto.active,
+        branchId: dto.branchId,
         passwordHash: dto.password ? await bcrypt.hash(dto.password, 10) : undefined,
       },
       select: PUBLIC_FIELDS,

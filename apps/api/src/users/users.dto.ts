@@ -1,4 +1,4 @@
-import { IsBoolean, IsOptional, IsString, MinLength } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, IsUUID, MinLength } from 'class-validator';
 import { StrongPassword } from '../common/password';
 
 export class CreateEmployeeDto {
@@ -11,6 +11,10 @@ export class CreateEmployeeDto {
 
   @StrongPassword()
   password: string;
+
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
 }
 
 export class UpdateEmployeeDto {
@@ -26,4 +30,8 @@ export class UpdateEmployeeDto {
   @IsOptional()
   @StrongPassword()
   password?: string;
+
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
 }

@@ -4,12 +4,14 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { btnCls, Card, inputCls, labelCls, Notice } from '@/components/ui';
 import { call, generatePassword } from '@/lib/client';
+import type { BranchView } from '@/lib/types';
 
-export default function AddEmployeeForm() {
+export default function AddEmployeeForm({ branches = [] }: { branches?: BranchView[] }) {
   const router = useRouter();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [branchId, setBranchId] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<{ name: string; phone: string; password: string } | null>(null);
@@ -19,7 +21,7 @@ export default function AddEmployeeForm() {
     setBusy(true);
     setError(null);
     try {
-      await call('POST', 'users', { name, phone, password });
+      await call('POST', 'users', { name, phone, password, ...(branchId ? { branchId } : {}) });
       setCreated({ name, phone, password });
       setName('');
       setPhone('');
@@ -59,6 +61,17 @@ export default function AddEmployeeForm() {
             </button>
           </div>
         </div>
+        {branches.length > 1 ? (
+          <div>
+            <label htmlFor="ebranch" className={labelCls}>Works at</label>
+            <select id="ebranch" className={inputCls} value={branchId} onChange={(e) => setBranchId(e.target.value)}>
+              <option value="">Main branch</option>
+              {branches.map((b) => (
+                <option key={b.id} value={b.id}>{b.name}</option>
+              ))}
+            </select>
+          </div>
+        ) : null}
         <p className="text-xs text-stone-500 sm:col-span-3">The password needs at least 8 characters with letters and numbers. Use Generate if you like.</p>
         <div className="sm:col-span-3">
           <button type="submit" disabled={busy} className={btnCls('primary')}>

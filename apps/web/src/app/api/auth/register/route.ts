@@ -19,6 +19,7 @@ export async function POST(req: NextRequest) {
       body: JSON.stringify({
         shopName: String(body.shopName ?? ''),
         shopType: String(body.shopType ?? ''),
+        location: String(body.location ?? ''),
         ownerName: String(body.ownerName ?? ''),
         phone: String(body.phone ?? ''),
         password: String(body.password ?? ''),

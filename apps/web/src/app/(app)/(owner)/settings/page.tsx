@@ -1,15 +1,16 @@
 import type { Metadata } from 'next';
 import ChangePasswordForm from '@/components/owner/ChangePasswordForm';
 import MpesaSettings from '@/components/owner/MpesaSettings';
+import PesapalSettings from '@/components/owner/PesapalSettings';
 import ShopDetailsForm from '@/components/owner/ShopDetailsForm';
 import { Notice, PageHeader, Pill, SectionTitle } from '@/components/ui';
 import { apiSafe } from '@/lib/server';
-import type { MpesaConfigView, ShopDetails } from '@/lib/types';
+import type { MpesaConfigView, PesapalConfigView, ShopDetails } from '@/lib/types';
 
 export const metadata: Metadata = { title: 'Settings' };
 
 export default async function SettingsPage() {
-  const [shop, res] = await Promise.all([apiSafe<ShopDetails>('/shop'), apiSafe<MpesaConfigView>('/mpesa/config')]);
+  const [shop, res, pesa] = await Promise.all([apiSafe<ShopDetails>('/shop'), apiSafe<MpesaConfigView>('/mpesa/config'), apiSafe<PesapalConfigView>('/pesapal/config')]);
 
   return (
     <>
@@ -20,6 +21,21 @@ export default async function SettingsPage() {
 
       <SectionTitle>Password</SectionTitle>
       <ChangePasswordForm />
+
+      <SectionTitle right={pesa.error === null ? pesa.data.configured ? <Pill tone="green">Ready</Pill> : <Pill tone="amber">Not set up</Pill> : null}>
+        Pesapal
+      </SectionTitle>
+      {pesa.error !== null ? (
+        <Notice tone="error">{pesa.error}</Notice>
+      ) : (
+        <div className="max-w-3xl space-y-4">
+          {!pesa.data.serverReady ? <Notice tone="warn">The server is not ready to receive Pesapal confirmations yet. Ask the platform admin to finish the setup.</Notice> : null}
+          <p className="text-sm text-stone-600">
+            Use your own Pesapal account (pesapal.com, then Developers for the consumer key and secret). Cashiers get a &quot;Pesapal&quot; payment option: the customer pays by M-Pesa or card, and the money goes straight to your Pesapal account.
+          </p>
+          <PesapalSettings config={pesa.data} />
+        </div>
+      )}
 
       {res.error === null && !res.data.stkEnabled ? (
         <>

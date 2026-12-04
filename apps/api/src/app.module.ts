@@ -16,6 +16,9 @@ import { StatsModule } from './stats/stats.module';
 import { ReportsModule } from './reports/reports.module';
 import { CustomersModule } from './customers/customers.module';
 import { MpesaModule } from './mpesa/mpesa.module';
+import { PesapalModule } from './pesapal/pesapal.module';
+import { BranchesModule } from './branches/branches.module';
+import { SubscriptionModule } from './subscription/subscription.module';
 import { ShopModule } from './shop/shop.module';
 import { ExpensesModule } from './expenses/expenses.module';
 import { ClosesModule } from './closes/closes.module';
@@ -40,6 +43,9 @@ import { DecimalInterceptor } from './common/decimal.interceptor';
     ReportsModule,
     CustomersModule,
     MpesaModule,
+    PesapalModule,
+    BranchesModule,
+    SubscriptionModule,
     ShopModule,
     ExpensesModule,
     ClosesModule,

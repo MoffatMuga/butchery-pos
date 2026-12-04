@@ -100,6 +100,8 @@ export class SalesService {
       paymentRef = paymentRef || pay.receipt || undefined;
     }
 
+    const branchId = (await this.prisma.user.findUnique({ where: { id: cashierId }, select: { branchId: true } }))?.branchId ?? null;
+
     try {
       await this.prisma.$transaction(async (tx) => {
         await tx.sale.create({
@@ -107,6 +109,7 @@ export class SalesService {
             id: dto.id,
             businessId,
             cashierId,
+            branchId,
             deviceId,
             receiptNo: dto.receiptNo,
             total,

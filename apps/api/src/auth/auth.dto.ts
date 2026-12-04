@@ -41,6 +41,12 @@ export class RegisterDto {
   @IsEnum(ShopType)
   shopType: ShopType;
 
+  /** Town or area of the shop, for example Homa Bay town */
+  @Transform(clean)
+  @IsString()
+  @Length(2, 80)
+  location: string;
+
   @Transform(clean)
   @IsString()
   @Length(2, 60)

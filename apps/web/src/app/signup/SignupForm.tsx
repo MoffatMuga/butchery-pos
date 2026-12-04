@@ -11,6 +11,7 @@ export default function SignupForm() {
   const router = useRouter();
   const [shopType, setShopType] = useState<string>('BUTCHERY');
   const [shopName, setShopName] = useState('');
+  const [location, setLocation] = useState('');
   const [ownerName, setOwnerName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
@@ -33,7 +34,7 @@ export default function SignupForm() {
       const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ shopName, shopType, ownerName, phone, password, acceptTerms: accepted }),
+        body: JSON.stringify({ shopName, shopType, location, ownerName, phone, password, acceptTerms: accepted }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.message ?? 'Could not create the account.');
@@ -70,6 +71,10 @@ export default function SignupForm() {
         <input id="shop" className={inputCls} value={shopName} onChange={(e) => setShopName(e.target.value)} required minLength={2} maxLength={60} autoComplete="organization" />
       </div>
       <div>
+        <label htmlFor="loc" className={labelCls}>Shop location</label>
+        <input id="loc" className={inputCls} value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Town or area, e.g. Homa Bay town" required minLength={2} maxLength={80} />
+      </div>
+      <div>
         <label htmlFor="owner" className={labelCls}>Your name</label>
         <input id="owner" className={inputCls} value={ownerName} onChange={(e) => setOwnerName(e.target.value)} required minLength={2} maxLength={60} autoComplete="name" />
       </div>
@@ -92,7 +97,7 @@ export default function SignupForm() {
         </span>
       </label>
       {error ? <Notice tone="error">{error}</Notice> : null}
-      <button type="submit" disabled={busy || !shopName || !ownerName || !phone || !strong || !accepted} className={`${btnCls('primary')} w-full`}>
+      <button type="submit" disabled={busy || !shopName || location.trim().length < 2 || !ownerName || !phone || !strong || !accepted} className={`${btnCls('primary')} w-full`}>
         {busy ? 'Creating your account…' : 'Start my 14-day free trial'}
       </button>
     </form>

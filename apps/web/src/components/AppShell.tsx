@@ -6,6 +6,8 @@ import { useRef, useState, type ReactNode } from 'react';
 import {
   BarChart3,
   Boxes,
+  CreditCard,
+  Store,
   Building2,
   Calculator,
   Camera,
@@ -34,6 +36,7 @@ interface NavItem {
 const ADMIN_NAV: NavItem[] = [
   { href: '/admin', label: 'Overview', icon: LayoutDashboard },
   { href: '/admin/businesses', label: 'Businesses', icon: Building2 },
+  { href: '/admin/payments', label: 'Payments', icon: CreditCard },
   { href: '/admin/statistics', label: 'Statistics', icon: TrendingUp },
 ];
 
@@ -48,6 +51,8 @@ const OWNER_NAV: NavItem[] = [
   { href: '/statements', label: 'Statements', icon: FileText },
   { href: '/products', label: 'Products', icon: Tags },
   { href: '/team', label: 'Team', icon: Users },
+  { href: '/branches', label: 'Branches', icon: Store },
+  { href: '/subscription', label: 'Subscription', icon: CreditCard },
   { href: '/settings', label: 'Settings', icon: Settings },
 ];
 

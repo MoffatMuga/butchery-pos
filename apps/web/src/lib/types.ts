@@ -133,6 +133,56 @@ export interface TeamUser {
   phone: string;
   role: Role;
   active: boolean;
+  branchId?: string | null;
+  createdAt: string;
+}
+
+export interface BranchView {
+  id: string;
+  name: string;
+  location: string | null;
+  active: boolean;
+  sales7d: number;
+  count7d: number;
+  people: number;
+}
+
+export interface PlanQuote {
+  amount: number;
+  days: number;
+  branches: number;
+}
+
+export interface SubscriptionRequestView {
+  id: string;
+  period: 'MONTHLY' | 'YEARLY';
+  amount: number;
+  days: number;
+  mpesaCode: string;
+  status: 'PENDING' | 'CONFIRMED' | 'REJECTED';
+  note: string | null;
+  createdAt: string;
+}
+
+export interface SubscriptionOverview {
+  subscription: Subscription;
+  branches: number;
+  monthly: PlanQuote;
+  yearly: PlanQuote & { saves: number };
+  payTo: string | null;
+  requests: SubscriptionRequestView[];
+}
+
+export interface PendingRequest {
+  id: string;
+  businessId: string;
+  businessName: string;
+  location: string | null;
+  period: 'MONTHLY' | 'YEARLY';
+  branches: number;
+  amount: number;
+  days: number;
+  mpesaCode: string;
   createdAt: string;
 }
 
@@ -200,6 +250,13 @@ export interface MpesaConfigView {
   env: 'SANDBOX' | 'PRODUCTION' | null;
   hasSecrets: boolean;
   callbackReady: boolean;
+}
+
+export interface PesapalConfigView {
+  configured: boolean;
+  env: 'SANDBOX' | 'PRODUCTION' | null;
+  hasSecrets: boolean;
+  serverReady: boolean;
 }
 
 export type ExpenseCategory = 'STOCK_PURCHASE' | 'TRANSPORT' | 'RENT' | 'SALARY' | 'ELECTRICITY' | 'PACKAGING' | 'LICENSES' | 'REPAIRS' | 'OTHER';

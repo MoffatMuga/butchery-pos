@@ -148,6 +148,7 @@ async function doSync(creds: SyncCredentials): Promise<SyncResult> {
   await kvSet('sell_by_count', pull.business.sellByCount ? '1' : '0');
   await kvSet('weigh_only', pull.business.weighOnly ? '1' : '0');
   await kvSet('mpesa_enabled', pull.mpesa.enabled ? '1' : '0');
+  await kvSet('pesapal_enabled', pull.pesapal?.enabled ? '1' : '0');
   await kvSet('subscription', JSON.stringify(pull.subscription ?? null));
 
   return { uploaded, rejected, stillPending, pulled: true };

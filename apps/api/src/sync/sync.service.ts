@@ -10,6 +10,7 @@ import { subscriptionOf } from '../common/subscription';
 import { ExpensesService } from '../expenses/expenses.service';
 import { ClosesService } from '../closes/closes.service';
 import { MpesaService } from '../mpesa/mpesa.service';
+import { PesapalService } from '../pesapal/pesapal.service';
 import { PullQueryDto, PushDto } from './sync.dto';
 
 function reasonOf(e: unknown): string {
@@ -30,6 +31,7 @@ export class SyncService {
     private stock: StockService,
     private customers: CustomersService,
     private mpesa: MpesaService,
+    private pesapal: PesapalService,
     private expenses: ExpensesService,
     private closes: ClosesService,
   ) {}
@@ -116,7 +118,7 @@ export class SyncService {
     // Shops made before the starter items existed get them the first time their phone syncs
     await ensureBusinessDefaults(this.prisma, businessId);
 
-    const [business, products, stock, customers, mpesaEnabled] = await Promise.all([
+    const [business, products, stock, customers, mpesaEnabled, pesapalEnabled] = await Promise.all([
       this.prisma.business.findUniqueOrThrow({ where: { id: businessId }, select: { id: true, name: true, phone: true, address: true, receiptFooter: true, shopType: true, trialEndsAt: true, paidUntil: true } }),
       this.prisma.product.findMany({
         where: { businessId, ...(q.since ? { updatedAt: { gt: new Date(q.since) } } : {}) },
@@ -125,6 +127,7 @@ export class SyncService {
       this.stock.remaining(businessId, true),
       this.customers.list(actor),
       this.mpesa.isEnabled(businessId),
+      this.pesapal.isEnabled(businessId),
     ]);
 
     return {
@@ -146,6 +149,7 @@ export class SyncService {
       // everyone the shop sells to on credit, and what each owes as of this moment
       customers: customers.map((c) => ({ id: c.id, name: c.name, phone: c.phone, owed: c.owed })),
       mpesa: { enabled: mpesaEnabled },
+      pesapal: { enabled: pesapalEnabled },
     };
   }
 }

@@ -118,6 +118,7 @@ export interface PullResponse {
   stock: { productId: string; remainingKg: number }[];
   customers: { id: string; name: string; phone: string | null; owed: number }[];
   mpesa: { enabled: boolean };
+  pesapal?: { enabled: boolean };
 }
 
 export interface PushSale {
@@ -178,6 +179,8 @@ export interface MpesaPaymentView {
   amount: number;
   receipt: string | null;
   message: string | null;
+  /** Pesapal only: the payment page to show the customer */
+  redirectUrl?: string | null;
 }
 
 export interface PushResponse {
@@ -272,4 +275,11 @@ export const api = {
 
   mpesaStatus: (baseUrl: string, token: string, id: string) =>
     request<MpesaPaymentView>(baseUrl, 'GET', `/mpesa/payments/${id}`, { token }),
+
+  /** Pesapal: make the order and get the payment page (the customer's number is pre-filled there) */
+  pesapalPay: (baseUrl: string, token: string, body: { id: string; phone: string; amount: number }) =>
+    request<MpesaPaymentView>(baseUrl, 'POST', '/pesapal/pay', { token, body }),
+
+  pesapalStatus: (baseUrl: string, token: string, id: string) =>
+    request<MpesaPaymentView>(baseUrl, 'GET', `/pesapal/payments/${id}`, { token }),
 };

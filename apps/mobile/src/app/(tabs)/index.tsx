@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Crypto from 'expo-crypto';
+import { WebView } from 'react-native-webview';
 import { Button, Card, EmptyState, Pill, ScreenHeader, SyncBadge, T } from '@/components/ui';
 import CustomerPicker from '@/components/CustomerPicker';
 import { useKeyboardHeight } from '@/lib/keyboard';
 import { useSession } from '@/lib/session';
 import { api, ApiError } from '@/lib/api';
+import { API_URL } from '@/lib/config';
 import { splitGas } from '@/lib/gas';
 import { useSellByCount, useTracksStock, useWeighOnly } from '@/lib/shop';
 import { CartLine, createSale, kvGet, listProducts, LocalProduct } from '@/lib/db';
@@ -16,7 +18,7 @@ import { SimulatedScale } from '@/lib/scale';
 import { useScale } from '@/lib/useScale';
 import { getPrinter } from '@/lib/printer';
 
-type Payment = 'CASH' | 'MPESA' | 'MPESA_MANUAL' | 'CREDIT';
+type Payment = 'CASH' | 'MPESA' | 'PESAPAL' | 'MPESA_MANUAL' | 'CREDIT';
 
 /** An M-Pesa request that has been sent to the customer's phone */
 interface Stk {
@@ -56,12 +58,15 @@ export default function Sell() {
   const [brandSel, setBrandSel] = useState<string | null>(null);
   const entryMode: 'WEIGH' | 'AMOUNT' = weighOnly ? 'WEIGH' : entryModeChoice;
   const [mpesaEnabled, setMpesaEnabled] = useState(false);
+  const [pesapalEnabled, setPesapalEnabled] = useState(false);
+  const [payUrl, setPayUrl] = useState<string | null>(null);
   const [stkPhone, setStkPhone] = useState('');
   const [stk, setStk] = useState<Stk | null>(null);
 
   const load = useCallback(async () => {
     setProducts(await listProducts({ activeOnly: true }));
     setMpesaEnabled((await kvGet('mpesa_enabled')) === '1');
+    setPesapalEnabled((await kvGet('pesapal_enabled')) === '1');
   }, []);
   useEffect(() => {
     load();
@@ -111,7 +116,7 @@ export default function Sell() {
         return;
       }
       try {
-        const v = await api.mpesaStatus(session.apiUrl, session.token, stk.id);
+        const v = await (payment === 'PESAPAL' ? api.pesapalStatus : api.mpesaStatus)(session.apiUrl, session.token, stk.id);
         if (v.status !== 'PENDING') {
           setStk((s) => (s && s.id === v.id ? { ...s, status: v.status, receipt: v.receipt, message: v.message } : s));
         }
@@ -120,7 +125,12 @@ export default function Sell() {
       }
     }, POLL_MS);
     return () => clearInterval(timer);
-  }, [session, stk?.id, stk?.status, stk?.timedOut]);
+  }, [session, payment, stk?.id, stk?.status, stk?.timedOut]);
+
+  // The moment Pesapal confirms (or refuses) the payment, close the payment page
+  useEffect(() => {
+    if (stk && stk.status !== 'PENDING' && stk.status !== 'SENDING') setPayUrl(null);
+  }, [stk?.status]);
 
   async function sendStk() {
     if (!session || total <= 0) return;
@@ -142,7 +152,31 @@ export default function Sell() {
     }
   }
 
+  async function startPesapal() {
+    if (!session || total <= 0) return;
+    const id = Crypto.randomUUID();
+    setStk({ id, status: 'SENDING', amountCents: total });
+    try {
+      const v = await api.pesapalPay(session.apiUrl, session.token, { id, phone: stkPhone, amount: total / 100 });
+      setStk({ id, status: v.status, amountCents: total, receipt: v.receipt, message: v.message });
+      if (v.status === 'PENDING' && v.redirectUrl) setPayUrl(v.redirectUrl);
+    } catch (e) {
+      setStk(null);
+      Alert.alert(
+        'Could not start the payment',
+        e instanceof ApiError && e.isNetwork ? 'No internet. Choose Cash or "M-Pesa code" instead.' : e instanceof Error ? e.message : 'Please try again.',
+      );
+    }
+  }
+
+  // The page we remember so the cashier can reopen it if they close it by mistake
+  const [lastPayUrl, setLastPayUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (payUrl) setLastPayUrl(payUrl);
+  }, [payUrl]);
+
   function cancelStk() {
+    setPayUrl(null);
     if (stk?.status === 'SUCCESS') {
       Alert.alert('Customer already paid', `KES ${formatMoney(stk.amountCents)} was received (code ${stk.receipt ?? '—'}). Cancelling means you must record this payment yourself.`, [
         { text: 'Keep', style: 'cancel' },
@@ -230,8 +264,8 @@ export default function Sell() {
       Alert.alert('Choose a customer', 'Tap "Choose customer" to say who is taking this on credit.');
       return;
     }
-    if (payment === 'MPESA' && stk?.status !== 'SUCCESS') {
-      Alert.alert('Payment not received yet', 'Send the M-Pesa request and wait for it to be confirmed first.');
+    if ((payment === 'MPESA' || payment === 'PESAPAL') && stk?.status !== 'SUCCESS') {
+      Alert.alert('Payment not received yet', 'Take the payment and wait for it to be confirmed first.');
       return;
     }
     setBusy(true);
@@ -242,10 +276,10 @@ export default function Sell() {
         businessName: session.businessName,
         cashierName: session.user.name,
         cashierId: session.user.id,
-        paymentMethod: payment,
-        paymentRef: payment === 'MPESA_MANUAL' ? paymentRef : payment === 'MPESA' ? (stk?.receipt ?? undefined) : undefined,
+        paymentMethod: payment === 'PESAPAL' ? 'MPESA' : payment,
+        paymentRef: payment === 'MPESA_MANUAL' ? paymentRef : payment === 'MPESA' || payment === 'PESAPAL' ? (stk?.receipt ?? undefined) : undefined,
         customer: payment === 'CREDIT' ? (customer ?? undefined) : undefined,
-        mpesaPaymentId: payment === 'MPESA' ? stk?.id : undefined,
+        mpesaPaymentId: payment === 'MPESA' || payment === 'PESAPAL' ? stk?.id : undefined,
         lines: cart,
       });
       // The sale is already safely saved on the phone. Printing is the last step.
@@ -260,6 +294,7 @@ export default function Sell() {
       setPayment('CASH');
       setCustomer(null);
       setStk(null);
+      setPayUrl(null);
       setStkPhone('');
       setAmountText('');
       setSelectedId(null);
@@ -577,16 +612,17 @@ export default function Sell() {
                 [
                   ['CASH', 'Cash'],
                   ...(mpesaEnabled ? [['MPESA', 'M-Pesa request']] : []),
+                  ...(pesapalEnabled ? [['PESAPAL', 'Pesapal (M-Pesa / card)']] : []),
                   ['MPESA_MANUAL', 'M-Pesa code'],
                   ['CREDIT', 'On credit'],
                 ] as [Payment, string][]
               ).map(([value, label]) => (
                 <Pressable
                   key={value}
-                  disabled={stkLocked && value !== 'MPESA'}
+                  disabled={stkLocked && value !== payment}
                   onPress={() => setPayment(value)}
                   style={{ width: '48.5%' }}
-                  className={`rounded-xl py-3 items-center border ${payment === value ? 'bg-brand-50 border-brand-600' : 'bg-white border-stone-300'} ${stkLocked && value !== 'MPESA' ? 'opacity-40' : ''}`}
+                  className={`rounded-xl py-3 items-center border ${payment === value ? 'bg-brand-50 border-brand-600' : 'bg-white border-stone-300'} ${stkLocked && value !== payment ? 'opacity-40' : ''}`}
                 >
                   <T weight="semibold" className={payment === value ? 'text-brand-700' : 'text-ink'}>
                     {label}
@@ -616,7 +652,7 @@ export default function Sell() {
               </View>
             ) : null}
 
-            {payment === 'MPESA' ? (
+            {payment === 'MPESA' || payment === 'PESAPAL' ? (
               <View className="mt-2 border border-stone-200 rounded-xl p-3 gap-2">
                 {!stk || stk.status === 'FAILED' ? (
                   <>
@@ -634,11 +670,15 @@ export default function Sell() {
                       className="bg-white border border-stone-300 rounded-xl px-3.5 py-3 font-poppins text-ink"
                     />
                     <Button
-                      title={total > 0 ? `Ask for KES ${formatMoney(Math.max(100, Math.round(total / 100) * 100))}` : 'Ask for payment'}
-                      onPress={sendStk}
+                      title={total > 0 ? `${payment === 'PESAPAL' ? 'Charge' : 'Ask for'} KES ${Math.max(1, Math.round(total / 100)).toLocaleString('en-KE')}` : 'Ask for payment'}
+                      onPress={payment === 'PESAPAL' ? startPesapal : sendStk}
                       disabled={total <= 0 || stkPhone.replace(/\D/g, '').length < 9}
                     />
-                    <T className="text-xs text-stone-400 text-center">The customer gets a prompt on their phone and enters their M-Pesa PIN. Needs internet.</T>
+                    <T className="text-xs text-stone-400 text-center">
+                      {payment === 'PESAPAL'
+                        ? 'The Pesapal page opens here with the number filled in. The customer chooses M-Pesa (or card) and pays. Needs internet.'
+                        : 'The customer gets a prompt on their phone and enters their M-Pesa PIN. Needs internet.'}
+                    </T>
                   </>
                 ) : stk.status === 'SUCCESS' ? (
                   <View className="items-center py-1">
@@ -655,7 +695,8 @@ export default function Sell() {
                   </View>
                 ) : (
                   <View className="items-center py-1 gap-1">
-                    <T weight="semibold">{stk.status === 'SENDING' ? 'Sending request…' : stk.timedOut ? 'No answer yet' : 'Waiting for the customer to enter their PIN…'}</T>
+                    <T weight="semibold">{stk.status === 'SENDING' ? 'Sending request…' : stk.timedOut ? 'No answer yet' : payment === 'PESAPAL' ? 'Waiting for the customer to pay…' : 'Waiting for the customer to enter their PIN…'}</T>
+                    {payment === 'PESAPAL' && lastPayUrl && !payUrl && stk.status === 'PENDING' ? <Button title="Open payment page" small onPress={() => setPayUrl(lastPayUrl)} /> : null}
                     {stk.timedOut ? (
                       <>
                         <T className="text-xs text-stone-500 text-center">They may still pay. Check again before asking a second time, or the customer could be charged twice.</T>
@@ -677,7 +718,7 @@ export default function Sell() {
             <Button
               title="Complete sale & print"
               onPress={completeSale}
-              disabled={cart.length === 0 || (payment === 'MPESA' && stk?.status !== 'SUCCESS') || (payment === 'CREDIT' && !customer)}
+              disabled={cart.length === 0 || ((payment === 'MPESA' || payment === 'PESAPAL') && stk?.status !== 'SUCCESS') || (payment === 'CREDIT' && !customer)}
               loading={busy}
               className="mt-4"
             />
@@ -685,6 +726,28 @@ export default function Sell() {
         </View>
         <View style={{ height: kb }} />
       </ScrollView>
+      <Modal visible={!!payUrl} animationType="slide" onRequestClose={() => setPayUrl(null)}>
+        <View className="flex-1 bg-white" style={{ paddingTop: insets.top }}>
+          <View className="flex-row items-center justify-between px-4 py-3 border-b border-stone-200">
+            <T weight="semibold">Customer payment · KES {stk ? Math.max(1, Math.round(stk.amountCents / 100)).toLocaleString('en-KE') : ''}</T>
+            <Pressable onPress={() => setPayUrl(null)} hitSlop={10}>
+              <T weight="semibold" className="text-brand-700">
+                Close
+              </T>
+            </Pressable>
+          </View>
+          {payUrl ? (
+            <WebView
+              source={{ uri: payUrl }}
+              startInLoadingState
+              onNavigationStateChange={(nav) => {
+                // Pesapal sends the customer back to our "thank you" page when they are done
+                if (API_URL && nav.url.startsWith(`${API_URL}/pesapal/return`)) setPayUrl(null);
+              }}
+            />
+          ) : null}
+        </View>
+      </Modal>
       <CustomerPicker visible={pickerOpen} onClose={() => setPickerOpen(false)} onPick={setCustomer} />
     </KeyboardAvoidingView>
   );
