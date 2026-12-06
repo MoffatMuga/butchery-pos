@@ -1,10 +1,12 @@
 import { Transform } from 'class-transformer';
-import { Equals, IsBoolean, IsEnum, IsOptional, IsString, Length, MaxLength, MinLength } from 'class-validator';
+import { Equals, IsBoolean, IsEmail, IsEnum, IsOptional, IsString, Length, Matches, MaxLength, MinLength } from 'class-validator';
 import { ShopType } from '@prisma/client';
 import { StrongPassword } from '../common/password';
 
 const clean = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim() : value;
+
+const lower = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim().toLowerCase() : value);
 
 export class LoginDto {
   @IsString()
@@ -51,6 +53,13 @@ export class RegisterDto {
   @Transform(clean)
   @IsString()
   @Length(2, 60)
+  /** Used to confirm the account and to reset the password */
+  @IsOptional()
+  @Transform(lower)
+  @IsEmail({}, { message: 'Enter a valid email address' })
+  @MaxLength(120)
+  email?: string;
+
   ownerName: string;
 
   @IsString()
@@ -64,6 +73,45 @@ export class RegisterDto {
   @IsBoolean()
   @Equals(true, { message: 'You must accept the terms to continue' })
   acceptTerms: boolean;
+}
+
+export class EmailDto {
+  @Transform(lower)
+  @IsEmail({}, { message: 'Enter a valid email address' })
+  @MaxLength(120)
+  email: string;
+}
+
+export class SendCodeDto {
+  /** Add or change the email at the same time as asking for the code */
+  @IsOptional()
+  @Transform(lower)
+  @IsEmail({}, { message: 'Enter a valid email address' })
+  @MaxLength(120)
+  email?: string;
+}
+
+export class VerifyEmailDto {
+  @Matches(/^\d{6}$/, { message: 'The code is 6 digits' })
+  code: string;
+}
+
+export class ForgotDto {
+  @IsString()
+  @MaxLength(40)
+  phone: string;
+}
+
+export class ResetDto {
+  @IsString()
+  @MaxLength(40)
+  phone: string;
+
+  @Matches(/^\d{6}$/, { message: 'The code is 6 digits' })
+  code: string;
+
+  @StrongPassword()
+  newPassword: string;
 }
 
 export class ChangePasswordDto {

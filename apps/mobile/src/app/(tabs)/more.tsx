@@ -47,7 +47,7 @@ export default function More() {
     { icon: 'people-outline', title: 'Cashiers', hint: 'Add, reset password, switch off', page: 'team', show: isOwner },
     { icon: 'storefront-outline', title: 'Branches', hint: 'Add shop locations and see sales for each', page: 'branches', show: isOwner },
     { icon: 'card-outline', title: 'Subscription', hint: 'Your plan, renew with M-Pesa', page: 'subscription', show: isOwner },
-    { icon: 'key-outline', title: 'Change password', hint: 'Your own password', page: 'account', show: true },
+    { icon: 'key-outline', title: 'Password and email', hint: 'Change your password, confirm your email', page: 'account', show: true },
     { icon: 'settings-outline', title: 'Settings', hint: 'Printer, scale, sign out', page: 'settings', show: true },
   ];
 

@@ -3,7 +3,9 @@ import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PasswordField from '@/components/PasswordField';
 import { Button, Card, ScreenHeader, T } from '@/components/ui';
+import { TextInput } from 'react-native';
 import { api } from '@/lib/api';
+import { setEmailState, useEmailState } from '@/lib/emailstate';
 import { useKeyboardHeight } from '@/lib/keyboard';
 import { useSession } from '@/lib/session';
 
@@ -19,6 +21,53 @@ export default function AccountPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const isOwner = session?.user.role === 'OWNER';
+  const em = useEmailState(session);
+  const [addr, setAddr] = useState('');
+  const [codeSent, setCodeSent] = useState(false);
+  const [code, setCode] = useState('');
+  const [mBusy, setMBusy] = useState(false);
+  const [mErr, setMErr] = useState<string | null>(null);
+  const [mMsg, setMMsg] = useState<string | null>(null);
+
+  async function sendCode() {
+    if (!session) return;
+    setMBusy(true);
+    setMErr(null);
+    setMMsg(null);
+    try {
+      const target = addr.trim().toLowerCase() || undefined;
+      const r = await api.sendEmailCode(session.apiUrl, session.token, target);
+      if (r.alreadyConfirmed) {
+        setEmailState(true, em.email);
+      } else {
+        setCodeSent(true);
+        if (r.email) setEmailState(false, r.email);
+        setMMsg(`We sent a 6-digit code to ${r.email ?? em.email}. Check spam too.`);
+      }
+    } catch (e) {
+      setMErr(e instanceof Error ? e.message : 'Could not send the code.');
+    } finally {
+      setMBusy(false);
+    }
+  }
+
+  async function confirmCode() {
+    if (!session) return;
+    setMBusy(true);
+    setMErr(null);
+    try {
+      await api.verifyEmail(session.apiUrl, session.token, code.trim());
+      setEmailState(true, em.email);
+      setCode('');
+      setCodeSent(false);
+      setMMsg('Your email is confirmed.');
+    } catch (e) {
+      setMErr(e instanceof Error ? e.message : 'That code did not work.');
+    } finally {
+      setMBusy(false);
+    }
+  }
 
   async function save() {
     if (!session) return;
@@ -40,9 +89,32 @@ export default function AccountPage() {
 
   return (
     <View className="flex-1 bg-paper" style={{ paddingTop: insets.top }}>
-      <ScreenHeader title="Change password" subtitle={session?.user.name} />
-      <ScrollView contentContainerClassName="px-4 pb-24" keyboardShouldPersistTaps="handled">
+      <ScreenHeader title="Password and email" subtitle={session?.user.name} />
+      <ScrollView contentContainerClassName="px-4 pb-24 gap-3" keyboardShouldPersistTaps="handled">
+        {isOwner ? (
+          <Card>
+            <T weight="semibold">Your email</T>
+            {em.confirmed ? (
+              <T className="text-sm text-green-800 mt-1">{em.email} is confirmed. You can reset your password with it.</T>
+            ) : (
+              <>
+                <T className="text-xs text-stone-500 mt-1">{em.email ? `${em.email} is not confirmed yet.` : 'No email yet.'} You need a confirmed email to reset a forgotten password.</T>
+                <TextInput value={addr} onChangeText={setAddr} placeholder={em.email ? 'Change email (optional)' : 'you@gmail.com'} placeholderTextColor="#A8A29E" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} className={`${input} mt-3`} />
+                <Button title={codeSent ? 'Send a new code' : 'Send me a code'} variant={codeSent ? 'secondary' : 'primary'} onPress={sendCode} loading={mBusy && !code} disabled={!em.email && !addr.trim()} className="mt-2" />
+                {codeSent ? (
+                  <>
+                    <TextInput value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} placeholder="6-digit code" placeholderTextColor="#A8A29E" keyboardType="number-pad" maxLength={6} className={`${input} mt-3`} />
+                    <Button title="Confirm email" onPress={confirmCode} loading={mBusy && code.length === 6} disabled={code.length !== 6} className="mt-2" />
+                  </>
+                ) : null}
+              </>
+            )}
+            {mMsg ? <T className="text-green-700 text-sm mt-2">{mMsg}</T> : null}
+            {mErr ? <T className="text-red-700 text-sm mt-2">{mErr}</T> : null}
+          </Card>
+        ) : null}
         <Card>
+          <T weight="semibold" className="mb-2">Change password</T>
           <PasswordField value={current} onChangeText={setCurrent} placeholder="Current password" />
           <PasswordField value={next} onChangeText={setNext} placeholder="New password" className="mt-2" />
           <PasswordField value={confirm} onChangeText={setConfirm} placeholder="Type the new password again" className="mt-2" />

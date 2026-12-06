@@ -12,6 +12,7 @@ export default function SignupForm() {
   const [shopType, setShopType] = useState<string>('BUTCHERY');
   const [shopName, setShopName] = useState('');
   const [location, setLocation] = useState('');
+  const [email, setEmail] = useState('');
   const [ownerName, setOwnerName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
@@ -34,7 +35,7 @@ export default function SignupForm() {
       const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ shopName, shopType, location, ownerName, phone, password, acceptTerms: accepted }),
+        body: JSON.stringify({ shopName, shopType, location, email, ownerName, phone, password, acceptTerms: accepted }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.message ?? 'Could not create the account.');
@@ -79,6 +80,11 @@ export default function SignupForm() {
         <input id="owner" className={inputCls} value={ownerName} onChange={(e) => setOwnerName(e.target.value)} required minLength={2} maxLength={60} autoComplete="name" />
       </div>
       <div>
+        <label htmlFor="semail" className={labelCls}>Your email</label>
+        <input id="semail" type="email" autoComplete="email" className={inputCls} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@gmail.com" required maxLength={120} />
+        <p className="mt-1 text-xs text-stone-500">We send a code to confirm it. You need it if you forget your password.</p>
+      </div>
+      <div>
         <label htmlFor="sphone" className={labelCls}>Phone number (your login)</label>
         <input id="sphone" type="tel" inputMode="tel" autoComplete="username" className={inputCls} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="07XX XXX XXX" required />
       </div>
@@ -97,7 +103,7 @@ export default function SignupForm() {
         </span>
       </label>
       {error ? <Notice tone="error">{error}</Notice> : null}
-      <button type="submit" disabled={busy || !shopName || location.trim().length < 2 || !ownerName || !phone || !strong || !accepted} className={`${btnCls('primary')} w-full`}>
+      <button type="submit" disabled={busy || !shopName || location.trim().length < 2 || !/^\S+@\S+\.\S+$/.test(email.trim()) || !ownerName || !phone || !strong || !accepted} className={`${btnCls('primary')} w-full`}>
         {busy ? 'Creating your account…' : 'Start my 14-day free trial'}
       </button>
     </form>

@@ -5,6 +5,7 @@ import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
 import NetInfo from '@react-native-community/netinfo';
 import Constants from 'expo-constants';
+import { resetEmailState } from './emailstate';
 import { api, ApiError, ApiUser, LoginResponse, normalizeBaseUrl, RegisterInput, Subscription } from './api';
 import { countByStatus, kvGet, kvSet, retryRejected, wipeAll } from './db';
 import { describeSyncError, syncNow } from './sync';
@@ -275,6 +276,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     await kvSet('branch_sel', '');
     setBranchSelState(null);
+    resetEmailState();
     // Local sales stay in the phone's database; only the login is removed.
     await SecureStore.deleteItemAsync(SESSION_KEY);
     setSession(null);

@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
  * Runs before every page. A quick first gate: no login cookie means the login page, and each kind of
  * person is kept to their own area. (Pages and the API check again, this just saves a round trip.)
  */
-const PUBLIC_INFO = new Set(['/terms', '/privacy', '/delete-account']);
+const PUBLIC_INFO = new Set(['/terms', '/privacy', '/delete-account', '/forgot-password']);
 
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;

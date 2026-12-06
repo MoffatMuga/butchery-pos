@@ -10,6 +10,7 @@ import { ensureBusinessDefaults } from '../common/business-defaults';
 import { passwordProblem } from '../common/password';
 import { addDays, subscriptionOf, TRIAL_DAYS } from '../common/subscription';
 import { ChangePasswordDto, RegisterDto } from './auth.dto';
+import { EmailAuthService } from './email-auth.service';
 
 const MAX_FAILED_LOGINS = 5;
 const LOCK_MINUTES = 15;
@@ -23,6 +24,7 @@ export class AuthService {
   constructor(
     private prisma: PrismaService,
     private jwt: JwtService,
+    private emailAuth: EmailAuthService,
   ) {}
 
   async login(phone: string, password: string) {
@@ -67,6 +69,9 @@ export class AuthService {
     const problem = passwordProblem(dto.password, phone);
     if (problem) throw new BadRequestException(problem);
 
+    if (dto.email && (await this.prisma.user.findUnique({ where: { email: dto.email }, select: { id: true } }))) {
+      throw new ConflictException('That email is already used by another shop. Use a different one, or sign in.');
+    }
     const now = new Date();
     try {
       const user = await this.prisma.$transaction(async (tx) => {
@@ -85,6 +90,7 @@ export class AuthService {
             name: dto.ownerName,
             phone,
             passwordHash: await bcrypt.hash(dto.password, 10),
+            email: dto.email ?? null,
             role: Role.OWNER,
           },
           include: { business: { select: BUSINESS_SELECT } },
@@ -95,6 +101,7 @@ export class AuthService {
         await audit(tx, { businessId: business.id, userId: owner.id, action: 'business.signup', entity: 'business', entityId: business.id, meta: { shopType: dto.shopType } });
         return owner;
       });
+      await this.emailAuth.afterSignup({ id: user.id, email: dto.email ?? null });
       return this.session(user);
     } catch (e) {
       if (isUniqueViolation(e)) throw new ConflictException('That phone number is already registered. Sign in instead.');
@@ -167,6 +174,8 @@ export class AuthService {
     return {
       ...this.view(user),
       avatar: user.avatar,
+      email: user.email,
+      emailVerified: !!user.emailVerifiedAt,
       shopType: user.business?.shopType ?? null,
       tracksStock: user.business ? tracksStock(user.business.shopType) : true,
       weighOnly: user.business ? weighOnly(user.business.shopType) : false,

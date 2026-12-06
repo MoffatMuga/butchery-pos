@@ -124,9 +124,12 @@ export default function Login() {
           </>
         )}
 
-        <T className="text-xs text-stone-500 text-center mt-4">
-          Forgot your password? Cashiers: ask your shop owner. Owners: contact support{process.env.EXPO_PUBLIC_SUPPORT_PHONE ? ` on ${process.env.EXPO_PUBLIC_SUPPORT_PHONE}` : ''}.
-        </T>
+        <Pressable onPress={() => router.push({ pathname: '/forgot', params: { phone } })} className="mt-4 self-center" hitSlop={8}>
+          <T weight="semibold" className="text-brand-700 text-sm">
+            Forgot your password?
+          </T>
+        </Pressable>
+        <T className="text-xs text-stone-500 text-center mt-1.5">Cashiers: ask your shop owner to set a new one.</T>
 
         <Pressable onPress={() => router.push('/signup')} className="mt-5 self-center" hitSlop={8}>
           <T weight="semibold" className="text-brand-700 text-sm">

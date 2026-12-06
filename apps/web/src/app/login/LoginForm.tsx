@@ -122,7 +122,11 @@ export default function LoginForm() {
       <button type="submit" disabled={busy || !password} className={`${btnCls('primary')} w-full`}>
         {busy ? 'Signing in…' : 'Sign in'}
       </button>
-      <p className="text-center text-xs text-stone-400">Forgot your password? Contact support to reset it.</p>
+      <p className="text-center text-xs text-stone-500">
+        <Link href={`/forgot-password?phone=${encodeURIComponent(phone)}`} className="font-medium text-brand-700 hover:underline">
+          Forgot your password?
+        </Link>
+      </p>
     </form>
   );
 }

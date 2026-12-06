@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import ChangePasswordForm from '@/components/owner/ChangePasswordForm';
+import EmailCard from '@/components/owner/EmailCard';
 import MpesaSettings from '@/components/owner/MpesaSettings';
 import PesapalSettings from '@/components/owner/PesapalSettings';
 import ShopDetailsForm from '@/components/owner/ShopDetailsForm';
@@ -10,6 +11,7 @@ import type { MpesaConfigView, PesapalConfigView, ShopDetails } from '@/lib/type
 export const metadata: Metadata = { title: 'Settings' };
 
 export default async function SettingsPage() {
+  const me = await apiSafe<{ email: string | null; emailVerified: boolean }>('/auth/me');
   const [shop, res, pesa] = await Promise.all([apiSafe<ShopDetails>('/shop'), apiSafe<MpesaConfigView>('/mpesa/config'), apiSafe<PesapalConfigView>('/pesapal/config')]);
 
   return (
@@ -18,6 +20,9 @@ export default async function SettingsPage() {
 
       <SectionTitle>Receipt</SectionTitle>
       {shop.error !== null ? <Notice tone="error">{shop.error}</Notice> : <ShopDetailsForm shop={shop.data} />}
+
+      <SectionTitle>Email</SectionTitle>
+      {me.error === null ? <EmailCard email={me.data.email} confirmed={me.data.emailVerified} /> : <Notice tone="error">{me.error}</Notice>}
 
       <SectionTitle>Password</SectionTitle>
       <ChangePasswordForm />

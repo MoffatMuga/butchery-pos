@@ -90,6 +90,8 @@ export interface RegisterInput {
   shopType: string;
   location: string;
   ownerName: string;
+  /** to confirm the account and reset the password */
+  email?: string;
   phone: string;
   password: string;
   acceptTerms: boolean;
@@ -264,6 +266,13 @@ export const api = {
     request<LoginResponse>(baseUrl, 'POST', '/auth/login', { body: { phone, password } }),
 
   /** First step of signing in: is there an account for this number? */
+  forgotPassword: (baseUrl: string, phone: string) => request<{ ok: boolean }>(baseUrl, 'POST', '/auth/forgot', { body: { phone } }),
+  resetPassword: (baseUrl: string, phone: string, code: string, newPassword: string) =>
+    request<{ ok: boolean }>(baseUrl, 'POST', '/auth/reset', { body: { phone, code, newPassword } }),
+  myEmail: (baseUrl: string, token: string) => request<{ email: string | null; emailVerified: boolean }>(baseUrl, 'GET', '/auth/me', { token }),
+  sendEmailCode: (baseUrl: string, token: string, email?: string) =>
+    request<{ ok: boolean; email?: string; alreadyConfirmed?: boolean }>(baseUrl, 'POST', '/auth/email/send-code', { token, body: email ? { email } : {} }),
+  verifyEmail: (baseUrl: string, token: string, code: string) => request<{ ok: boolean }>(baseUrl, 'POST', '/auth/email/verify', { token, body: { code } }),
   checkPhone: (baseUrl: string, phone: string) => request<{ exists: boolean }>(baseUrl, 'POST', '/auth/check-phone', { body: { phone } }),
 
   register: (baseUrl: string, input: RegisterInput) =>

@@ -25,6 +25,7 @@ export default function Signup() {
   const insets = useSafeAreaInsets();
   const [shopType, setShopType] = useState('BUTCHERY');
   const [shopName, setShopName] = useState('');
+  const [email, setEmail] = useState('');
   const [location, setLocation] = useState('');
   const [ownerName, setOwnerName] = useState('');
   const [phone, setPhone] = useState('');
@@ -35,7 +36,7 @@ export default function Signup() {
   const [error, setError] = useState<string | null>(null);
 
   const strong = password.length >= 8 && /[A-Za-z]/.test(password) && /\d/.test(password);
-  const ready = shopName.trim() && location.trim().length >= 2 && ownerName.trim() && phone.trim().length >= 9 && strong && confirm === password && accept;
+  const ready = shopName.trim() && location.trim().length >= 2 && /^\S+@\S+\.\S+$/.test(email.trim()) && ownerName.trim() && phone.trim().length >= 9 && strong && confirm === password && accept;
 
   async function submit() {
     setError(null);
@@ -45,6 +46,7 @@ export default function Signup() {
         shopName: shopName.trim(),
         shopType,
         location: location.trim(),
+        email: email.trim().toLowerCase(),
         ownerName: ownerName.trim(),
         phone: phone.trim(),
         password,
@@ -100,6 +102,12 @@ export default function Signup() {
           Your name
         </T>
         <TextInput value={ownerName} onChangeText={setOwnerName} placeholder="Your full name" placeholderTextColor="#A8A29E" maxLength={60} className={input} />
+
+        <T weight="medium" className={label}>
+          Your email
+        </T>
+        <TextInput value={email} onChangeText={setEmail} placeholder="you@gmail.com" placeholderTextColor="#A8A29E" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} maxLength={120} className={input} />
+        <T className="text-xs text-stone-500 mt-1.5">We send a code to confirm it. You will need it if you forget your password.</T>
 
         <T weight="medium" className={label}>
           Your phone number

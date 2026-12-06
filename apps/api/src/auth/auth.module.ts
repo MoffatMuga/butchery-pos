@@ -4,6 +4,8 @@ import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { EmailAuthService } from './email-auth.service';
+import { MailService } from '../common/mailer';
 import { AuthGuard } from './auth.guard';
 
 @Global()
@@ -19,7 +21,7 @@ import { AuthGuard } from './auth.guard';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, { provide: APP_GUARD, useClass: AuthGuard }],
-  exports: [AuthService, JwtModule],
+  providers: [AuthService, EmailAuthService, MailService, { provide: APP_GUARD, useClass: AuthGuard }],
+  exports: [AuthService, EmailAuthService, MailService, JwtModule],
 })
 export class AuthModule {}

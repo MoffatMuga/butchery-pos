@@ -28,7 +28,7 @@ function Gate() {
 
   useEffect(() => {
     if (!ready) return;
-    const onAuth = segments[0] === 'login' || segments[0] === 'signup';
+    const onAuth = segments[0] === 'login' || segments[0] === 'signup' || segments[0] === 'forgot';
     if (!session && !onAuth) router.replace('/login');
     else if (session && onAuth) router.replace('/');
   }, [ready, session, segments, router]);
@@ -40,6 +40,7 @@ function Gate() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#FAF7F5' } }}>
       <Stack.Screen name="login" />
       <Stack.Screen name="signup" />
+      <Stack.Screen name="forgot" />
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="receipt/[id]" options={{ presentation: 'modal' }} />
     </Stack>

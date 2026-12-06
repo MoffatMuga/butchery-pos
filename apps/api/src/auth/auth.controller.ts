@@ -1,13 +1,17 @@
 import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
-import { AvatarDto, ChangePasswordDto, CheckPhoneDto, LoginDto, RegisterDto } from './auth.dto';
+import { EmailAuthService } from './email-auth.service';
+import { AvatarDto, ChangePasswordDto, CheckPhoneDto, ForgotDto, LoginDto, RegisterDto, ResetDto, SendCodeDto, VerifyEmailDto } from './auth.dto';
 import { CurrentUser, Public } from './decorators';
 import { AuthUser } from './auth.types';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private auth: AuthService) {}
+  constructor(
+    private auth: AuthService,
+    private emailAuth: EmailAuthService,
+  ) {}
 
   @Public()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
@@ -46,6 +50,39 @@ export class AuthController {
   @Post('change-password')
   changePassword(@CurrentUser() user: AuthUser, @Body() dto: ChangePasswordDto) {
     return this.auth.changePassword(user.id, dto);
+  }
+
+  /** Signed in: email a confirmation code (setting or changing the email first if one is given). */
+  @Throttle({ default: { limit: 5, ttl: 600_000 } })
+  @HttpCode(200)
+  @Post('email/send-code')
+  sendCode(@CurrentUser() user: AuthUser, @Body() dto: SendCodeDto) {
+    return this.emailAuth.sendVerification(user.id, dto.email);
+  }
+
+  @Throttle({ default: { limit: 10, ttl: 600_000 } })
+  @HttpCode(200)
+  @Post('email/verify')
+  verifyEmail(@CurrentUser() user: AuthUser, @Body() dto: VerifyEmailDto) {
+    return this.emailAuth.verify(user.id, dto.code);
+  }
+
+  /** Forgot password, step 1. Always answers ok. */
+  @Public()
+  @Throttle({ default: { limit: 5, ttl: 600_000 } })
+  @HttpCode(200)
+  @Post('forgot')
+  forgot(@Body() dto: ForgotDto) {
+    return this.emailAuth.forgot(dto.phone);
+  }
+
+  /** Forgot password, step 2: the code from the email and a new password. */
+  @Public()
+  @Throttle({ default: { limit: 10, ttl: 600_000 } })
+  @HttpCode(200)
+  @Post('reset')
+  reset(@Body() dto: ResetDto) {
+    return this.emailAuth.reset(dto.phone, dto.code, dto.newPassword);
   }
 
   @Get('me')

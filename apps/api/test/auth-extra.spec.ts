@@ -14,7 +14,7 @@ function svc(user: { active: boolean } | null) {
       },
     },
   };
-  return { s: new AuthService(prisma as never, {} as never), updates };
+  return { s: new AuthService(prisma as never, {} as never, {} as never), updates };
 }
 
 test('check-phone: only active accounts exist', async () => {

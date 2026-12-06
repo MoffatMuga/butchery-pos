@@ -20,6 +20,7 @@ export async function POST(req: NextRequest) {
         shopName: String(body.shopName ?? ''),
         shopType: String(body.shopType ?? ''),
         location: String(body.location ?? ''),
+        email: String(body.email ?? '').trim() || undefined,
         ownerName: String(body.ownerName ?? ''),
         phone: String(body.phone ?? ''),
         password: String(body.password ?? ''),
