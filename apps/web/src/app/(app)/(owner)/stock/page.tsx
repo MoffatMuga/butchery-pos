@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import StockActions from '@/components/owner/StockActions';
 import { Card, EmptyState, Notice, PageHeader, Pill, SectionTitle, tdCls, thCls } from '@/components/ui';
 import { redirect } from 'next/navigation';
-import { apiSafe, getSellByCount, getTracksStock } from '@/lib/server';
+import { apiSafe, getSellByCount, getTracksStock, withBranch } from '@/lib/server';
 import { fmtDateTime, fmtKg, fmtQty, fmtSignedKg } from '@/lib/format';
 import type { Movement, MovementType, StockRow } from '@/lib/types';
 
@@ -20,8 +20,8 @@ export default async function StockPage() {
   if (!(await getTracksStock())) redirect('/dashboard');
   const byCount = await getSellByCount();
   const [stock, moves] = await Promise.all([
-    apiSafe<StockRow[]>('/stock'),
-    apiSafe<Movement[]>('/stock/movements?limit=100'),
+    apiSafe<StockRow[]>(await withBranch('/stock')),
+    apiSafe<Movement[]>(await withBranch('/stock/movements?limit=100')),
   ]);
 
   return (

@@ -17,6 +17,7 @@ import { amountCents, formatKg, formatQty, unitName, formatMoney, gramsForAmount
 import { SimulatedScale } from '@/lib/scale';
 import { useScale } from '@/lib/useScale';
 import { getPrinter } from '@/lib/printer';
+import BranchBar from '@/components/BranchBar';
 
 type Payment = 'CASH' | 'MPESA' | 'PESAPAL' | 'MPESA_MANUAL' | 'CREDIT';
 
@@ -34,7 +35,7 @@ const POLL_MS = 3000;
 const GIVE_UP_MS = 90_000;
 
 export default function Sell() {
-  const { session, dataVersion, bumpData, refreshCounts, syncNow, subscription } = useSession();
+  const { session, dataVersion, bumpData, refreshCounts, syncNow, subscription, branches, sellBranch } = useSession();
   const kb = useKeyboardHeight();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -314,7 +315,8 @@ export default function Sell() {
   return (
     <KeyboardAvoidingView className="flex-1 bg-paper" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={{ paddingTop: insets.top }}>
-        <ScreenHeader title={session.businessName} subtitle={`${session.user.name} · ${session.deviceCode}`} right={<SyncBadge />} />
+        <ScreenHeader title={session.businessName} subtitle={`${session.user.name} · ${sellBranch && branches.length > 1 ? sellBranch.name : session.deviceCode}`} right={<SyncBadge />} />
+        <BranchBar noAll />
       </View>
 
       <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerClassName="px-4 pb-8 gap-4">

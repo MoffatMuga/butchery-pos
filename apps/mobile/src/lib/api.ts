@@ -22,7 +22,7 @@ export function normalizeBaseUrl(input: string): string {
 
 async function request<T>(
   baseUrl: string,
-  method: 'GET' | 'POST' | 'PATCH',
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
   path: string,
   opts: { token?: string; body?: unknown; timeoutMs?: number } = {},
 ): Promise<T> {
@@ -146,6 +146,9 @@ export interface ManagedProduct {
   pricePerKg: number;
   active: boolean;
   priceSet: boolean;
+  /** the item's normal price, when pricePerKg is a branch price */
+  defaultPrice?: number;
+  branchPrice?: boolean;
 }
 
 export interface PullResponse {
@@ -157,6 +160,10 @@ export interface PullResponse {
   customers: { id: string; name: string; phone: string | null; owed: number }[];
   mpesa: { enabled: boolean };
   pesapal?: { enabled: boolean };
+  /** the branch this phone is selling for */
+  branch?: { id: string; name: string };
+  /** owners: every active branch */
+  branches?: { id: string; name: string }[];
 }
 
 export interface PushSale {
@@ -164,6 +171,8 @@ export interface PushSale {
   receiptNo: string;
   paymentMethod: 'CASH' | 'MPESA_MANUAL' | 'MPESA' | 'CREDIT';
   paymentRef?: string;
+  /** owners: the branch they were working in */
+  branchId?: string;
   customerId?: string;
   mpesaPaymentId?: string;
   createdAt: string;
@@ -187,6 +196,8 @@ export interface PushPayment {
 }
 
 export interface PushExpense {
+  /** owners: the branch they were working in */
+  branchId?: string;
   id: string;
   category: string;
   description?: string;
@@ -262,8 +273,8 @@ export const api = {
     request<{ ok: true }>(baseUrl, 'POST', '/auth/change-password', { token, body: { currentPassword, newPassword } }),
 
   // ---- the owner's shop management (needs internet) ----
-  statement: (baseUrl: string, token: string, from: string, to: string) =>
-    request<{ filename: string; base64: string }>(baseUrl, 'GET', `/reports/statement?from=${from}&to=${to}&encoding=base64`, { token, timeoutMs: 60000 }),
+  statement: (baseUrl: string, token: string, from: string, to: string, branchId?: string | null) =>
+    request<{ filename: string; base64: string }>(baseUrl, 'GET', `/reports/statement?from=${from}&to=${to}&encoding=base64${branchId ? `&branchId=${branchId}` : ''}`, { token, timeoutMs: 60000 }),
   branches: (baseUrl: string, token: string) => request<BranchView[]>(baseUrl, 'GET', '/branches', { token }),
   addBranch: (baseUrl: string, token: string, body: { name: string; location?: string }) => request<BranchView>(baseUrl, 'POST', '/branches', { token, body }),
   updateBranch: (baseUrl: string, token: string, id: string, body: { name?: string; location?: string; active?: boolean }) =>
@@ -277,17 +288,22 @@ export const api = {
   updateCashier: (baseUrl: string, token: string, id: string, body: { active?: boolean; password?: string; branchId?: string }) =>
     request<TeamMember>(baseUrl, 'PATCH', `/users/${id}`, { token, body }),
 
-  products: (baseUrl: string, token: string) => request<ManagedProduct[]>(baseUrl, 'GET', '/products?includeInactive=true', { token }),
+  products: (baseUrl: string, token: string, branchId?: string | null) =>
+    request<ManagedProduct[]>(baseUrl, 'GET', `/products?includeInactive=true${branchId ? `&branchId=${branchId}` : ''}`, { token }),
+  setBranchPrice: (baseUrl: string, token: string, id: string, branchId: string, pricePerKg: number) =>
+    request<unknown>(baseUrl, 'PUT', `/products/${id}/branch-price`, { token, body: { branchId, pricePerKg } }),
+  clearBranchPrice: (baseUrl: string, token: string, id: string, branchId: string) =>
+    request<unknown>(baseUrl, 'DELETE', `/products/${id}/branch-price?branchId=${branchId}`, { token }),
   addProduct: (baseUrl: string, token: string, body: { name: string; pricePerKg: number }) =>
     request<ManagedProduct>(baseUrl, 'POST', '/products', { token, body }),
   updateProduct: (baseUrl: string, token: string, id: string, body: { pricePerKg?: number; active?: boolean }) =>
     request<ManagedProduct>(baseUrl, 'PATCH', `/products/${id}`, { token, body }),
 
   /** Owner: add stock (RESTOCK / OPENING) or take spoilt goods off (WASTAGE). `kg` is always positive. */
-  addStockMovement: (baseUrl: string, token: string, body: { productId: string; type: 'RESTOCK' | 'WASTAGE' | 'OPENING'; kg: number; note?: string }) =>
+  addStockMovement: (baseUrl: string, token: string, body: { productId: string; type: 'RESTOCK' | 'WASTAGE' | 'OPENING'; kg: number; note?: string; branchId?: string }) =>
     request<unknown>(baseUrl, 'POST', '/stock/movements', { token, body }),
   /** Owner: say what is physically on the shelf; the server records the difference. */
-  countStock: (baseUrl: string, token: string, body: { productId: string; countedKg: number; note?: string }) =>
+  countStock: (baseUrl: string, token: string, body: { productId: string; countedKg: number; note?: string; branchId?: string }) =>
     request<unknown>(baseUrl, 'POST', '/stock/count', { token, body }),
 
   registerDevice: (baseUrl: string, token: string, deviceId: string, name: string) =>
@@ -297,10 +313,11 @@ export const api = {
     }),
 
   /** Owner only: sales per day for their own business, from the server */
-  dailyStats: (baseUrl: string, token: string, days: number) =>
-    request<DailyStatsResponse>(baseUrl, 'GET', `/stats/daily?days=${days}`, { token }),
+  dailyStats: (baseUrl: string, token: string, days: number, branchId?: string | null) =>
+    request<DailyStatsResponse>(baseUrl, 'GET', `/stats/daily?days=${days}${branchId ? `&branchId=${branchId}` : ''}`, { token }),
 
-  pull: (baseUrl: string, token: string) => request<PullResponse>(baseUrl, 'GET', '/sync/pull', { token }),
+  pull: (baseUrl: string, token: string, branchId?: string | null) =>
+    request<PullResponse>(baseUrl, 'GET', `/sync/pull${branchId ? `?branchId=${branchId}` : ''}`, { token }),
 
   push: (
     baseUrl: string,

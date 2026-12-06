@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import DateFilter from '@/components/owner/DateFilter';
 import AddExpenseForm from '@/components/owner/AddExpenseForm';
 import { Card, EmptyState, KpiCard, Notice, PageHeader, Pill, tdCls, thCls } from '@/components/ui';
-import { apiSafe, getTracksStock, TZ_OFFSET } from '@/lib/server';
+import { apiSafe, getTracksStock, TZ_OFFSET, withBranch } from '@/lib/server';
 import { dayBoundsIso, fmtDateTime, fmtDayLong, fmtKes, fmtKg, isDateParam, todayLocal } from '@/lib/format';
 import { EXPENSE_LABEL, type Expense, type Product } from '@/lib/types';
 
@@ -15,7 +15,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
   const { from, to } = dayBoundsIso(date, TZ_OFFSET);
 
   const [res, products] = await Promise.all([
-    apiSafe<Expense[]>(`/expenses?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&limit=500`),
+    apiSafe<Expense[]>(await withBranch(`/expenses?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&limit=500`)),
     apiSafe<Product[]>('/products'),
   ]);
   const tracksStock = await getTracksStock();

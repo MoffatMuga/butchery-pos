@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser, requireBusinessId } from '../auth/auth.types';
 import { audit, isUniqueViolation } from '../common/audit';
 import { CreateExpenseDto, ExpensesQueryDto } from './expenses.dto';
+import { mainBranchId, resolveBranch } from '../common/branch-scope';
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -37,12 +38,15 @@ export class ExpensesService {
       throw new BadRequestException("Expense time is in the future. Check the phone's clock.");
     }
 
+    const branchId = (await resolveBranch(this.prisma, actor, businessId, dto.branchId)) ?? (await mainBranchId(this.prisma, businessId));
+
     try {
       await this.prisma.$transaction(async (tx) => {
         await tx.expense.create({
           data: {
             id: dto.id,
             businessId,
+            branchId,
             createdById: actor.id,
             category: dto.category,
             description: dto.description?.trim() || null,
@@ -58,6 +62,7 @@ export class ExpensesService {
           await tx.stockMovement.create({
             data: {
               businessId,
+              branchId,
               productId: dto.productId,
               type: MovementType.RESTOCK,
               kg: dto.kg,

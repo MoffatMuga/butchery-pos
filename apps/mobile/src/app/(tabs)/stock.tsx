@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { FlatList, RefreshControl, TextInput, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import BranchBar from '@/components/BranchBar';
 import { Button, Card, EmptyState, Pill, ScreenHeader, SyncBadge, T } from '@/components/ui';
 import { api } from '@/lib/api';
 import { listProducts, LocalProduct } from '@/lib/db';
@@ -13,8 +14,9 @@ import { useSession } from '@/lib/session';
 const LOW_G = 5000;
 
 export default function Stock() {
-  const { dataVersion, syncNow, sync, session } = useSession();
+  const { dataVersion, syncNow, sync, session, branchSel, sellBranch } = useSession();
   const isOwner = session?.user.role === 'OWNER';
+  const workingId = branchSel ?? sellBranch?.id ?? null;
   const insets = useSafeAreaInsets();
   const [products, setProducts] = useState<LocalProduct[]>([]);
   const [open, setOpen] = useState<{ id: string; mode: 'RESTOCK' | 'WASTAGE' | 'COUNT' } | null>(null);
@@ -30,8 +32,8 @@ export default function Stock() {
     setBusy(true);
     setMsg(null);
     try {
-      if (open.mode === 'COUNT') await api.countStock(session.apiUrl, session.token, { productId: p.id, countedKg: n, ...(note.trim() ? { note: note.trim() } : {}) });
-      else await api.addStockMovement(session.apiUrl, session.token, { productId: p.id, type: open.mode, kg: n, ...(note.trim() ? { note: note.trim() } : {}) });
+      if (open.mode === 'COUNT') await api.countStock(session.apiUrl, session.token, { productId: p.id, countedKg: n, ...(workingId ? { branchId: workingId } : {}), ...(note.trim() ? { note: note.trim() } : {}) });
+      else await api.addStockMovement(session.apiUrl, session.token, { productId: p.id, type: open.mode, kg: n, ...(workingId ? { branchId: workingId } : {}), ...(note.trim() ? { note: note.trim() } : {}) });
       setOpen(null);
       setKg('');
       setNote('');
@@ -57,6 +59,7 @@ export default function Stock() {
         subtitle={sync.lastSyncAt ? `Server figures as of ${formatDateTime(sync.lastSyncAt)}` : 'Not synced yet'}
         right={<SyncBadge />}
       />
+      <BranchBar noAll />
       <FlatList
         data={products}
         keyExtractor={(p) => p.id}

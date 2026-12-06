@@ -5,6 +5,11 @@ import { ExpenseCategory } from '@prisma/client';
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
 export class CreateExpenseDto {
+  /** Owner only: which branch this is about */
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
+
   /** Made on the phone, so an upload can be retried safely */
   @IsUUID()
   id: string;

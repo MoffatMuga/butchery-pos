@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import RangeCalendar from '@/components/RangeCalendar';
+import BranchBar from '@/components/BranchBar';
 import { Button, Card, ScreenHeader, T } from '@/components/ui';
 import { api } from '@/lib/api';
 import { localDateKey } from '@/lib/dayclose';
@@ -35,7 +36,7 @@ const nice = (d: string) => {
 /** Owner only: pick a period and get a PDF statement to open, print or send on WhatsApp. Needs internet. */
 export default function StatementPage() {
   const insets = useSafeAreaInsets();
-  const { session } = useSession();
+  const { session, branchSel } = useSession();
   const today = localDateKey();
   const list = useMemo(() => presets(today), [today]);
   const [from, setFrom] = useState(list[4].from);
@@ -51,7 +52,7 @@ export default function StatementPage() {
     setBusy(true);
     setError(null);
     try {
-      const res = await api.statement(session.apiUrl, session.token, from, to);
+      const res = await api.statement(session.apiUrl, session.token, from, to, branchSel);
       const uri = `${FileSystem.cacheDirectory}${res.filename}`;
       await FileSystem.writeAsStringAsync(uri, res.base64, { encoding: FileSystem.EncodingType.Base64 });
       if (!(await Sharing.isAvailableAsync())) throw new Error('This phone cannot open or share files from here.');
@@ -66,6 +67,7 @@ export default function StatementPage() {
   return (
     <View className="flex-1 bg-paper" style={{ paddingTop: insets.top }}>
       <ScreenHeader title="Statements" subtitle="Sales, expenses and cash counts as a PDF" />
+      <BranchBar />
       <ScrollView contentContainerClassName="px-4 pb-10 gap-3">
         <Card>
           <T weight="semibold" className="mb-2">Quick choices</T>

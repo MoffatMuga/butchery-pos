@@ -8,7 +8,7 @@ import { fmtMoney } from '@/lib/format';
 import { gasName, normalizeSize } from '@/lib/gas';
 import type { Product } from '@/lib/types';
 
-export default function ProductsManager({ products: all, unit = 'kg' }: { products: Product[]; unit?: 'kg' | 'cylinder' }) {
+export default function ProductsManager({ products: all, unit = 'kg', branchId = '' }: { products: Product[]; unit?: 'kg' | 'cylinder'; branchId?: string }) {
   const products = all;
   const needPrice = products.filter((p) => p.priceSet === false).length;
   const router = useRouter();
@@ -72,7 +72,7 @@ export default function ProductsManager({ products: all, unit = 'kg' }: { produc
   }
 
   async function savePrice(id: string) {
-    const ok = await run(() => call('PATCH', `products/${id}`, { pricePerKg: Number(editPrice) }));
+    const ok = await run(() => (branchId ? call('PUT', `products/${id}/branch-price`, { branchId, pricePerKg: Number(editPrice) }) : call('PATCH', `products/${id}`, { pricePerKg: Number(editPrice) })));
     if (ok) setEditingId(null);
   }
 
@@ -169,7 +169,7 @@ export default function ProductsManager({ products: all, unit = 'kg' }: { produc
                           aria-label={`New price for ${p.name}`}
                         />
                       ) : (
-                        p.priceSet === false ? <span className="text-amber-700">Not set</span> : `KES ${fmtMoney(p.pricePerKg)}`
+                        p.priceSet === false ? <span className="text-amber-700">Not set</span> : <>KES {fmtMoney(p.pricePerKg)}{p.branchPrice ? <span className="block text-[11px] font-normal text-stone-500">branch price · normal {fmtMoney(p.defaultPrice ?? p.pricePerKg)}</span> : null}</>
                       )}
                     </td>
                     <td className={tdCls}>{p.active ? <Pill tone="green">Yes</Pill> : p.priceSet === false ? <Pill tone="amber">Needs a price</Pill> : <Pill>Hidden</Pill>}</td>

@@ -2,19 +2,25 @@ import { Controller, Get, Query } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { CurrentUser, Roles } from '../auth/decorators';
 import { AuthUser, requireBusinessId } from '../auth/auth.types';
+import { PrismaService } from '../prisma/prisma.service';
+import { resolveBranch } from '../common/branch-scope';
 import { StatsService } from './stats.service';
 import { AdminDaysQueryDto, DaysQueryDto } from './stats.dto';
 
 @Controller()
 export class StatsController {
-  constructor(private stats: StatsService) {}
+  constructor(
+    private stats: StatsService,
+    private prisma: PrismaService,
+  ) {}
 
   /** Owner: sales per day for their own business. GET /stats/daily?days=30 */
   @Roles(Role.OWNER)
   @Get('stats/daily')
-  ownerDaily(@CurrentUser() user: AuthUser, @Query() q: DaysQueryDto) {
+  async ownerDaily(@CurrentUser() user: AuthUser, @Query() q: DaysQueryDto) {
     // The business always comes from the login, never from the request
-    return this.stats.daily(requireBusinessId(user), q.days);
+    const businessId = requireBusinessId(user);
+    return this.stats.daily(businessId, q.days, await resolveBranch(this.prisma, user, businessId, q.branchId));
   }
 
   /** Super admin: platform totals and one line per business. */

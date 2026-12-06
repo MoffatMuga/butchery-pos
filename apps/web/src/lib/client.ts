@@ -48,3 +48,10 @@ export function generatePassword(length = 10): string {
   out[length - 1] = digits[bytes[length - 1] % digits.length];
   return out.join('');
 }
+
+/** The branch the owner picked at the top of the page ('' = all branches). */
+export function selectedBranch(): string {
+  if (typeof document === 'undefined') return '';
+  const m = document.cookie.match(/(?:^|; )bp_branch=([^;]*)/);
+  return m && /^[0-9a-f-]{36}$/i.test(m[1]) ? m[1] : '';
+}

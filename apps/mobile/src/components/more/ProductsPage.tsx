@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import BranchBar from '@/components/BranchBar';
 import { Button, Card, EmptyState, Pill, ScreenHeader, T } from '@/components/ui';
 import { api, ManagedProduct } from '@/lib/api';
 import { useSession } from '@/lib/session';
@@ -13,7 +14,7 @@ const input = 'bg-white border border-stone-300 rounded-xl px-4 py-3 text-base f
 /** Owner only: what the shop sells and the price per kg (per cylinder for gas). Cashiers can only sell what is listed here. Needs internet. */
 export default function ProductsPage() {
   const insets = useSafeAreaInsets();
-  const { session, syncNow } = useSession();
+  const { session, syncNow, branchSel, branches } = useSession();
   const byCount = useSellByCount();
   const shopType = useShopType();
   const kb = useKeyboardHeight();
@@ -35,12 +36,12 @@ export default function ProductsPage() {
   const load = useCallback(async () => {
     if (!session) return;
     try {
-      setItems(await api.products(session.apiUrl, session.token));
+      setItems(await api.products(session.apiUrl, session.token, branchSel));
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not load. You need internet for this page.');
     }
-  }, [session]);
+  }, [session, branchSel]);
 
   useEffect(() => {
     void load();
@@ -92,7 +93,7 @@ export default function ProductsPage() {
 
   async function savePrice(id: string) {
     if (!session) return;
-    const ok = await run(() => api.updateProduct(session.apiUrl, session.token, id, { pricePerKg: Number(editPrice) }));
+    const ok = await run(() => (branchSel ? api.setBranchPrice(session.apiUrl, session.token, id, branchSel, Number(editPrice)) : api.updateProduct(session.apiUrl, session.token, id, { pricePerKg: Number(editPrice) })));
     if (ok) setEditId(null);
   }
 
@@ -101,7 +102,8 @@ export default function ProductsPage() {
 
   return (
     <View className="flex-1 bg-paper" style={{ paddingTop: insets.top }}>
-      <ScreenHeader title="Items and prices" subtitle="Cashiers can only sell what is listed here" />
+      <ScreenHeader title="Items and prices" subtitle={branchSel && branches.length > 1 ? `Prices for ${branches.find((b) => b.id === branchSel)?.name ?? 'this branch'} only` : 'Cashiers can only sell what is listed here'} />
+      <BranchBar />
       <ScrollView contentContainerClassName="px-4 pb-24 gap-2" keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         {byCount ? (
           <Card>
@@ -152,7 +154,7 @@ export default function ProductsPage() {
               <View className="flex-row items-center justify-between">
                 <View className="flex-1 pr-2">
                   <T weight="semibold">{p.name}</T>
-                  <T className="text-xs text-stone-500">{p.priceSet ? `KES ${Number(p.pricePerKg).toLocaleString()} per ${per}` : 'Set a price to start selling'}</T>
+                  <T className="text-xs text-stone-500">{p.priceSet ? `KES ${Number(p.pricePerKg).toLocaleString()} per ${per}${p.branchPrice ? ` · branch price (normal KES ${Number(p.defaultPrice).toLocaleString()})` : ''}` : 'Set a price to start selling'}</T>
                 </View>
                 {!p.priceSet ? <Pill label="Needs price" tone="amber" /> : p.active ? <Pill label="On sale" tone="green" /> : <Pill label="Hidden" tone="gray" />}
               </View>
@@ -189,6 +191,11 @@ export default function ProductsPage() {
                       }}
                     />
                   </View>
+                  {branchSel && p.branchPrice ? (
+                    <View className="flex-1">
+                      <Button title="Use normal price" small variant="secondary" onPress={() => run(() => api.clearBranchPrice(session!.apiUrl, session!.token, p.id, branchSel))} disabled={busy} />
+                    </View>
+                  ) : null}
                   {p.priceSet ? (
                     <View className="flex-1">
                       <Button

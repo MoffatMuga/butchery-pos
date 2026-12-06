@@ -4,6 +4,7 @@ import { MovementType, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser, requireBusinessId } from '../auth/auth.types';
 import { dayRange } from '../common/day-range';
+import { inBranch, mainBranchId, resolveBranch } from '../common/branch-scope';
 
 const ZERO = new Prisma.Decimal(0);
 const D = (v: Prisma.Decimal | null | undefined) => v ?? ZERO;
@@ -20,8 +21,10 @@ export class DashboardService {
    * what was added, sold and written off, and what is left. Plus revenue and
    * breakdowns by cashier and payment method, and alerts for things that look wrong.
    */
-  async summary(actor: AuthUser, date?: string) {
+  async summary(actor: AuthUser, date?: string, requestedBranch?: string) {
     const businessId = requireBusinessId(actor);
+    const branchId = await resolveBranch(this.prisma, actor, businessId, requestedBranch);
+    const bw = inBranch(branchId, branchId ? await mainBranchId(this.prisma, businessId) : null);
     const offset = Number(this.config.get('BUSINESS_TZ_OFFSET_MINUTES') ?? 180);
 
     let range: ReturnType<typeof dayRange>;
@@ -37,39 +40,39 @@ export class DashboardService {
       this.prisma.product.findMany({ where: { businessId }, orderBy: { name: 'asc' } }),
       this.prisma.stockMovement.groupBy({
         by: ['productId'],
-        where: { businessId, createdAt: { lt: start } },
+        where: { businessId, createdAt: { lt: start }, ...bw },
         _sum: { kg: true },
       }),
       this.prisma.stockMovement.groupBy({
         by: ['productId', 'type'],
-        where: { businessId, createdAt: inRange },
+        where: { businessId, createdAt: inRange, ...bw },
         _sum: { kg: true },
       }),
       this.prisma.sale.aggregate({
-        where: { businessId, createdAt: inRange },
+        where: { businessId, createdAt: inRange, ...bw },
         _sum: { total: true },
         _count: true,
       }),
       this.prisma.saleItem.groupBy({
         by: ['productId'],
-        where: { sale: { businessId, createdAt: inRange } },
+        where: { sale: { businessId, createdAt: inRange, ...bw } },
         _sum: { weightKg: true, amount: true },
       }),
       this.prisma.sale.groupBy({
         by: ['cashierId'],
-        where: { businessId, createdAt: inRange },
+        where: { businessId, createdAt: inRange, ...bw },
         _sum: { total: true },
         _count: true,
       }),
       this.prisma.sale.groupBy({
         by: ['paymentMethod'],
-        where: { businessId, createdAt: inRange },
+        where: { businessId, createdAt: inRange, ...bw },
         _sum: { total: true },
         _count: true,
       }),
-      this.prisma.expense.aggregate({ where: { businessId, createdAt: inRange }, _sum: { amount: true } }),
+      this.prisma.expense.aggregate({ where: { businessId, createdAt: inRange, ...bw }, _sum: { amount: true } }),
       this.prisma.expense.findMany({
-        where: { businessId, createdAt: inRange },
+        where: { businessId, createdAt: inRange, ...bw },
         include: { createdBy: { select: { name: true } }, product: { select: { name: true } } },
         orderBy: { createdAt: 'desc' },
         take: 100,

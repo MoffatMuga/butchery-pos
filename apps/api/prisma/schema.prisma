@@ -149,6 +149,7 @@ model Product {
   saleItems      SaleItem[]
   stockMovements StockMovement[]
   expenses       Expense[]
+  branchPrices   BranchPrice[]
 
   @@unique([businessId, name])
   @@map("products")
@@ -182,8 +183,10 @@ model StockMovement {
   note        String?
   createdById String?
   saleId      String?
+  branchId    String?
   createdAt   DateTime     @default(now())
 
+  branch    Branch?  @relation(fields: [branchId], references: [id])
   business  Business @relation(fields: [businessId], references: [id])
   product   Product  @relation(fields: [productId], references: [id])
   createdBy User?    @relation(fields: [createdById], references: [id])
@@ -191,6 +194,7 @@ model StockMovement {
 
   @@index([businessId, productId])
   @@index([businessId, createdAt])
+  @@index([branchId])
   @@map("stock_movements")
 }
 
@@ -371,6 +375,7 @@ model Expense {
   id            String          @id
   businessId    String
   createdById   String
+  branchId      String?
   category      ExpenseCategory
   description   String?
   amount        Decimal         @db.Decimal(12, 2)
@@ -381,10 +386,12 @@ model Expense {
   syncedAt      DateTime        @default(now())
 
   business  Business @relation(fields: [businessId], references: [id])
+  branch    Branch?  @relation(fields: [branchId], references: [id])
   createdBy User     @relation(fields: [createdById], references: [id])
   product   Product? @relation(fields: [productId], references: [id])
 
   @@index([businessId, createdAt])
+  @@index([branchId])
   @@map("expenses")
 }
 
@@ -460,9 +467,26 @@ model Branch {
   business Business @relation(fields: [businessId], references: [id])
   users    User[]
   sales    Sale[]
+  prices   BranchPrice[]
+  stock    StockMovement[]
+  expenses Expense[]
 
   @@index([businessId])
   @@map("branches")
+}
+
+// A price set for one branch. A branch with no row here sells at the item's normal price.
+model BranchPrice {
+  branchId   String
+  productId  String
+  pricePerKg Decimal  @db.Decimal(10, 2)
+  updatedAt  DateTime @updatedAt
+
+  branch  Branch  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([branchId, productId])
+  @@map("branch_prices")
 }
 
 // An owner says "I paid, here is the M-Pesa code"; the platform admin confirms it, which adds the days.

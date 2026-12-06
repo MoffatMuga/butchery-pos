@@ -1,6 +1,7 @@
 import { api, ApiError } from './api';
 import { buildPushClose, buildPushCustomer, buildPushExpense, buildPushPayment, buildPushSale } from './payload';
 import { kgToGrams, priceToCents } from './money';
+import { kvGet } from './db';
 import {
   kvSet,
   markCloses,
@@ -64,12 +65,13 @@ async function doSync(creds: SyncCredentials): Promise<SyncResult> {
     const customers = await pendingCustomersForUpload(BATCH);
     const payments = await pendingPaymentsForUpload(BATCH);
     const expenses = await pendingExpensesForUpload(BATCH);
+    const branchSel = (await kvGet('branch_sel')) || null;
     if (customers.length + payments.length + expenses.length > 0) {
       const res = await api.push(creds.apiUrl, creds.token, creds.deviceId, {
         sales: [],
         customers: customers.map(buildPushCustomer),
         payments: payments.map(buildPushPayment),
-        expenses: expenses.map(buildPushExpense),
+        expenses: expenses.map((x) => ({ ...buildPushExpense(x), ...(branchSel ? { branchId: branchSel } : {}) })),
       });
       await markExpenses(res.expenses?.accepted ?? [], 'SYNCED');
       for (const r of (res.expenses?.rejected ?? []).filter((x) => !TRANSIENT_REASONS.has(x.reason))) {
@@ -94,7 +96,8 @@ async function doSync(creds: SyncCredentials): Promise<SyncResult> {
     const batch = await pendingSalesForUpload(BATCH);
     if (batch.length === 0) break;
 
-    const payload = batch.map(({ sale, items }) => buildPushSale(sale, items, creds.deviceId));
+    const working = (await kvGet('branch_sel')) || null;
+    const payload = batch.map(({ sale, items }) => ({ ...buildPushSale(sale, items, creds.deviceId), ...(working ? { branchId: working } : {}) }));
 
     const res = await api.push(creds.apiUrl, creds.token, creds.deviceId, { sales: payload });
 
@@ -129,7 +132,7 @@ async function doSync(creds: SyncCredentials): Promise<SyncResult> {
   }
 
   // ---- pull ----
-  const pull = await api.pull(creds.apiUrl, creds.token);
+  const pull = await api.pull(creds.apiUrl, creds.token, (await kvGet('branch_sel')) || null);
   const stockById = new Map(pull.stock.map((s) => [s.productId, kgToGrams(s.remainingKg)]));
   await replaceProducts(
     pull.products.map((p) => ({
@@ -150,6 +153,8 @@ async function doSync(creds: SyncCredentials): Promise<SyncResult> {
   await kvSet('mpesa_enabled', pull.mpesa.enabled ? '1' : '0');
   await kvSet('pesapal_enabled', pull.pesapal?.enabled ? '1' : '0');
   await kvSet('subscription', JSON.stringify(pull.subscription ?? null));
+  await kvSet('branch', JSON.stringify(pull.branch ?? null));
+  await kvSet('branches', JSON.stringify(pull.branches ?? []));
 
   return { uploaded, rejected, stillPending, pulled: true };
 }

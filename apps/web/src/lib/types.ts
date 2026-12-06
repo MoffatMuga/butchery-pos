@@ -105,6 +105,8 @@ export interface Product {
   pricePerKg: number;
   active: boolean;
   priceSet?: boolean;
+  defaultPrice?: number;
+  branchPrice?: boolean;
 }
 
 export interface StockRow {

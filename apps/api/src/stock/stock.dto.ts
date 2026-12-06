@@ -21,6 +21,11 @@ export class CreateMovementDto {
   @IsOptional()
   @IsString()
   note?: string;
+
+  /** Owner only: which branch this is about */
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
 }
 
 export class StockCountDto {
@@ -35,9 +40,19 @@ export class StockCountDto {
   @IsOptional()
   @IsString()
   note?: string;
+
+  /** Owner only: which branch this is about */
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
 }
 
 export class MovementsQueryDto {
+  /** Owner only: which branch this is about */
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
+
   @IsOptional()
   @IsUUID()
   productId?: string;

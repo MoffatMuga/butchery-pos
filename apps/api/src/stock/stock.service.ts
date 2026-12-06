@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser, requireBusinessId } from '../auth/auth.types';
 import { audit } from '../common/audit';
 import { CreateMovementDto, MovementsQueryDto, StockCountDto } from './stock.dto';
+import { inBranch, mainBranchId, requireBranch, resolveBranch } from '../common/branch-scope';
 
 const ZERO = new Prisma.Decimal(0);
 
@@ -13,30 +14,34 @@ export class StockService {
   constructor(private prisma: PrismaService) {}
 
   /** Remaining kg for every product, computed from the ledger. */
-  async remaining(businessId: string, includeInactive = false) {
-    const [products, sums] = await Promise.all([
+  async remaining(businessId: string, includeInactive = false, branchId?: string) {
+    const mainId = branchId ? await mainBranchId(this.prisma, businessId) : null;
+    const [products, sums, prices] = await Promise.all([
       this.prisma.product.findMany({
         where: { businessId, ...(includeInactive ? {} : { active: true }) },
         orderBy: { name: 'asc' },
       }),
       this.prisma.stockMovement.groupBy({
         by: ['productId'],
-        where: { businessId },
+        where: { businessId, ...inBranch(branchId, mainId) },
         _sum: { kg: true },
       }),
+      branchId ? this.prisma.branchPrice.findMany({ where: { branchId } }) : Promise.resolve([]),
     ]);
+    const ownPrice = new Map(prices.map((r) => [r.productId, r.pricePerKg]));
     const byProduct = new Map(sums.map((s) => [s.productId, s._sum.kg ?? ZERO]));
     return products.map((p) => ({
       productId: p.id,
       name: p.name,
-      pricePerKg: p.pricePerKg,
+      pricePerKg: ownPrice.get(p.id) ?? p.pricePerKg,
       active: p.active,
       remainingKg: byProduct.get(p.id) ?? ZERO,
     }));
   }
 
-  getRemaining(actor: AuthUser) {
-    return this.remaining(requireBusinessId(actor));
+  async getRemaining(actor: AuthUser, branchId?: string) {
+    const businessId = requireBusinessId(actor);
+    return this.remaining(businessId, false, await resolveBranch(this.prisma, actor, businessId, branchId));
   }
 
   /** Laundry shops have no stock: restocking, wastage and stock takes make no sense for them. */
@@ -55,6 +60,7 @@ export class StockService {
     const businessId = requireBusinessId(actor);
     await this.assertTracksStock(businessId);
     await this.assertProduct(businessId, dto.productId);
+    const branchId = await requireBranch(this.prisma, actor, businessId, dto.branchId);
 
     let kg = new Prisma.Decimal(dto.kg);
     if (kg.isZero()) throw new BadRequestException('kg cannot be zero');
@@ -66,6 +72,7 @@ export class StockService {
     const movement = await this.prisma.stockMovement.create({
       data: {
         businessId,
+        branchId,
         productId: dto.productId,
         type: dto.type as MovementType,
         kg,
@@ -93,9 +100,11 @@ export class StockService {
     const businessId = requireBusinessId(actor);
     await this.assertTracksStock(businessId);
     const product = await this.assertProduct(businessId, dto.productId);
+    const branchId = await requireBranch(this.prisma, actor, businessId, dto.branchId);
+    const mainId = await mainBranchId(this.prisma, businessId);
 
     const agg = await this.prisma.stockMovement.aggregate({
-      where: { businessId, productId: dto.productId },
+      where: { businessId, productId: dto.productId, ...inBranch(branchId, mainId) },
       _sum: { kg: true },
     });
     const expected = agg._sum.kg ?? ZERO;
@@ -106,6 +115,7 @@ export class StockService {
       const movement = await this.prisma.stockMovement.create({
         data: {
           businessId,
+          branchId,
           productId: dto.productId,
           type: MovementType.ADJUSTMENT,
           kg: variance,
@@ -132,11 +142,14 @@ export class StockService {
     };
   }
 
-  listMovements(actor: AuthUser, q: MovementsQueryDto) {
+  async listMovements(actor: AuthUser, q: MovementsQueryDto) {
     const businessId = requireBusinessId(actor);
+    const branchId = await resolveBranch(this.prisma, actor, businessId, q.branchId);
+    const mainId = branchId ? await mainBranchId(this.prisma, businessId) : null;
     return this.prisma.stockMovement.findMany({
       where: {
         businessId,
+        ...inBranch(branchId, mainId),
         productId: q.productId,
         createdAt: {
           gte: q.from ? new Date(q.from) : undefined,

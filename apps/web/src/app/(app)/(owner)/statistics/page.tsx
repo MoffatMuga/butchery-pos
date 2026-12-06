@@ -2,14 +2,14 @@ import type { Metadata } from 'next';
 import RangeTabs, { parseDays } from '@/components/RangeTabs';
 import StatsView from '@/components/StatsView';
 import { Notice, PageHeader } from '@/components/ui';
-import { apiSafe } from '@/lib/server';
+import { apiSafe, withBranch } from '@/lib/server';
 import type { DailyStats } from '@/lib/types';
 
 export const metadata: Metadata = { title: 'Statistics' };
 
 export default async function OwnerStatistics({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const days = parseDays((await searchParams).days);
-  const stats = await apiSafe<DailyStats>(`/stats/daily?days=${days}`);
+  const stats = await apiSafe<DailyStats>(await withBranch(`/stats/daily?days=${days}`));
 
   return (
     <>

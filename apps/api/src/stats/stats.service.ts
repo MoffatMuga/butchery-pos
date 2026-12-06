@@ -1,3 +1,4 @@
+import { inBranch, mainBranchId } from '../common/branch-scope';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { BusinessStatus, Prisma, Role } from '@prisma/client';
@@ -38,7 +39,9 @@ export class StatsService {
    * Sales per day for one business, or for every business combined when businessId is null.
    * Days are the shop's local days, and days without sales come back as zeros.
    */
-  async daily(businessId: string | null, daysInput?: number) {
+  async daily(businessId: string | null, daysInput?: number, branchId?: string) {
+    const mainId = branchId && businessId ? await mainBranchId(this.prisma, businessId) : null;
+    const isMain = !!branchId && branchId === mainId;
     const days = Math.min(Math.max(daysInput ?? DEFAULT_DAYS, 1), 180);
     const offset = this.offset;
     const { start, end, fromDate, toDate } = periodRange(days, offset);
@@ -58,9 +61,11 @@ export class StatsService {
     const endIso = end.toISOString();
     // A whole number of minutes from our own config, so it is safe to write straight into the SQL
     const offsetSql = Prisma.raw(String(Math.trunc(Number.isFinite(offset) ? offset : 180)));
-    const salesFilter = businessId ? Prisma.sql`AND s."businessId" = ${businessId}` : Prisma.empty;
+    const salesBranch = branchId ? (isMain ? Prisma.sql` AND (s."branchId" = ${branchId} OR s."branchId" IS NULL)` : Prisma.sql` AND s."branchId" = ${branchId}`) : Prisma.empty;
+    const expenseBranch = branchId ? (isMain ? Prisma.sql` AND (e."branchId" = ${branchId} OR e."branchId" IS NULL)` : Prisma.sql` AND e."branchId" = ${branchId}`) : Prisma.empty;
+    const salesFilter = businessId ? Prisma.sql`AND s."businessId" = ${businessId}${salesBranch}` : Prisma.empty;
 
-    const expenseFilter = businessId ? Prisma.sql`AND e."businessId" = ${businessId}` : Prisma.empty;
+    const expenseFilter = businessId ? Prisma.sql`AND e."businessId" = ${businessId}${expenseBranch}` : Prisma.empty;
 
     const [salesRows, kgRows, expenseRows] = await Promise.all([
       this.prisma.$queryRaw<SalesDayRow[]>(Prisma.sql`
@@ -102,7 +107,7 @@ export class StatsService {
     }));
     const daily = fillDays(fromDate, days, rows);
 
-    const saleWhere: Prisma.SaleWhereInput = { createdAt: { gte: start, lt: end }, ...(businessId ? { businessId } : {}) };
+    const saleWhere: Prisma.SaleWhereInput = { createdAt: { gte: start, lt: end }, ...(businessId ? { businessId } : {}), ...inBranch(branchId, mainId) };
 
     const [topItems, byBusinessRaw] = await Promise.all([
       this.prisma.saleItem.groupBy({

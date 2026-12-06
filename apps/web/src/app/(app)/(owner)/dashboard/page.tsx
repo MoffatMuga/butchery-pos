@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import DateFilter from '@/components/owner/DateFilter';
 import { EXPENSE_LABEL } from '@/lib/types';
 import { Card, EmptyState, KpiCard, Notice, PageHeader, Pill, SectionTitle, tdCls, thCls } from '@/components/ui';
-import { apiSafe, getSellByCount, getTracksStock, TZ_OFFSET } from '@/lib/server';
+import { apiSafe, getSellByCount, getTracksStock, TZ_OFFSET, withBranch } from '@/lib/server';
 import { fmtDayLong, fmtKes, fmtQty, fmtSignedKg, isDateParam, PAYMENT_LABEL, todayLocal } from '@/lib/format';
 import type { DaySummary } from '@/lib/types';
 
@@ -13,7 +13,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const date = isDateParam(sp.date) && sp.date <= today ? sp.date : today;
 
-  const res = await apiSafe<DaySummary>(`/dashboard/summary?date=${date}`);
+  const res = await apiSafe<DaySummary>(await withBranch(`/dashboard/summary?date=${date}`));
   const isToday = date === today;
   const tracksStock = await getTracksStock();
   const byCount = await getSellByCount();

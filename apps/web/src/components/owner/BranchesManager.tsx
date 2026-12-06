@@ -54,7 +54,7 @@ export default function BranchesManager({ branches }: { branches: BranchView[] }
             <button type="submit" disabled={busy} className={btnCls('primary')}>{busy ? 'Adding…' : 'Add branch'}</button>
           </div>
         </form>
-        <p className="mt-3 text-xs text-stone-500">Your subscription price depends on the number of active branches. Items, prices and stock are shared by all branches.</p>
+        <p className="mt-3 text-xs text-stone-500">Your subscription price depends on the number of active branches. Items are shared by all branches, but each branch has its own prices, stock, sales and statements. Pick a branch at the top of any page.</p>
         {error ? <div className="mt-3"><Notice tone="error">{error}</Notice></div> : null}
       </Card>
 

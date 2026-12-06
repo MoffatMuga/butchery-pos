@@ -11,7 +11,7 @@ export class DashboardController {
 
   /** GET /dashboard/summary?date=2026-11-24 (date is optional, defaults to today) */
   @Get('summary')
-  summary(@CurrentUser() user: AuthUser, @Query('date') date?: string) {
-    return this.dashboard.summary(user, date);
+  summary(@CurrentUser() user: AuthUser, @Query('date') date?: string, @Query('branchId') branchId?: string) {
+    return this.dashboard.summary(user, date, branchId);
   }
 }

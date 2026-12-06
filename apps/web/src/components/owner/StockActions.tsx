@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { btnCls, Card, inputCls, labelCls, Notice } from '@/components/ui';
-import { call } from '@/lib/client';
+import { call, selectedBranch } from '@/lib/client';
 import { fmtQty } from '@/lib/format';
 import type { StockRow } from '@/lib/types';
 
@@ -37,13 +37,14 @@ export default function StockActions({ stock, byCount = false }: { stock: StockR
     setResult(null);
     try {
       if (mode === 'movement') {
-        await call('POST', 'stock/movements', { productId, type, kg: Number(kg), note: note.trim() || undefined });
+        await call('POST', 'stock/movements', { productId, type, kg: Number(kg), note: note.trim() || undefined, ...(selectedBranch() ? { branchId: selectedBranch() } : {}) });
         setResult(<Notice tone="success">Saved. {selected?.name} stock updated.</Notice>);
       } else {
         const r = await call<{ expectedKg: number; countedKg: number; varianceKg: number; name: string }>('POST', 'stock/count', {
           productId,
           countedKg: Number(kg),
           note: note.trim() || undefined,
+          ...(selectedBranch() ? { branchId: selectedBranch() } : {}),
         });
         setResult(
           r.varianceKg === 0 ? (

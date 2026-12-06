@@ -46,6 +46,11 @@ export class PushDto {
 }
 
 export class PullQueryDto {
+  /** Owner only: which branch this is about */
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
+
   /** ISO time from the previous pull's serverTime. Leave out for a full download. */
   @IsOptional()
   @IsDateString()

@@ -12,6 +12,8 @@ import { ClosesService } from '../closes/closes.service';
 import { MpesaService } from '../mpesa/mpesa.service';
 import { PesapalService } from '../pesapal/pesapal.service';
 import { PullQueryDto, PushDto } from './sync.dto';
+import { mainBranchId, resolveBranch } from '../common/branch-scope';
+import { Role } from '@prisma/client';
 
 function reasonOf(e: unknown): string {
   if (e instanceof HttpException) {
@@ -118,13 +120,26 @@ export class SyncService {
     // Shops made before the starter items existed get them the first time their phone syncs
     await ensureBusinessDefaults(this.prisma, businessId);
 
+    // Which branch this phone is working in: the cashier's own, or the one the owner picked (else their own)
+    let branchId = await resolveBranch(this.prisma, actor, businessId, q.branchId);
+    if (!branchId) {
+      const me = await this.prisma.user.findUnique({ where: { id: actor.id }, select: { branchId: true } });
+      branchId = me?.branchId ?? (await mainBranchId(this.prisma, businessId));
+    }
+    const [branch, branches, prices] = await Promise.all([
+      this.prisma.branch.findUniqueOrThrow({ where: { id: branchId }, select: { id: true, name: true } }),
+      actor.role === Role.OWNER ? this.prisma.branch.findMany({ where: { businessId, active: true }, orderBy: { createdAt: 'asc' }, select: { id: true, name: true } }) : Promise.resolve([]),
+      this.prisma.branchPrice.findMany({ where: { branchId } }),
+    ]);
+    const ownPrice = new Map(prices.map((r) => [r.productId, r.pricePerKg]));
+
     const [business, products, stock, customers, mpesaEnabled, pesapalEnabled] = await Promise.all([
       this.prisma.business.findUniqueOrThrow({ where: { id: businessId }, select: { id: true, name: true, phone: true, address: true, receiptFooter: true, shopType: true, trialEndsAt: true, paidUntil: true } }),
       this.prisma.product.findMany({
         where: { businessId, ...(q.since ? { updatedAt: { gt: new Date(q.since) } } : {}) },
         orderBy: { name: 'asc' },
       }),
-      this.stock.remaining(businessId, true),
+      this.stock.remaining(businessId, true, branchId),
       this.customers.list(actor),
       this.mpesa.isEnabled(businessId),
       this.pesapal.isEnabled(businessId),
@@ -144,7 +159,9 @@ export class SyncService {
         sellByCount: sellByCount(business.shopType),
       },
       subscription: subscriptionOf(business),
-      products: products.map((p) => ({ id: p.id, name: p.name, pricePerKg: p.pricePerKg, active: p.active })),
+      branch,
+      branches,
+      products: products.map((p) => ({ id: p.id, name: p.name, pricePerKg: ownPrice.get(p.id) ?? p.pricePerKg, active: p.active })),
       stock: stock.map((s) => ({ productId: s.productId, remainingKg: s.remainingKg })),
       // everyone the shop sells to on credit, and what each owes as of this moment
       customers: customers.map((c) => ({ id: c.id, name: c.name, phone: c.phone, owed: c.owed })),

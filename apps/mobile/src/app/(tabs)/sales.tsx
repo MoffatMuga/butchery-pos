@@ -3,6 +3,7 @@ import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LineChart from '@/components/LineChart';
+import BranchBar from '@/components/BranchBar';
 import { Card, EmptyState, ScreenHeader, SyncBadge, T } from '@/components/ui';
 import { api, ApiError, DailyStatsResponse } from '@/lib/api';
 import { useSession } from '@/lib/session';
@@ -24,7 +25,7 @@ function short(date: string) {
 }
 
 export default function Sales() {
-  const { session, sync } = useSession();
+  const { session, sync, branchSel } = useSession();
   const insets = useSafeAreaInsets();
   const [days, setDays] = useState(30);
   const [metric, setMetric] = useState<Metric>('revenue');
@@ -38,7 +39,7 @@ export default function Sales() {
       if (!session) return;
       setLoading(true);
       try {
-        setData(await api.dailyStats(session.apiUrl, session.token, d));
+        setData(await api.dailyStats(session.apiUrl, session.token, d, branchSel));
         setError(null);
         setSelected(null);
       } catch (e) {
@@ -47,7 +48,7 @@ export default function Sales() {
         setLoading(false);
       }
     },
-    [session],
+    [session, branchSel],
   );
 
   useFocusEffect(
@@ -64,6 +65,7 @@ export default function Sales() {
   return (
     <View className="flex-1 bg-paper" style={{ paddingTop: insets.top }}>
       <ScreenHeader title="My sales" subtitle={session?.businessName} right={<SyncBadge />} />
+      <BranchBar />
       <ScrollView
         contentContainerClassName="px-4 pb-10 gap-3"
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => load(days)} tintColor="#B42318" />}

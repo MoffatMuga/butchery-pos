@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import DateFilter from '@/components/owner/DateFilter';
 import { Card, EmptyState, Notice, PageHeader, Pill } from '@/components/ui';
-import { apiSafe, getSellByCount, TZ_OFFSET } from '@/lib/server';
+import { apiSafe, getSellByCount, TZ_OFFSET, withBranch } from '@/lib/server';
 import { dayBoundsIso, fmtDateTime, fmtDayLong, fmtKes, fmtKg, fmtMoney, fmtQty, isDateParam, PAYMENT_LABEL, todayLocal } from '@/lib/format';
 import type { SaleListItem } from '@/lib/types';
 
@@ -14,7 +14,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
   const date = isDateParam(sp.date) && sp.date <= today ? sp.date : today;
   const { from, to } = dayBoundsIso(date, TZ_OFFSET);
 
-  const res = await apiSafe<SaleListItem[]>(`/sales?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&limit=500`);
+  const res = await apiSafe<SaleListItem[]>(await withBranch(`/sales?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&limit=500`));
   const total = res.data?.reduce((s, x) => s + x.total, 0) ?? 0;
 
   return (

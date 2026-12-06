@@ -40,6 +40,11 @@ export class SaleItemDto {
 }
 
 export class SaleDto {
+  /** Owner only: which branch this is about */
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
+
   /** Generated on the phone. This is what makes uploads safe to retry. */
   @IsUUID()
   id: string;
@@ -87,6 +92,11 @@ export class SaleDto {
 }
 
 export class SalesQueryDto {
+  /** Owner only: which branch this is about */
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
+
   @IsOptional()
   @IsDateString()
   from?: string;

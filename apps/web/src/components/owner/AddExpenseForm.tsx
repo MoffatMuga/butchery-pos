@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { btnCls, Card, inputCls, labelCls, Notice } from '@/components/ui';
-import { call } from '@/lib/client';
+import { call, selectedBranch } from '@/lib/client';
 import { EXPENSE_LABEL, type ExpenseCategory, type Product } from '@/lib/types';
 
 export default function AddExpenseForm({ products, tracksStock = true }: { products: Product[]; tracksStock?: boolean }) {
@@ -29,6 +29,7 @@ export default function AddExpenseForm({ products, tracksStock = true }: { produ
         category,
         amount: Number(amount),
         paidFromCash: fromCash,
+        ...(selectedBranch() ? { branchId: selectedBranch() } : {}),
         ...(description.trim() ? { description } : {}),
         ...(purchase && productId && kg ? { productId, kg: Number(kg) } : {}),
       });

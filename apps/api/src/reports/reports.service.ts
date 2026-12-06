@@ -1,3 +1,4 @@
+import { inBranch, mainBranchId } from '../common/branch-scope';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma, ShopType } from '@prisma/client';
@@ -39,7 +40,10 @@ export class ReportsService {
     return Number(this.config.get('BUSINESS_TZ_OFFSET_MINUTES') ?? 180);
   }
 
-  async statement(businessId: string, from: string, to: string): Promise<Statement> {
+  async statement(businessId: string, from: string, to: string, branchId?: string): Promise<Statement> {
+    const mainId = branchId ? await mainBranchId(this.prisma, businessId) : null;
+    const bw = inBranch(branchId, mainId);
+    const branch = branchId ? await this.prisma.branch.findUnique({ where: { id: branchId }, select: { name: true } }) : null;
     let start: Date;
     let end: Date;
     try {
@@ -61,11 +65,11 @@ export class ReportsService {
     const when = { gte: start, lt: end };
     const [sales, expenses, payments, closes] = await Promise.all([
       this.prisma.sale.findMany({
-        where: { businessId, createdAt: when },
+        where: { businessId, createdAt: when, ...bw },
         orderBy: { createdAt: 'asc' },
         include: { items: true, cashier: { select: { name: true } }, customer: { select: { name: true } } },
       }),
-      this.prisma.expense.findMany({ where: { businessId, createdAt: when }, select: { category: true, amount: true } }),
+      this.prisma.expense.findMany({ where: { businessId, createdAt: when, ...bw }, select: { category: true, amount: true } }),
       this.prisma.customerPayment.findMany({ where: { businessId, createdAt: when }, select: { amount: true, method: true } }),
       this.prisma.dayClose.findMany({
         where: { businessId, date: { gte: from, lte: to } },
@@ -131,7 +135,7 @@ export class ReportsService {
       .sort((a, b) => b.owed - a.owed);
 
     return {
-      business,
+      business: branch ? { ...business, name: `${business.name} · ${branch.name}` } : business,
       byCount,
       tracksStock: tracksStock(business.shopType),
       from,

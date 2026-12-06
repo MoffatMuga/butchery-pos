@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Download, FileText } from 'lucide-react';
+import { selectedBranch } from '@/lib/client';
 import { Card, Notice, btnCls, inputCls, labelCls } from '@/components/ui';
 
 const DAY_MS = 86_400_000;
@@ -43,7 +44,7 @@ export default function StatementPanel({ today }: { today: string }) {
     setError(null);
     setDone(null);
     try {
-      const res = await fetch(`/api/proxy/reports/statement?from=${from}&to=${to}`);
+      const res = await fetch(`/api/proxy/reports/statement?from=${from}&to=${to}${selectedBranch() ? `&branchId=${selectedBranch()}` : ''}`);
       if (!res.ok) {
         let msg = 'Could not create the statement. Please try again.';
         try {

@@ -12,8 +12,8 @@ export class StockController {
   /** Remaining kg per product. Cashiers can see this too. */
   @Roles(Role.OWNER, Role.EMPLOYEE)
   @Get()
-  remaining(@CurrentUser() user: AuthUser) {
-    return this.stock.getRemaining(user);
+  remaining(@CurrentUser() user: AuthUser, @Query('branchId') branchId?: string) {
+    return this.stock.getRemaining(user, branchId);
   }
 
   @Roles(Role.OWNER)

@@ -12,6 +12,7 @@ import { AuthUser, requireBusinessId } from '../auth/auth.types';
 import { isUniqueViolation } from '../common/audit';
 import { priceSale } from './sale-calc';
 import { SaleDto, SalesQueryDto } from './sales.dto';
+import { inBranch, mainBranchId, resolveBranch } from '../common/branch-scope';
 
 export type IngestResult = { status: 'created' | 'duplicate'; saleId: string };
 
@@ -100,7 +101,14 @@ export class SalesService {
       paymentRef = paymentRef || pay.receipt || undefined;
     }
 
-    const branchId = (await this.prisma.user.findUnique({ where: { id: cashierId }, select: { branchId: true } }))?.branchId ?? null;
+    // The branch: the cashier's own. An owner selling from their phone says which branch they are working in.
+    let branchId = (await this.prisma.user.findUnique({ where: { id: cashierId }, select: { branchId: true } }))?.branchId ?? null;
+    if (dto.branchId && actor.role === Role.OWNER) {
+      const ok = await this.prisma.branch.findFirst({ where: { id: dto.branchId, businessId }, select: { id: true } });
+      if (!ok) throw new BadRequestException('Unknown branch');
+      branchId = ok.id;
+    }
+    if (!branchId) branchId = await mainBranchId(this.prisma, businessId);
 
     try {
       await this.prisma.$transaction(async (tx) => {
@@ -134,6 +142,7 @@ export class SalesService {
         if (trackStock) await tx.stockMovement.createMany({
           data: lines.map((l) => ({
             businessId,
+            branchId,
             productId: l.productId,
             type: MovementType.SALE,
             kg: l.weightKg.neg(),
@@ -155,14 +164,17 @@ export class SalesService {
     }
   }
 
-  list(actor: AuthUser, q: SalesQueryDto) {
+  async list(actor: AuthUser, q: SalesQueryDto) {
     const businessId = requireBusinessId(actor);
+    const branchId = await resolveBranch(this.prisma, actor, businessId, q.branchId);
+    const mainId = branchId && actor.role === Role.OWNER ? await mainBranchId(this.prisma, businessId) : null;
     // Cashiers only ever see their own sales
     const cashierId = actor.role === Role.EMPLOYEE ? actor.id : q.cashierId;
     return this.prisma.sale.findMany({
       where: {
         businessId,
         cashierId,
+        ...(actor.role === Role.OWNER ? inBranch(branchId, mainId) : {}),
         createdAt: {
           gte: q.from ? new Date(q.from) : undefined,
           lte: q.to ? new Date(q.to) : undefined,
@@ -173,6 +185,7 @@ export class SalesService {
         cashier: { select: { name: true } },
         device: { select: { code: true } },
         customer: { select: { id: true, name: true } },
+        branch: { select: { name: true } },
       },
       orderBy: { createdAt: 'desc' },
       take: q.limit ?? 100,

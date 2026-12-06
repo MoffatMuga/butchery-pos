@@ -4,19 +4,53 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser, requireBusinessId } from '../auth/auth.types';
 import { audit, isUniqueViolation } from '../common/audit';
 import { CreateProductDto, UpdateProductDto } from './products.dto';
+import { requireBranch, resolveBranch } from '../common/branch-scope';
 
 @Injectable()
 export class ProductsService {
   constructor(private prisma: PrismaService) {}
 
   /** Employees only ever see active products. Owners can ask for everything. */
-  list(actor: AuthUser, includeInactive: boolean) {
+  async list(actor: AuthUser, includeInactive: boolean, branchId?: string) {
     const businessId = requireBusinessId(actor);
     const all = includeInactive && actor.role === Role.OWNER;
-    return this.prisma.product.findMany({
+    const products = await this.prisma.product.findMany({
       where: { businessId, ...(all ? {} : { active: true }) },
       orderBy: { name: 'asc' },
     });
+    // With a branch, each item carries that branch's own price when it has one
+    const branch = await resolveBranch(this.prisma, actor, businessId, branchId);
+    if (!branch) return products.map((p) => ({ ...p, defaultPrice: p.pricePerKg, branchPrice: false }));
+    const own = await this.prisma.branchPrice.findMany({ where: { branchId: branch } });
+    const byProduct = new Map(own.map((r) => [r.productId, r.pricePerKg]));
+    return products.map((p) => ({ ...p, defaultPrice: p.pricePerKg, pricePerKg: byProduct.get(p.id) ?? p.pricePerKg, branchPrice: byProduct.has(p.id) }));
+  }
+
+  /** The price one branch charges for an item. The item's normal price stays for every other branch. */
+  async setBranchPrice(actor: AuthUser, id: string, branchId: string, pricePerKg: number) {
+    const businessId = requireBusinessId(actor);
+    const branch = await requireBranch(this.prisma, actor, businessId, branchId);
+    const product = await this.prisma.product.findFirst({ where: { id, businessId } });
+    if (!product) throw new NotFoundException('Product not found');
+    if (!product.priceSet) throw new BadRequestException('Set the normal price for this item first (choose All branches), then adjust it per branch.');
+    await this.prisma.branchPrice.upsert({
+      where: { branchId_productId: { branchId: branch, productId: id } },
+      create: { branchId: branch, productId: id, pricePerKg },
+      update: { pricePerKg },
+    });
+    // phones only download items that changed, so mark it changed
+    await this.prisma.product.update({ where: { id }, data: { updatedAt: new Date() } });
+    await audit(this.prisma, { businessId, userId: actor.id, action: 'product.branch_price', entity: 'product', entityId: id, meta: { branchId: branch, pricePerKg } });
+    return { productId: id, branchId: branch, pricePerKg };
+  }
+
+  /** Back to the normal price for that branch. */
+  async clearBranchPrice(actor: AuthUser, id: string, branchId: string) {
+    const businessId = requireBusinessId(actor);
+    const branch = await requireBranch(this.prisma, actor, businessId, branchId);
+    await this.prisma.branchPrice.deleteMany({ where: { branchId: branch, productId: id, product: { businessId } } });
+    await this.prisma.product.updateMany({ where: { id, businessId }, data: { updatedAt: new Date() } });
+    return { ok: true };
   }
 
   async create(actor: AuthUser, dto: CreateProductDto) {

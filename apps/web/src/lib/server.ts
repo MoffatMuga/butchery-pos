@@ -95,3 +95,19 @@ export async function getSellByCount(): Promise<boolean> {
   const me = await apiSafe<{ sellByCount?: boolean }>('/auth/me');
   return me.error === null ? me.data.sellByCount === true : false;
 }
+
+export const BRANCH_COOKIE = 'bp_branch';
+
+/** The branch the owner picked at the top of the page. Empty means all branches. */
+export async function getBranchSel(): Promise<string> {
+  const jar = await cookies();
+  const v = jar.get(BRANCH_COOKIE)?.value ?? '';
+  return /^[0-9a-f-]{36}$/i.test(v) ? v : '';
+}
+
+/** Adds the picked branch to an API path. */
+export async function withBranch(path: string): Promise<string> {
+  const id = await getBranchSel();
+  if (!id) return path;
+  return path + (path.includes('?') ? '&' : '?') + 'branchId=' + id;
+}

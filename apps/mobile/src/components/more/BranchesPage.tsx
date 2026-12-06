@@ -112,7 +112,7 @@ export default function BranchesPage() {
             />
           </Card>
         ))}
-        <T className="text-xs text-stone-500 mt-2">To put a cashier at a branch, open More, then Cashiers, and tap a branch under their name. Items, prices and stock are shared by all branches.</T>
+        <T className="text-xs text-stone-500 mt-2">To put a cashier at a branch, open More, then Cashiers, and tap a branch under their name. Each branch has its own prices, stock, sales and statements. Pick a branch at the top of Sell, Stock, Items and prices, My sales or Statements.</T>
       </ScrollView>
     </View>
   );

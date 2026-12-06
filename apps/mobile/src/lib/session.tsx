@@ -49,6 +49,11 @@ interface Ctx {
   retryRejected: () => Promise<void>;
   refreshCounts: () => Promise<void>;
   bumpData: () => void;
+  /** owners with more than one branch: every active branch, the one chosen (null = all branches), and the branch this phone sells for */
+  branches: { id: string; name: string }[];
+  branchSel: string | null;
+  sellBranch: { id: string; name: string } | null;
+  chooseBranch: (id: string | null) => Promise<string | null>;
 }
 
 const SessionContext = createContext<Ctx | null>(null);
@@ -74,6 +79,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [savedApiUrl, setSavedApiUrl] = useState<string>(process.env.EXPO_PUBLIC_API_URL ?? '');
   const [dataVersion, setDataVersion] = useState(0);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
+  const [branches, setBranches] = useState<{ id: string; name: string }[]>([]);
+  const [branchSel, setBranchSelState] = useState<string | null>(null);
+  const [sellBranch, setSellBranch] = useState<{ id: string; name: string } | null>(null);
   const [sync, setSync] = useState<SyncState>({
     reachable: null,
     syncing: false,
@@ -97,6 +105,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     try {
       const raw = await kvGet('subscription');
       setSubscription(raw ? (JSON.parse(raw) as Subscription | null) : null);
+      const [b, cur, sel] = await Promise.all([kvGet('branches'), kvGet('branch'), kvGet('branch_sel')]);
+      setBranches(b ? (JSON.parse(b) as { id: string; name: string }[]) : []);
+      setSellBranch(cur ? (JSON.parse(cur) as { id: string; name: string } | null) : null);
+      setBranchSelState(sel || null);
     } catch {
       /* keep what we had */
     }
@@ -240,7 +252,29 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await finishLogin(apiUrl, res);
   }, [finishLogin]);
 
+  /** Owner: switch the branch they work in. Waiting sales upload first, so each is recorded under the branch it was made in. */
+  const chooseBranch = useCallback(
+    async (id: string | null): Promise<string | null> => {
+      const s = sessionRef.current;
+      if (!s) return null;
+      try {
+        await syncNow({ apiUrl: s.apiUrl, token: s.token, deviceId: s.deviceId });
+      } catch {
+        /* checked below */
+      }
+      const c = await countByStatus();
+      if (c.pending > 0) return 'Some sales have not uploaded yet. Connect to the internet and try again, so they are counted for the right branch.';
+      await kvSet('branch_sel', id ?? '');
+      setBranchSelState(id);
+      await runSync();
+      return null;
+    },
+    [runSync],
+  );
+
   const logout = useCallback(async () => {
+    await kvSet('branch_sel', '');
+    setBranchSelState(null);
     // Local sales stay in the phone's database; only the login is removed.
     await SecureStore.deleteItemAsync(SESSION_KEY);
     setSession(null);
@@ -265,8 +299,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       },
       refreshCounts,
       bumpData,
+      branches,
+      branchSel,
+      sellBranch,
+      chooseBranch,
     }),
-    [ready, session, savedApiUrl, sync, dataVersion, subscription, login, register, logout, runSync, refreshCounts, bumpData],
+    [ready, session, savedApiUrl, sync, dataVersion, subscription, login, register, logout, runSync, refreshCounts, bumpData, branches, branchSel, sellBranch, chooseBranch],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
