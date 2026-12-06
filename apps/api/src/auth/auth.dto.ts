@@ -42,10 +42,11 @@ export class RegisterDto {
   shopType: ShopType;
 
   /** Town or area of the shop, for example Homa Bay town */
+  @IsOptional()
   @Transform(clean)
   @IsString()
   @Length(2, 80)
-  location: string;
+  location?: string;
 
   @Transform(clean)
   @IsString()

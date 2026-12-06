@@ -25,6 +25,7 @@ export default function Signup() {
   const insets = useSafeAreaInsets();
   const [shopType, setShopType] = useState('BUTCHERY');
   const [shopName, setShopName] = useState('');
+  const [location, setLocation] = useState('');
   const [ownerName, setOwnerName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
@@ -34,7 +35,7 @@ export default function Signup() {
   const [error, setError] = useState<string | null>(null);
 
   const strong = password.length >= 8 && /[A-Za-z]/.test(password) && /\d/.test(password);
-  const ready = shopName.trim() && ownerName.trim() && phone.trim().length >= 9 && strong && confirm === password && accept;
+  const ready = shopName.trim() && location.trim().length >= 2 && ownerName.trim() && phone.trim().length >= 9 && strong && confirm === password && accept;
 
   async function submit() {
     setError(null);
@@ -43,6 +44,7 @@ export default function Signup() {
       await register(API_URL, {
         shopName: shopName.trim(),
         shopType,
+        location: location.trim(),
         ownerName: ownerName.trim(),
         phone: phone.trim(),
         password,
@@ -88,6 +90,11 @@ export default function Signup() {
           Shop name
         </T>
         <TextInput value={shopName} onChangeText={setShopName} placeholder="e.g. Mama Achieng Butchery" placeholderTextColor="#A8A29E" maxLength={60} className={input} />
+
+        <T weight="medium" className={label}>
+          Shop location
+        </T>
+        <TextInput value={location} onChangeText={setLocation} placeholder="Town or area, e.g. Homa Bay town" placeholderTextColor="#A8A29E" maxLength={80} className={input} />
 
         <T weight="medium" className={label}>
           Your name

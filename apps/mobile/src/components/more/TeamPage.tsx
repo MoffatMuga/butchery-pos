@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, EmptyState, Pill, ScreenHeader, T } from '@/components/ui';
-import { api, TeamMember } from '@/lib/api';
+import { Pressable } from 'react-native';
+import { api, BranchView, TeamMember } from '@/lib/api';
 import { useKeyboardHeight } from '@/lib/keyboard';
 import { useSession } from '@/lib/session';
 
@@ -21,6 +22,8 @@ export default function TeamPage() {
   const { session } = useSession();
   const kb = useKeyboardHeight();
   const [team, setTeam] = useState<TeamMember[] | null>(null);
+  const [branches, setBranches] = useState<BranchView[]>([]);
+  const [branchId, setBranchId] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -32,6 +35,7 @@ export default function TeamPage() {
     if (!session) return;
     try {
       setTeam((await api.team(session.apiUrl, session.token)).filter((u) => u.role === 'EMPLOYEE'));
+      setBranches((await api.branches(session.apiUrl, session.token)).filter((b) => b.active));
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not load. You need internet for this page.');
@@ -63,7 +67,7 @@ export default function TeamPage() {
     if (!session) return;
     const pw = password;
     const ok = await run(
-      () => api.addCashier(session.apiUrl, session.token, { name: name.trim(), phone: phone.trim(), password: pw }),
+      () => api.addCashier(session.apiUrl, session.token, { name: name.trim(), phone: phone.trim(), password: pw, branchId }),
       `Added ${name.trim()}. Tell them: phone ${phone.trim()}, password ${pw}. They can change it under More → Change password.`,
     );
     if (ok) {
@@ -98,6 +102,18 @@ export default function TeamPage() {
           />
           <TextInput value={password} onChangeText={setPassword} placeholder="Password" placeholderTextColor="#A8A29E" autoCapitalize="none" className={`${input} mt-2`} />
           <T className="text-xs text-stone-500 mt-1.5">At least 8 characters with a letter and a number. We made one for you; change it if you like.</T>
+          {branches.length > 1 ? (
+            <View className="mt-3">
+              <T className="text-xs text-stone-500 mb-1.5">Works at</T>
+              <View className="flex-row flex-wrap gap-2">
+                {branches.map((b) => (
+                  <Pressable key={b.id} onPress={() => setBranchId(b.id)} className={`rounded-full border px-3.5 py-2 ${branchId === b.id ? 'bg-brand-600 border-brand-600' : 'bg-white border-stone-300'}`}>
+                    <T className={`text-sm ${branchId === b.id ? 'text-white' : 'text-ink'}`}>{b.name}</T>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          ) : null}
           <Button title="Add cashier" onPress={add} loading={busy} disabled={!name.trim() || phone.trim().length < 9 || password.length < 8} className="mt-3" />
         </Card>
 
@@ -123,6 +139,15 @@ export default function TeamPage() {
               <View className="flex-1 pr-2">
                 <T weight="semibold">{u.name}</T>
                 <T className="text-xs text-stone-500">{u.phone}</T>
+                {branches.length > 1 ? (
+                  <View className="flex-row flex-wrap gap-1.5 mt-2">
+                    {branches.map((b) => (
+                      <Pressable key={b.id} disabled={busy} onPress={() => run(() => api.updateCashier(session!.apiUrl, session!.token, u.id, { branchId: b.id }))} className={`rounded-full border px-3 py-1.5 ${u.branchId === b.id ? 'bg-brand-600 border-brand-600' : 'bg-white border-stone-300'}`}>
+                        <T className={`text-xs ${u.branchId === b.id ? 'text-white' : 'text-ink'}`}>{b.name}</T>
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : null}
               </View>
               <Pill label={u.active ? 'Active' : 'Switched off'} tone={u.active ? 'green' : 'gray'} />
             </View>

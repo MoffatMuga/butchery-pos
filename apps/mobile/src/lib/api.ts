@@ -88,10 +88,47 @@ export interface LoginResponse {
 export interface RegisterInput {
   shopName: string;
   shopType: string;
+  location: string;
   ownerName: string;
   phone: string;
   password: string;
   acceptTerms: boolean;
+}
+
+export interface BranchView {
+  id: string;
+  name: string;
+  location: string | null;
+  active: boolean;
+  sales7d: number;
+  count7d: number;
+  people: number;
+}
+
+export interface PlanQuote {
+  amount: number;
+  days: number;
+  branches: number;
+}
+
+export interface SubscriptionRequestView {
+  id: string;
+  period: 'MONTHLY' | 'YEARLY';
+  amount: number;
+  days: number;
+  mpesaCode: string;
+  status: 'PENDING' | 'CONFIRMED' | 'REJECTED';
+  note: string | null;
+  createdAt: string;
+}
+
+export interface SubscriptionOverview {
+  subscription: Subscription;
+  branches: number;
+  monthly: PlanQuote;
+  yearly: PlanQuote & { saves: number };
+  payTo: string | null;
+  requests: SubscriptionRequestView[];
 }
 
 export interface TeamMember {
@@ -100,6 +137,7 @@ export interface TeamMember {
   phone: string;
   role: 'OWNER' | 'EMPLOYEE' | 'SUPER_ADMIN';
   active: boolean;
+  branchId?: string | null;
 }
 
 export interface ManagedProduct {
@@ -226,10 +264,17 @@ export const api = {
   // ---- the owner's shop management (needs internet) ----
   statement: (baseUrl: string, token: string, from: string, to: string) =>
     request<{ filename: string; base64: string }>(baseUrl, 'GET', `/reports/statement?from=${from}&to=${to}&encoding=base64`, { token, timeoutMs: 60000 }),
+  branches: (baseUrl: string, token: string) => request<BranchView[]>(baseUrl, 'GET', '/branches', { token }),
+  addBranch: (baseUrl: string, token: string, body: { name: string; location?: string }) => request<BranchView>(baseUrl, 'POST', '/branches', { token, body }),
+  updateBranch: (baseUrl: string, token: string, id: string, body: { name?: string; location?: string; active?: boolean }) =>
+    request<BranchView>(baseUrl, 'PATCH', `/branches/${id}`, { token, body }),
+  subscriptionOverview: (baseUrl: string, token: string) => request<SubscriptionOverview>(baseUrl, 'GET', '/subscription', { token }),
+  requestSubscription: (baseUrl: string, token: string, body: { period: 'MONTHLY' | 'YEARLY'; mpesaCode: string }) =>
+    request<{ id: string; status: string; amount: number }>(baseUrl, 'POST', '/subscription/requests', { token, body }),
   team: (baseUrl: string, token: string) => request<TeamMember[]>(baseUrl, 'GET', '/users', { token }),
-  addCashier: (baseUrl: string, token: string, body: { name: string; phone: string; password: string }) =>
+  addCashier: (baseUrl: string, token: string, body: { name: string; phone: string; password: string; branchId?: string }) =>
     request<TeamMember>(baseUrl, 'POST', '/users', { token, body }),
-  updateCashier: (baseUrl: string, token: string, id: string, body: { active?: boolean; password?: string }) =>
+  updateCashier: (baseUrl: string, token: string, id: string, body: { active?: boolean; password?: string; branchId?: string }) =>
     request<TeamMember>(baseUrl, 'PATCH', `/users/${id}`, { token, body }),
 
   products: (baseUrl: string, token: string) => request<ManagedProduct[]>(baseUrl, 'GET', '/products?includeInactive=true', { token }),

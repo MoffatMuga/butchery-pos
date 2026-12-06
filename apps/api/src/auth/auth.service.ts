@@ -74,7 +74,7 @@ export class AuthService {
           data: {
             name: dto.shopName,
             shopType: dto.shopType,
-            location: dto.location,
+            location: dto.location ?? null,
             trialEndsAt: addDays(now, TRIAL_DAYS),
             termsAcceptedAt: now,
           },
@@ -89,7 +89,7 @@ export class AuthService {
           },
           include: { business: { select: BUSINESS_SELECT } },
         });
-        const branch = await tx.branch.create({ data: { businessId: business.id, name: 'Main branch', location: dto.location } });
+        const branch = await tx.branch.create({ data: { businessId: business.id, name: 'Main branch', location: dto.location ?? null } });
         await tx.user.update({ where: { id: owner.id }, data: { branchId: branch.id } });
         await ensureBusinessDefaults(tx, business.id, dto.shopType);
         await audit(tx, { businessId: business.id, userId: owner.id, action: 'business.signup', entity: 'business', entityId: business.id, meta: { shopType: dto.shopType } });

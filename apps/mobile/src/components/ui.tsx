@@ -88,15 +88,20 @@ const SUPPORT_PHONE = process.env.EXPO_PUBLIC_SUPPORT_PHONE ?? '';
 
 /** Tells the owner (and cashiers) when the free trial is nearly over, or the shop has to renew. Silent otherwise. */
 export function TrialBanner() {
-  const { subscription } = useSession();
+  const { subscription, session } = useSession();
   if (!subscription) return null;
   const { state, daysLeft } = subscription;
+  const owner = session?.user.role === 'OWNER';
+  const how = owner ? ' Open More, then Subscription, to subscribe.' : ' Ask the owner to renew.';
   let text: string | null = null;
   let tone = 'bg-amber-50 border-amber-200 text-amber-900';
-  if (state === 'TRIAL' && daysLeft !== null && daysLeft <= 5) text = daysLeft <= 0 ? 'Your free trial ends today.' : `Your free trial ends in ${daysLeft} day${daysLeft === 1 ? '' : 's'}.`;
-  else if (state === 'GRACE') text = 'Your plan has ended. Renew now to keep selling.';
+  if (state === 'TRIAL' && daysLeft !== null) {
+    text = daysLeft <= 0 ? `You are on the free trial, which ends today.${how}` : `You are on the free trial: ${daysLeft} day${daysLeft === 1 ? '' : 's'} left.${how}`;
+    if (daysLeft > 5) tone = 'bg-sky-50 border-sky-200 text-sky-900';
+  } else if (state === 'ACTIVE' && daysLeft !== null && daysLeft <= 5) text = `Your plan ends in ${daysLeft} day${daysLeft === 1 ? '' : 's'}.${how}`;
+  else if (state === 'GRACE') text = `Your plan has ended. Renew now to keep selling.${how}`;
   else if (state === 'EXPIRED') {
-    text = 'Your plan has ended. Selling is switched off until you renew.';
+    text = `Your plan has ended. Selling is switched off until you renew.${how}`;
     tone = 'bg-red-50 border-red-200 text-red-900';
   }
   if (!text) return null;
@@ -104,7 +109,7 @@ export function TrialBanner() {
     <View className={`mx-4 mb-2 rounded-xl border px-3 py-2 ${tone.split(' ').slice(0, 2).join(' ')}`}>
       <T className={`text-xs ${tone.split(' ')[2]}`}>
         {text}
-        {SUPPORT_PHONE ? ` To renew, call or WhatsApp ${SUPPORT_PHONE}.` : ' Contact support to renew.'}
+        {SUPPORT_PHONE ? ` Help: ${SUPPORT_PHONE}.` : ''}
       </T>
     </View>
   );
