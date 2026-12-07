@@ -50,9 +50,6 @@ export class RegisterDto {
   @Length(2, 80)
   location?: string;
 
-  @Transform(clean)
-  @IsString()
-  @Length(2, 60)
   /** Used to confirm the account and to reset the password */
   @IsOptional()
   @Transform(lower)
@@ -60,6 +57,9 @@ export class RegisterDto {
   @MaxLength(120)
   email?: string;
 
+  @Transform(clean)
+  @IsString()
+  @Length(2, 60)
   ownerName: string;
 
   @IsString()
