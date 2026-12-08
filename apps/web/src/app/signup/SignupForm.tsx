@@ -82,7 +82,7 @@ export default function SignupForm() {
       <div>
         <label htmlFor="semail" className={labelCls}>Your email</label>
         <input id="semail" type="email" autoComplete="email" className={inputCls} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@gmail.com" required maxLength={120} />
-        <p className="mt-1 text-xs text-stone-500">We send a code to confirm it. You need it if you forget your password.</p>
+        <p className="mt-1 text-xs text-stone-500">You need it to reset your password. You can confirm it later in Settings.</p>
       </div>
       <div>
         <label htmlFor="sphone" className={labelCls}>Phone number (your login)</label>

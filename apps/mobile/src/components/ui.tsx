@@ -123,7 +123,7 @@ export function EmailBanner() {
   if (session?.user.role !== 'OWNER' || confirmed !== false) return null;
   return (
     <View className="mx-4 mb-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2">
-      <T className="text-xs text-amber-900">Confirm your email so you can reset your password if you forget it. Open More, then Password and email.</T>
+      <T className="text-xs text-amber-900">Confirm your email so you can reset your password if you forget it. Open More, then Password and email, and tap Send me a code.</T>
     </View>
   );
 }

@@ -7,7 +7,7 @@ import { call } from '@/lib/client';
 import { fmtKes } from '@/lib/format';
 import type { BranchView } from '@/lib/types';
 
-export default function BranchesManager({ branches }: { branches: BranchView[] }) {
+export default function BranchesManager({ branches, canAdd = true }: { branches: BranchView[]; canAdd?: boolean }) {
   const router = useRouter();
   const [name, setName] = useState('');
   const [location, setLocation] = useState('');
@@ -39,6 +39,14 @@ export default function BranchesManager({ branches }: { branches: BranchView[] }
 
   return (
     <>
+      {!canAdd ? (
+        <Card className="p-5">
+          <h2 className="text-base font-semibold">Add more branches</h2>
+          <p className="mt-1 text-sm text-stone-600">Extra branches are part of a paid plan, so they are not available on the free trial. Open Subscription, pay, and then you can add them.</p>
+          <a href="/subscription" className={`${btnCls('primary')} mt-3 inline-block`}>Go to Subscription</a>
+          {error ? <div className="mt-3"><Notice tone="error">{error}</Notice></div> : null}
+        </Card>
+      ) : (
       <Card className="p-5">
         <h2 className="mb-4 text-base font-semibold">Add a branch</h2>
         <form onSubmit={add} className="grid gap-3 sm:grid-cols-3">
@@ -54,9 +62,10 @@ export default function BranchesManager({ branches }: { branches: BranchView[] }
             <button type="submit" disabled={busy} className={btnCls('primary')}>{busy ? 'Adding…' : 'Add branch'}</button>
           </div>
         </form>
-        <p className="mt-3 text-xs text-stone-500">Your subscription price depends on the number of active branches. Items are shared by all branches, but each branch has its own prices, stock, sales and statements. Pick a branch at the top of any page.</p>
+        <p className="mt-3 text-xs text-stone-500">Extra branches are part of a paid plan. Your price depends on the number of active branches. Items are shared by all branches, but each branch has its own prices, stock, sales and statements. Pick a branch at the top of any page.</p>
         {error ? <div className="mt-3"><Notice tone="error">{error}</Notice></div> : null}
       </Card>
+      )}
 
       <Card className="mt-4 overflow-hidden">
         {branches.length === 0 ? (
@@ -74,9 +83,12 @@ export default function BranchesManager({ branches }: { branches: BranchView[] }
                   <div className="text-xs text-stone-500">{b.count7d} sales, last 7 days</div>
                 </div>
                 <div className="flex items-center gap-2">
-                  {b.active ? <Pill tone="green">Active</Pill> : <Pill tone="gray">Switched off</Pill>}
-                  <button disabled={busy} className={btnCls('secondary', true)} onClick={() => run(() => call('PATCH', `branches/${b.id}`, { active: !b.active }))}>
-                    {b.active ? 'Switch off' : 'Switch on'}
+                  {b.active ? <Pill tone="green">Active</Pill> : <Pill tone="gray">Removed</Pill>}
+                  <button disabled={busy} className={btnCls('secondary', true)} onClick={() => {
+                    if (b.active && !confirm(`Remove ${b.name}? Cashiers at this branch cannot sign in until you move them to another branch. Its sales stay in your reports, and you can bring it back later.`)) return;
+                    void run(() => call('PATCH', `branches/${b.id}`, { active: !b.active }));
+                  }}>
+                    {b.active ? 'Remove branch' : 'Bring back'}
                   </button>
                 </div>
               </li>

@@ -168,6 +168,8 @@ export interface SubscriptionRequestView {
 
 export interface SubscriptionOverview {
   subscription: Subscription;
+  /** false while on the free trial or after it ends: extra branches need a paid plan */
+  canAddBranch?: boolean;
   branches: number;
   monthly: PlanQuote;
   yearly: PlanQuote & { saves: number };

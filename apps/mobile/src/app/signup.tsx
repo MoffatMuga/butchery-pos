@@ -107,7 +107,7 @@ export default function Signup() {
           Your email
         </T>
         <TextInput value={email} onChangeText={setEmail} placeholder="you@gmail.com" placeholderTextColor="#A8A29E" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} maxLength={120} className={input} />
-        <T className="text-xs text-stone-500 mt-1.5">We send a code to confirm it. You will need it if you forget your password.</T>
+        <T className="text-xs text-stone-500 mt-1.5">You will need it to reset your password. You can confirm it later from More, then Password and email.</T>
 
         <T weight="medium" className={label}>
           Your phone number

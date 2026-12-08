@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser, requireBusinessId } from '../auth/auth.types';
 import { audit, isUniqueViolation } from '../common/audit';
 import { subscriptionOf } from '../common/subscription';
+import { demoPhones, mayAddBranch } from '../common/branch-plan';
 import { monthlyPrice, quote } from '../common/plans';
 import { BusinessesService } from '../businesses/businesses.service';
 import { SubscriptionRequestDto } from './subscription.dto';
@@ -25,11 +26,14 @@ export class SubscriptionService {
     const businessId = requireBusinessId(actor);
     const b = await this.prisma.business.findUniqueOrThrow({ where: { id: businessId }, select: { trialEndsAt: true, paidUntil: true } });
     const branches = await this.branchCount(businessId);
+    const owners = await this.prisma.user.findMany({ where: { businessId, role: 'OWNER' }, select: { phone: true } });
+    const canAddBranch = mayAddBranch(b, owners.map((o) => o.phone), demoPhones(this.config.get<string>('BRANCH_DEMO_PHONES')));
     const monthly = quote(branches, 'MONTHLY');
     const yearly = quote(branches, 'YEARLY');
     const requests = await this.prisma.subscriptionRequest.findMany({ where: { businessId }, orderBy: { createdAt: 'desc' }, take: 10 });
     return {
       subscription: subscriptionOf(b),
+      canAddBranch,
       branches,
       monthly,
       yearly: { ...yearly, saves: monthlyPrice(branches) * 12 - yearly.amount },

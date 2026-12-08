@@ -30,7 +30,7 @@ export class AuthService {
   async login(phone: string, password: string) {
     const user = await this.prisma.user.findUnique({
       where: { phone: normalizePhone(phone) },
-      include: { business: { select: BUSINESS_SELECT } },
+      include: { business: { select: BUSINESS_SELECT }, branch: { select: { active: true } } },
     });
 
     if (user?.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
@@ -45,6 +45,9 @@ export class AuthService {
     }
     if (user.business?.status === BusinessStatus.SUSPENDED) {
       throw new ForbiddenException('This business is suspended. Contact support.');
+    }
+    if (user.role === Role.EMPLOYEE && user.branch && !user.branch.active) {
+      throw new ForbiddenException('Your branch has been closed. Ask the owner to move you to another branch.');
     }
     if (user.failedLogins > 0 || user.lockedUntil) {
       await this.prisma.user.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: null } });
@@ -101,7 +104,6 @@ export class AuthService {
         await audit(tx, { businessId: business.id, userId: owner.id, action: 'business.signup', entity: 'business', entityId: business.id, meta: { shopType: dto.shopType } });
         return owner;
       });
-      await this.emailAuth.afterSignup({ id: user.id, email: dto.email ?? null });
       return this.session(user);
     } catch (e) {
       if (isUniqueViolation(e)) throw new ConflictException('That phone number is already registered. Sign in instead.');

@@ -49,11 +49,6 @@ export class EmailAuthService {
     await this.prisma.emailCode.updateMany({ where: { userId, purpose, usedAt: null }, data: { usedAt: new Date() } });
   }
 
-  /** Right after signup: emails the first confirmation code. Failure is not fatal; they can ask again. */
-  async afterSignup(user: { id: string; email: string | null }) {
-    if (user.email) await this.issue({ id: user.id, email: user.email }, 'VERIFY', true).catch(() => false);
-  }
-
   /** Signed-in owner: set or change the email if given, then email a confirmation code. */
   async sendVerification(userId: string, email?: string) {
     const me = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
