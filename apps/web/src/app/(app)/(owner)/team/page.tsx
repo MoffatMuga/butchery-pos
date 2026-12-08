@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import AddEmployeeForm from '@/components/owner/AddEmployeeForm';
+import BranchMove from '@/components/owner/BranchMove';
 import UserActions from '@/components/UserActions';
 import { Card, EmptyState, Notice, PageHeader, Pill, SectionTitle, tdCls, thCls } from '@/components/ui';
 import { apiSafe } from '@/lib/server';
@@ -11,7 +12,6 @@ export const metadata: Metadata = { title: 'Team' };
 export default async function TeamPage() {
   const [res, br] = await Promise.all([apiSafe<TeamUser[]>('/users'), apiSafe<BranchView[]>('/branches')]);
   const branches = br.error === null ? br.data.filter((b) => b.active) : [];
-  const branchName = (id?: string | null) => branches.find((b) => b.id === id)?.name ?? '';
   const cashiers = res.data?.filter((u) => u.role === 'EMPLOYEE') ?? [];
   const owners = res.data?.filter((u) => u.role === 'OWNER') ?? [];
 
@@ -35,7 +35,7 @@ export default async function TeamPage() {
                     <tr>
                       <th className={thCls}>Name</th>
                       <th className={thCls}>Phone (login)</th>
-                      {branches.length > 1 ? <th className={thCls}>Branch</th> : null}
+                      <th className={thCls}>Branch</th>
                       <th className={thCls}>Status</th>
                       <th className={thCls}>Added</th>
                       <th className={`${thCls} text-right`}>Actions</th>
@@ -46,7 +46,7 @@ export default async function TeamPage() {
                       <tr key={u.id}>
                         <td className={`${tdCls} font-medium`}>{u.name}</td>
                         <td className={tdCls}>{u.phone}</td>
-                        {branches.length > 1 ? <td className={tdCls}>{branchName(u.branchId)}</td> : null}
+                        <td className={tdCls}><BranchMove userId={u.id} current={u.branchId} branches={branches} /></td>
                         <td className={tdCls}>{u.active ? <Pill tone="green">Active</Pill> : <Pill tone="red">Switched off</Pill>}</td>
                         <td className={`${tdCls} whitespace-nowrap text-stone-500`}>{fmtDateTime(u.createdAt)}</td>
                         <td className={`${tdCls} text-right`}>

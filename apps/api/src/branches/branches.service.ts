@@ -1,4 +1,7 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { Role } from '@prisma/client';
+import { demoPhones, mayAddBranch, NEED_PAID } from '../common/branch-plan';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser, requireBusinessId } from '../auth/auth.types';
 import { audit } from '../common/audit';
@@ -8,7 +11,20 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class BranchesService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private config: ConfigService,
+  ) {}
+
+  /** Adding or bringing back a branch beyond the first one needs a paid plan. */
+  private async assertMayAdd(businessId: string) {
+    const [business, owners] = await Promise.all([
+      this.prisma.business.findUniqueOrThrow({ where: { id: businessId }, select: { trialEndsAt: true, paidUntil: true } }),
+      this.prisma.user.findMany({ where: { businessId, role: Role.OWNER }, select: { phone: true } }),
+    ]);
+    const ok = mayAddBranch(business, owners.map((o) => o.phone), demoPhones(this.config.get<string>('BRANCH_DEMO_PHONES')));
+    if (!ok) throw new ForbiddenException(NEED_PAID);
+  }
 
   /** A shop that signed up before branches existed gets its first branch the first time the list is opened. */
   private async ensureFirst(businessId: string) {
@@ -49,6 +65,7 @@ export class BranchesService {
   async create(actor: AuthUser, dto: CreateBranchDto) {
     const businessId = requireBusinessId(actor);
     await this.ensureFirst(businessId);
+    await this.assertMayAdd(businessId);
     const b = await this.prisma.branch.create({ data: { businessId, name: dto.name, location: dto.location ?? null } });
     await audit(this.prisma, { businessId, userId: actor.id, action: 'branch.create', entity: 'branch', entityId: b.id });
     return b;
@@ -58,10 +75,12 @@ export class BranchesService {
     const businessId = requireBusinessId(actor);
     const b = await this.prisma.branch.findFirst({ where: { id, businessId } });
     if (!b) throw new NotFoundException('Branch not found');
+    if (dto.active === true && !b.active) await this.assertMayAdd(businessId);
     if (dto.active === false && b.active) {
       const others = await this.prisma.branch.count({ where: { businessId, active: true, id: { not: id } } });
       if (others === 0) throw new BadRequestException('A shop needs at least one active branch');
     }
+    // A removed branch closes for its cashiers: they cannot sign in until the owner moves them to another branch
     const out = await this.prisma.branch.update({ where: { id }, data: { name: dto.name, location: dto.location, active: dto.active } });
     await audit(this.prisma, { businessId, userId: actor.id, action: 'branch.update', entity: 'branch', entityId: id, meta: { active: dto.active ?? null } });
     return out;

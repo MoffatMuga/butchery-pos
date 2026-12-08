@@ -12,7 +12,7 @@
     "prisma:deploy": "prisma migrate deploy",
     "db:push": "prisma db push",
     "db:seed": "prisma db seed",
-    "test": "ts-node test/logic.spec.ts && ts-node test/payments.spec.ts && ts-node test/stats.spec.ts && ts-node test/close.spec.ts && ts-node test/signup.spec.ts && ts-node test/auth-extra.spec.ts && ts-node test/reports.spec.ts && ts-node test/pesapal.spec.ts && ts-node test/plans.spec.ts && ts-node test/branch-scope.spec.ts && ts-node test/email-auth.spec.ts",
+    "test": "ts-node test/logic.spec.ts && ts-node test/payments.spec.ts && ts-node test/stats.spec.ts && ts-node test/close.spec.ts && ts-node test/signup.spec.ts && ts-node test/auth-extra.spec.ts && ts-node test/reports.spec.ts && ts-node test/pesapal.spec.ts && ts-node test/plans.spec.ts && ts-node test/branch-scope.spec.ts && ts-node test/email-auth.spec.ts && ts-node test/branch-plan.spec.ts",
     "smoke": "node scripts/smoke.mjs"
   },
   "prisma": {

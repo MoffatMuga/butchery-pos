@@ -139,7 +139,10 @@ export default function TeamPage() {
               <View className="flex-1 pr-2">
                 <T weight="semibold">{u.name}</T>
                 <T className="text-xs text-stone-500">{u.phone}</T>
-                {branches.length > 1 ? (
+                {u.branchId && !branches.some((b) => b.id === u.branchId) ? (
+                  <T className="text-xs text-amber-700 mt-1">Their branch was removed, so they cannot sign in. Pick another branch below.</T>
+                ) : null}
+                {branches.length > 1 || (u.branchId && !branches.some((b) => b.id === u.branchId)) ? (
                   <View className="flex-row flex-wrap gap-1.5 mt-2">
                     {branches.map((b) => (
                       <Pressable key={b.id} disabled={busy} onPress={() => run(() => api.updateCashier(session!.apiUrl, session!.token, u.id, { branchId: b.id }))} className={`rounded-full border px-3 py-1.5 ${u.branchId === b.id ? 'bg-brand-600 border-brand-600' : 'bg-white border-stone-300'}`}>

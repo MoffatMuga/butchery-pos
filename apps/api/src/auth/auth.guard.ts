@@ -45,11 +45,15 @@ export class AuthGuard implements CanActivate {
 
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
-      include: { business: { select: { status: true, trialEndsAt: true, paidUntil: true } } },
+      include: { business: { select: { status: true, trialEndsAt: true, paidUntil: true } }, branch: { select: { active: true } } },
     });
     if (!user || !user.active) throw new UnauthorizedException('Account disabled');
     if (user.business && user.business.status === BusinessStatus.SUSPENDED) {
       throw new ForbiddenException('This business is suspended');
+    }
+
+    if (user.role === Role.EMPLOYEE && user.branch && !user.branch.active) {
+      throw new UnauthorizedException('Your branch has been closed. Ask the owner to move you to another branch.');
     }
 
     // After the trial and the grace days the account is read-only: owners can still look at their data,
