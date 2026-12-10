@@ -6,7 +6,7 @@ import { api, BranchView } from '@/lib/api';
 import { formatMoney } from '@/lib/money';
 import { useSession } from '@/lib/session';
 
-const input = 'bg-white border border-stone-300 rounded-xl px-4 py-3 text-base font-poppins text-ink';
+const input = 'bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-4 py-3 text-base font-poppins text-ink';
 
 /** Owner only: the shop's locations. Sales are tagged with the branch of the cashier who made them. Needs internet. */
 export default function BranchesPage() {

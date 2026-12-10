@@ -19,3 +19,13 @@ assert.equal(mayAddBranch({ trialEndsAt: null, paidUntil: null }, ['254700000001
 // the demo shop is always allowed, even on an expired trial
 assert.equal(mayAddBranch({ trialEndsAt: new Date(+now - 90 * day), paidUntil: null }, ['254711111111'], demo, now), true);
 console.log('branch-plan ok');
+
+// owners who signed up with an email have no phone number: that must not break the check
+assert.equal(mayAddBranch({ trialEndsAt: new Date(+now + 3 * day), paidUntil: null }, [null], demo, now), false);
+assert.equal(mayAddBranch({ trialEndsAt: new Date(+now - 30 * day), paidUntil: new Date(+now + 20 * day) }, [null], demo, now), true);
+
+// sign-in and reset take an email or a phone number
+import { userWhere } from '../src/common/identifier';
+assert.deepEqual(userWhere('  Alice@Example.COM '), { email: 'alice@example.com' });
+assert.deepEqual(userWhere('0712 345 678'), { phone: '254712345678' });
+console.log('identifier ok');

@@ -64,10 +64,12 @@ async function request<T>(
 export interface ApiUser {
   id: string;
   name: string;
-  phone: string;
+  phone: string | null;
   role: 'SUPER_ADMIN' | 'OWNER' | 'EMPLOYEE';
   businessId: string | null;
   businessName: string | null;
+  emailVerified?: boolean;
+  email?: string | null;
 }
 
 export type SubscriptionState = 'UNLIMITED' | 'TRIAL' | 'ACTIVE' | 'GRACE' | 'EXPIRED';
@@ -95,6 +97,32 @@ export interface RegisterInput {
   phone: string;
   password: string;
   acceptTerms: boolean;
+}
+
+export interface ShopInput {
+  shopType: string;
+  shopName: string;
+  branchName?: string;
+  location?: string;
+  /** the shop's phone number, printed on receipts */
+  phone: string;
+}
+
+export interface SupportContact {
+  whatsapp: string | null;
+  phone: string | null;
+  email: string | null;
+}
+
+export interface TicketView {
+  id: string;
+  category: string;
+  subject: string;
+  message: string;
+  status: 'OPEN' | 'ANSWERED' | 'CLOSED';
+  reply: string | null;
+  repliedAt: string | null;
+  createdAt: string;
 }
 
 export interface BranchView {
@@ -128,6 +156,8 @@ export interface SubscriptionOverview {
   subscription: Subscription;
   /** false while on the free trial or after it ends: extra branches need a paid plan */
   canAddBranch?: boolean;
+  /** same rule for cashiers */
+  canAddStaff?: boolean;
   branches: number;
   monthly: PlanQuote;
   yearly: PlanQuote & { saves: number };
@@ -179,6 +209,8 @@ export interface PushSale {
   branchId?: string;
   customerId?: string;
   mpesaPaymentId?: string;
+  /** cash sales: what the customer handed over, in KES */
+  cashGiven?: number;
   createdAt: string;
   deviceId: string;
   items: { productId: string; weightKg: number; pricePerKg: number; amount: number }[];
@@ -264,18 +296,31 @@ export interface DailyStatsResponse {
 }
 
 export const api = {
-  login: (baseUrl: string, phone: string, password: string) =>
-    request<LoginResponse>(baseUrl, 'POST', '/auth/login', { body: { phone, password } }),
+  /** identifier = an email address (owners) or a phone number (cashiers) */
+  login: (baseUrl: string, identifier: string, password: string) =>
+    request<LoginResponse>(baseUrl, 'POST', '/auth/login', { body: { identifier, password } }),
 
-  /** First step of signing in: is there an account for this number? */
-  forgotPassword: (baseUrl: string, phone: string) => request<{ ok: boolean }>(baseUrl, 'POST', '/auth/forgot', { body: { phone } }),
-  resetPassword: (baseUrl: string, phone: string, code: string, newPassword: string) =>
-    request<{ ok: boolean }>(baseUrl, 'POST', '/auth/reset', { body: { phone, code, newPassword } }),
+  forgotPassword: (baseUrl: string, identifier: string) => request<{ ok: boolean }>(baseUrl, 'POST', '/auth/forgot', { body: { identifier } }),
+  resetPassword: (baseUrl: string, identifier: string, code: string, newPassword: string) =>
+    request<{ ok: boolean }>(baseUrl, 'POST', '/auth/reset', { body: { identifier, code, newPassword } }),
+  /** Sign up, step 1: name, email, password. The server emails a code and signs the person in. */
+  signup: (baseUrl: string, input: { ownerName: string; email: string; password: string; acceptTerms: boolean }) =>
+    request<LoginResponse>(baseUrl, 'POST', '/auth/signup', { body: input, timeoutMs: 30000 }),
+  /** Sign up, step 3: the shop itself */
+  createShop: (baseUrl: string, token: string, input: ShopInput) =>
+    request<LoginResponse>(baseUrl, 'POST', '/auth/shop', { token, body: input, timeoutMs: 30000 }),
   myEmail: (baseUrl: string, token: string) => request<{ email: string | null; emailVerified: boolean }>(baseUrl, 'GET', '/auth/me', { token }),
   sendEmailCode: (baseUrl: string, token: string, email?: string) =>
     request<{ ok: boolean; email?: string; alreadyConfirmed?: boolean }>(baseUrl, 'POST', '/auth/email/send-code', { token, body: email ? { email } : {} }),
   verifyEmail: (baseUrl: string, token: string, code: string) => request<{ ok: boolean }>(baseUrl, 'POST', '/auth/email/verify', { token, body: { code } }),
-  checkPhone: (baseUrl: string, phone: string) => request<{ exists: boolean }>(baseUrl, 'POST', '/auth/check-phone', { body: { phone } }),
+  /** First step of signing in: is there an account for this email or number? */
+  checkAccount: (baseUrl: string, identifier: string) => request<{ exists: boolean }>(baseUrl, 'POST', '/auth/check-phone', { body: { identifier } }),
+
+  // ---- help ----
+  supportContact: (baseUrl: string, token: string) => request<SupportContact>(baseUrl, 'GET', '/support/contact', { token }),
+  tickets: (baseUrl: string, token: string) => request<TicketView[]>(baseUrl, 'GET', '/support/tickets', { token }),
+  createTicket: (baseUrl: string, token: string, body: { category: string; subject: string; message: string }) =>
+    request<TicketView>(baseUrl, 'POST', '/support/tickets', { token, body }),
 
   register: (baseUrl: string, input: RegisterInput) =>
     request<LoginResponse>(baseUrl, 'POST', '/auth/register', { body: input, timeoutMs: 30000 }),

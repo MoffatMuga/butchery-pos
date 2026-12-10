@@ -1,6 +1,5 @@
 import { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Text, TextProps, View, ViewProps } from 'react-native';
-import { useEmailState } from '@/lib/emailstate';
 import { useSession } from '@/lib/session';
 
 /**
@@ -117,17 +116,6 @@ export function TrialBanner() {
 }
 
 /** Owners without a confirmed email can not reset a forgotten password, so say so until it is done. */
-export function EmailBanner() {
-  const { session } = useSession();
-  const { confirmed } = useEmailState(session);
-  if (session?.user.role !== 'OWNER' || confirmed !== false) return null;
-  return (
-    <View className="mx-4 mb-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2">
-      <T className="text-xs text-amber-900">Confirm your email so you can reset your password if you forget it. Open More, then Password and email, and tap Send me a code.</T>
-    </View>
-  );
-}
-
 export function ScreenHeader({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) {
   return (
     <>
@@ -145,7 +133,6 @@ export function ScreenHeader({ title, subtitle, right }: { title: string; subtit
         {right}
       </View>
       <TrialBanner />
-      <EmailBanner />
     </>
   );
 }

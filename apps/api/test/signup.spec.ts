@@ -10,10 +10,10 @@ test('an admin-made account has no dates and is never locked', () => {
   assert.equal(subscriptionOf({ trialEndsAt: null, paidUntil: null }, now).state, 'UNLIMITED');
 });
 
-test('a new signup is on trial for 14 days', () => {
+test('a new signup is on trial for 7 days', () => {
   const s = subscriptionOf({ trialEndsAt: addDays(now, TRIAL_DAYS), paidUntil: null }, now);
   assert.equal(s.state, 'TRIAL');
-  assert.equal(s.daysLeft, 14);
+  assert.equal(s.daysLeft, 7);
 });
 
 test('after the trial there are 7 grace days, then it is read-only', () => {

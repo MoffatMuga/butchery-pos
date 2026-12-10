@@ -11,13 +11,16 @@ export function demoPhones(env: string | undefined): string[] {
  */
 export function mayAddBranch(
   business: { trialEndsAt: Date | null; paidUntil: Date | null },
-  ownerPhones: string[],
+  ownerPhones: Array<string | null>,
   demo: string[],
   now: Date = new Date(),
 ): boolean {
-  if (ownerPhones.some((p) => demo.includes(p))) return true;
+  if (ownerPhones.some((p) => !!p && demo.includes(p))) return true;
   const state = subscriptionOf(business, now).state;
   return state === 'ACTIVE' || state === 'UNLIMITED';
 }
 
 export const NEED_PAID = 'Extra branches are part of a paid plan. Open Subscription, pay, and then you can add them.';
+
+/** Cashiers follow the same rule as extra branches: they come with a paid plan. On the free trial the owner sells alone. */
+export const NEED_PAID_STAFF = 'Adding cashiers is part of a paid plan. On the free trial you sell on your own. Open Subscription, pay, and then you can add them.';

@@ -29,6 +29,9 @@ export interface Receipt {
   balanceCents?: number | null;
   items: ReceiptItem[];
   totalCents: number;
+  /** Cash sales: what the customer handed over and the change returned (cents) */
+  cashGivenCents?: number | null;
+  changeCents?: number | null;
   /** gas shops: quantities are cylinders, not kg */
   byCount?: boolean;
 }
@@ -116,6 +119,10 @@ export function buildReceiptLines(r: Receipt, width: number = WIDTH_58MM): strin
   lines.push(rule);
   lines.push(leftRight('TOTAL (KES)', formatMoney(r.totalCents), width));
   lines.push(leftRight('Paid by', PAYMENT_LABEL[r.paymentMethod], width));
+  if (r.paymentMethod === 'CASH' && r.cashGivenCents != null) {
+    lines.push(leftRight('Cash given', formatMoney(r.cashGivenCents), width));
+    lines.push(leftRight('Change', formatMoney(r.changeCents ?? 0), width));
+  }
   if (r.paymentRef) lines.push(leftRight('Ref', r.paymentRef.slice(0, 20), width));
   if (r.paymentMethod === 'CREDIT') {
     lines.push(center('** NOT PAID - ON CREDIT **', width));

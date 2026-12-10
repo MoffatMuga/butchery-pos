@@ -9,7 +9,7 @@ import { setEmailState, useEmailState } from '@/lib/emailstate';
 import { useKeyboardHeight } from '@/lib/keyboard';
 import { useSession } from '@/lib/session';
 
-const input = 'bg-white border border-stone-300 rounded-xl px-4 py-3 text-base font-poppins text-ink';
+const input = 'bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-4 py-3 text-base font-poppins text-ink';
 
 export default function AccountPage() {
   const insets = useSafeAreaInsets();

@@ -6,10 +6,12 @@ export type BusinessStatus = 'ACTIVE' | 'SUSPENDED';
 export interface SessionUser {
   id: string;
   name: string;
-  phone: string;
+  phone: string | null;
   role: Role;
   businessId: string | null;
   businessName: string | null;
+  emailVerified?: boolean;
+  email?: string | null;
 }
 
 export interface DayRow {
@@ -168,6 +170,8 @@ export interface SubscriptionRequestView {
 
 export interface SubscriptionOverview {
   subscription: Subscription;
+  /** same rule for extra branches and cashiers: paid plans only */
+  canAddStaff?: boolean;
   /** false while on the free trial or after it ends: extra branches need a paid plan */
   canAddBranch?: boolean;
   branches: number;
@@ -175,6 +179,30 @@ export interface SubscriptionOverview {
   yearly: PlanQuote & { saves: number };
   payTo: string | null;
   requests: SubscriptionRequestView[];
+}
+
+export interface TicketView {
+  id: string;
+  category: string;
+  subject: string;
+  message: string;
+  status: 'OPEN' | 'ANSWERED' | 'CLOSED';
+  reply: string | null;
+  repliedAt: string | null;
+  createdAt: string;
+}
+
+export interface AdminTicket extends TicketView {
+  businessName: string;
+  businessPhone: string | null;
+  ownerName: string;
+  ownerEmail: string | null;
+}
+
+export interface SupportContact {
+  whatsapp: string | null;
+  phone: string | null;
+  email: string | null;
 }
 
 export interface PendingRequest {

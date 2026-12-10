@@ -34,6 +34,7 @@ export class SubscriptionService {
     return {
       subscription: subscriptionOf(b),
       canAddBranch,
+      canAddStaff: canAddBranch,
       branches,
       monthly,
       yearly: { ...yearly, saves: monthlyPrice(branches) * 12 - yearly.amount },

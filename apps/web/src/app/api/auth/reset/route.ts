@@ -9,7 +9,7 @@ export async function POST(req: NextRequest) {
     const res = await fetch(`${API_URL}/auth/reset`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': req.headers.get('x-forwarded-for') ?? '' },
-      body: JSON.stringify({ phone: String(body.phone ?? ''), code: String(body.code ?? ''), newPassword: String(body.newPassword ?? '') }),
+      body: JSON.stringify({ identifier: String(body.identifier ?? body.phone ?? ''), code: String(body.code ?? ''), newPassword: String(body.newPassword ?? '') }),
       cache: 'no-store',
     });
     const json = await res.json().catch(() => null);

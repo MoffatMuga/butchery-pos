@@ -11,8 +11,11 @@ export function proxy(req: NextRequest) {
   const hasToken = Boolean(req.cookies.get('bp_token')?.value);
 
   let role: string | null = null;
+  let pendingOwner = false; // signed up, but the shop is not created yet
   try {
-    role = JSON.parse(req.cookies.get('bp_user')?.value ?? 'null')?.role ?? null;
+    const u = JSON.parse(req.cookies.get('bp_user')?.value ?? 'null');
+    role = u?.role ?? null;
+    pendingOwner = role === 'OWNER' && !u?.businessId;
   } catch {
     role = null;
   }
@@ -22,6 +25,8 @@ export function proxy(req: NextRequest) {
 
   // pages anyone may open without signing in
   if (PUBLIC_INFO.has(pathname)) return NextResponse.next();
+  // an owner part-way through signing up can only finish signing up
+  if (hasToken && pendingOwner) return pathname === '/signup' ? NextResponse.next() : go('/signup');
   if (pathname === '/login' || pathname === '/signup') return hasToken && role ? go(home) : NextResponse.next();
   if (!hasToken || !role) return go('/login');
 

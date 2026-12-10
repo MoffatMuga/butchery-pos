@@ -16,7 +16,7 @@ export default function Login() {
   const router = useRouter();
   const [step, setStep] = useState<'phone' | 'password'>('phone');
   const [noAccount, setNoAccount] = useState(false);
-  const [phone, setPhone] = useState('');
+  const [phone, setPhone] = useState(''); // the email or phone number typed
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,11 +27,11 @@ export default function Login() {
     setBusy(true);
     try {
       if (!API_URL) throw new Error('This app was built without a server address.');
-      const res = await api.checkPhone(API_URL, phone);
+      const res = await api.checkAccount(API_URL, phone.trim());
       if (res.exists) setStep('password');
       else setNoAccount(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not check that number');
+      setError(e instanceof Error ? e.message : 'Could not check that. Try again.');
     } finally {
       setBusy(false);
     }
@@ -41,7 +41,7 @@ export default function Login() {
     setError(null);
     setBusy(true);
     try {
-      await login(API_URL, phone, password);
+      await login(API_URL, phone.trim(), password);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not sign in');
     } finally {
@@ -49,7 +49,7 @@ export default function Login() {
     }
   }
 
-  const input = 'bg-white border border-stone-300 rounded-xl px-4 py-3.5 text-base font-poppins text-ink';
+  const input = 'bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-4 py-3.5 text-base font-poppins text-ink';
 
   return (
     <KeyboardAvoidingView className="flex-1 bg-paper" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -71,7 +71,7 @@ export default function Login() {
         {step === 'phone' ? (
           <>
             <T weight="medium" className="text-sm mb-1.5">
-              Phone number
+              Email or phone number
             </T>
             <TextInput
               value={phone}
@@ -79,15 +79,17 @@ export default function Login() {
                 setPhone(v);
                 setNoAccount(false);
               }}
-              placeholder="07XX XXX XXX"
+              placeholder="you@gmail.com (cashiers: phone number)"
               placeholderTextColor="#A8A29E"
-              keyboardType="phone-pad"
-              autoComplete="tel"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
               className={input}
             />
             {noAccount ? (
               <View className="bg-amber-50 border border-amber-200 rounded-xl p-3 mt-4">
-                <T className="text-amber-900 text-sm">No account uses this number. Check it for a typo, or create a shop below.</T>
+                <T className="text-amber-900 text-sm">No account uses this. Check it for a typo, or create an account below.</T>
               </View>
             ) : null}
             {error ? (
@@ -95,7 +97,7 @@ export default function Login() {
                 <T className="text-red-800 text-sm">{error}</T>
               </View>
             ) : null}
-            <Button title="Continue" onPress={checkPhone} loading={busy} disabled={phone.replace(/\D/g, '').length < 9} className="mt-6" />
+            <Button title="Continue" onPress={checkPhone} loading={busy} disabled={!(phone.includes('@') ? /^\S+@\S+\.\S+$/.test(phone.trim()) : phone.replace(/\D/g, '').length >= 9)} className="mt-6" />
           </>
         ) : (
           <>
@@ -129,11 +131,11 @@ export default function Login() {
             Forgot your password?
           </T>
         </Pressable>
-        <T className="text-xs text-stone-500 text-center mt-1.5">Cashiers: ask your shop owner to set a new one.</T>
+        <T className="text-xs text-stone-500 text-center mt-1.5">Cashiers sign in with their phone number. Forgot it? Ask your shop owner.</T>
 
         <Pressable onPress={() => router.push('/signup')} className="mt-5 self-center" hitSlop={8}>
           <T weight="semibold" className="text-brand-700 text-sm">
-            New here? Start your 14-day free trial
+            New here? Start your 7-day free trial
           </T>
         </Pressable>
       </ScrollView>

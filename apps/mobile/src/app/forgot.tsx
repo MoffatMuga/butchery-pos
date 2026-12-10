@@ -8,7 +8,7 @@ import { Button, T } from '@/components/ui';
 import { api } from '@/lib/api';
 import { API_URL } from '@/lib/config';
 
-const input = 'bg-white border border-stone-300 rounded-xl px-4 py-3.5 text-base font-poppins text-ink';
+const input = 'bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-4 py-3.5 text-base font-poppins text-ink';
 
 /** Owners: a 6-digit code goes to the email they confirmed, then they choose a new password. */
 export default function Forgot() {
@@ -62,13 +62,13 @@ export default function Forgot() {
 
         {step === 'phone' ? (
           <>
-            <T className="text-stone-500 text-sm mt-1">Enter the phone number you sign in with. If it belongs to an owner with a confirmed email, we send a 6-digit code there.</T>
+            <T className="text-stone-500 text-sm mt-1">Enter the email you sign in with. If it belongs to an owner with a confirmed email, we send a 6-digit code there.</T>
             <T weight="medium" className="text-sm mb-1.5 mt-5">
-              Phone number
+              Email or phone number
             </T>
-            <TextInput value={phone} onChangeText={setPhone} placeholder="07XX XXX XXX" placeholderTextColor="#A8A29E" keyboardType="phone-pad" className={input} />
+            <TextInput value={phone} onChangeText={setPhone} placeholder="you@gmail.com" placeholderTextColor="#A8A29E" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} className={input} />
             {error ? <T className="text-red-700 text-sm mt-3">{error}</T> : null}
-            <Button title="Send me a code" onPress={sendCode} loading={busy} disabled={phone.replace(/\D/g, '').length < 9} className="mt-6" />
+            <Button title="Send me a code" onPress={sendCode} loading={busy} disabled={phone.trim().length < 5} className="mt-6" />
             <T className="text-xs text-stone-500 mt-4">Cashiers cannot reset by email. Ask your shop owner to set a new password for you.</T>
           </>
         ) : null}
@@ -100,7 +100,7 @@ export default function Forgot() {
         {step === 'done' ? (
           <>
             <View className="bg-green-50 border border-green-200 rounded-xl p-3 mt-3">
-              <T className="text-green-900 text-sm">Your password is changed. Sign in with your phone number and the new password.</T>
+              <T className="text-green-900 text-sm">Your password is changed. Sign in with your email and the new password.</T>
             </View>
             <Button title="Go to sign in" onPress={() => router.replace('/login')} className="mt-6" />
           </>

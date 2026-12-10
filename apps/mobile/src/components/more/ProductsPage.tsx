@@ -9,7 +9,7 @@ import { itemNameHint, useSellByCount, useShopType } from '@/lib/shop';
 import { useKeyboardHeight } from '@/lib/keyboard';
 import { gasName, normalizeSize, splitGas } from '@/lib/gas';
 
-const input = 'bg-white border border-stone-300 rounded-xl px-4 py-3 text-base font-poppins text-ink';
+const input = 'bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-4 py-3 text-base font-poppins text-ink';
 
 /** Owner only: what the shop sells and the price per kg (per cylinder for gas). Cashiers can only sell what is listed here. Needs internet. */
 export default function ProductsPage() {

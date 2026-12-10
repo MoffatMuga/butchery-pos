@@ -32,7 +32,7 @@ export default function TermsPage() {
 
       <h2>Free trial and payment</h2>
       <p>
-        New accounts get a 14-day free trial. After that, continued use needs a paid subscription, which we will tell you about before it starts. If
+        New accounts get a 7-day free trial. After that, continued use needs a paid subscription, which we will tell you about before it starts. If
         a subscription ends, you have a short grace period; after that your account becomes read-only. Nothing is deleted, and you can renew at any
         time to continue.
       </p>

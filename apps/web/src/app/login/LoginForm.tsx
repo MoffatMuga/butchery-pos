@@ -10,7 +10,7 @@ import { btnCls, inputCls, labelCls, Notice } from '@/components/ui';
 /** Two steps: the phone number first (we check there is an account), then the password. */
 export default function LoginForm() {
   const router = useRouter();
-  const [step, setStep] = useState<'phone' | 'password'>('phone');
+  const [step, setStep] = useState<'phone' | 'password'>('phone'); // 'phone' = the first step; it takes an email or a phone number
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -26,14 +26,14 @@ export default function LoginForm() {
       const res = await fetch('/api/auth/check-phone', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone }),
+        body: JSON.stringify({ identifier: phone.trim() }),
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.message ?? 'Could not check that number.');
+      if (!res.ok) throw new Error(json.message ?? 'Could not check that.');
       if (json.exists) setStep('password');
       else setNoAccount(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not check that number.');
+      setError(err instanceof Error ? err.message : 'Could not check that.');
     } finally {
       setBusy(false);
     }
@@ -47,7 +47,7 @@ export default function LoginForm() {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone, password }),
+        body: JSON.stringify({ identifier: phone.trim(), password }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.message ?? 'Could not sign in.');
@@ -64,14 +64,16 @@ export default function LoginForm() {
       <form onSubmit={checkPhone} className="space-y-4 rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
         <div>
           <label htmlFor="phone" className={labelCls}>
-            Phone number
+            Email or phone number
           </label>
           <input
             id="phone"
-            type="tel"
+            type="text"
             autoComplete="username"
-            inputMode="tel"
-            placeholder="07XX XXX XXX"
+            inputMode="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            placeholder="you@gmail.com"
             value={phone}
             onChange={(e) => {
               setPhone(e.target.value);
@@ -84,15 +86,15 @@ export default function LoginForm() {
         </div>
         {noAccount ? (
           <Notice tone="warn">
-            No account uses this number. Check it for a typo, or{' '}
+            No account uses this. Check it for a typo, or{' '}
             <Link href="/signup" className="font-semibold underline">
-              create a shop
+              create an account
             </Link>
             .
           </Notice>
         ) : null}
         {error ? <Notice tone="error">{error}</Notice> : null}
-        <button type="submit" disabled={busy || phone.replace(/\D/g, '').length < 9} className={`${btnCls('primary')} w-full`}>
+        <button type="submit" disabled={busy || !(phone.includes('@') ? /^\S+@\S+\.\S+$/.test(phone.trim()) : phone.replace(/\D/g, '').length >= 9)} className={`${btnCls('primary')} w-full`}>
           {busy ? 'Checking…' : 'Continue'}
         </button>
       </form>

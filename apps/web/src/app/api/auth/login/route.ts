@@ -4,8 +4,9 @@ import type { SessionUser } from '@/lib/types';
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
-  if (!body?.phone || !body?.password) {
-    return NextResponse.json({ message: 'Enter your phone number and password.' }, { status: 400 });
+  const identifier = String(body?.identifier ?? body?.phone ?? '').trim();
+  if (!identifier || !body?.password) {
+    return NextResponse.json({ message: 'Enter your email and password.' }, { status: 400 });
   }
 
   let res: Response;
@@ -13,7 +14,7 @@ export async function POST(req: NextRequest) {
     res = await fetch(`${API_URL}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone: String(body.phone), password: String(body.password) }),
+      body: JSON.stringify({ identifier, password: String(body.password) }),
       cache: 'no-store',
     });
   } catch {
@@ -34,7 +35,9 @@ export async function POST(req: NextRequest) {
   }
 
   const secure = req.nextUrl.protocol === 'https:' || req.headers.get('x-forwarded-proto') === 'https';
-  const out = NextResponse.json({ ok: true, redirect: homeFor(user.role) });
+  // an owner part-way through signing up carries on where they stopped
+  const redirect = user.role === 'OWNER' && !user.businessId ? '/signup' : homeFor(user.role);
+  const out = NextResponse.json({ ok: true, redirect });
   const opts = { httpOnly: true, sameSite: 'lax' as const, secure, path: '/', maxAge: COOKIE_MAX_AGE };
   out.cookies.set(TOKEN_COOKIE, json.accessToken, opts);
   out.cookies.set(USER_COOKIE, JSON.stringify(user), opts);

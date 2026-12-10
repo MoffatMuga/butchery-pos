@@ -18,10 +18,10 @@ export default function LoginPage() {
         <p className="mt-6 text-center text-sm text-stone-500">
           New here?{' '}
           <Link href="/signup" className="font-medium text-brand-700 hover:underline">
-            Start a free 14-day trial
+            Start a free 7-day trial
           </Link>
         </p>
-        <p className="mt-2 text-center text-xs text-stone-400">Cashiers sign in on the mobile app.</p>
+        <p className="mt-2 text-center text-xs text-stone-400">Cashiers sign in on the mobile app with their phone number.</p>
       </div>
     </div>
   );

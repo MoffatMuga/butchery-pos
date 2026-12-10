@@ -7,7 +7,7 @@ import { api, BranchView, TeamMember } from '@/lib/api';
 import { useKeyboardHeight } from '@/lib/keyboard';
 import { useSession } from '@/lib/session';
 
-const input = 'bg-white border border-stone-300 rounded-xl px-4 py-3 text-base font-poppins text-ink';
+const input = 'bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-4 py-3 text-base font-poppins text-ink';
 
 function makePassword(): string {
   const letters = 'abcdefghjkmnpqrstuvwxyz';
@@ -27,6 +27,7 @@ export default function TeamPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [canAdd, setCanAdd] = useState<boolean | null>(null);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState(makePassword());
@@ -37,6 +38,7 @@ export default function TeamPage() {
       setTeam((await api.team(session.apiUrl, session.token)).filter((u) => u.role === 'EMPLOYEE'));
       setBranches((await api.branches(session.apiUrl, session.token)).filter((b) => b.active));
       setError(null);
+      api.subscriptionOverview(session.apiUrl, session.token).then((o) => setCanAdd(o.canAddStaff !== false)).catch(() => setCanAdd(true));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not load. You need internet for this page.');
     }
@@ -87,35 +89,42 @@ export default function TeamPage() {
     <View className="flex-1 bg-paper" style={{ paddingTop: insets.top }}>
       <ScreenHeader title="Cashiers" subtitle="People who sell for you" />
       <ScrollView contentContainerClassName="px-4 pb-24 gap-2" keyboardShouldPersistTaps="handled">
-        <Card>
-          <T weight="semibold" className="mb-2">
-            Add a cashier
-          </T>
-          <TextInput value={name} onChangeText={setName} placeholder="Name" placeholderTextColor="#A8A29E" maxLength={60} className={input} />
-          <TextInput
-            value={phone}
-            onChangeText={setPhone}
-            placeholder="Their phone number (07XX…)"
-            placeholderTextColor="#A8A29E"
-            keyboardType="phone-pad"
-            className={`${input} mt-2`}
-          />
-          <TextInput value={password} onChangeText={setPassword} placeholder="Password" placeholderTextColor="#A8A29E" autoCapitalize="none" className={`${input} mt-2`} />
-          <T className="text-xs text-stone-500 mt-1.5">At least 8 characters with a letter and a number. We made one for you; change it if you like.</T>
-          {branches.length > 1 ? (
-            <View className="mt-3">
-              <T className="text-xs text-stone-500 mb-1.5">Works at</T>
-              <View className="flex-row flex-wrap gap-2">
-                {branches.map((b) => (
-                  <Pressable key={b.id} onPress={() => setBranchId(b.id)} className={`rounded-full border px-3.5 py-2 ${branchId === b.id ? 'bg-brand-600 border-brand-600' : 'bg-white border-stone-300'}`}>
-                    <T className={`text-sm ${branchId === b.id ? 'text-white' : 'text-ink'}`}>{b.name}</T>
-                  </Pressable>
-                ))}
+        {canAdd === false ? (
+          <Card>
+            <T weight="semibold">Add cashiers</T>
+            <T className="text-sm text-stone-600 mt-1">Cashiers are part of a paid plan. On the free trial you sell on your own. Open More, then Subscription, to pay and unlock them.</T>
+          </Card>
+        ) : (
+          <Card>
+            <T weight="semibold" className="mb-2">
+              Add a cashier
+            </T>
+            <TextInput value={name} onChangeText={setName} placeholder="Name" placeholderTextColor="#A8A29E" maxLength={60} className={input} />
+            <TextInput
+              value={phone}
+              onChangeText={setPhone}
+              placeholder="Their phone number (07XX…)"
+              placeholderTextColor="#A8A29E"
+              keyboardType="phone-pad"
+              className={`${input} mt-2`}
+            />
+            <TextInput value={password} onChangeText={setPassword} placeholder="Password" placeholderTextColor="#A8A29E" autoCapitalize="none" className={`${input} mt-2`} />
+            <T className="text-xs text-stone-500 mt-1.5">At least 8 characters with a letter and a number. We made one for you; change it if you like.</T>
+            {branches.length > 1 ? (
+              <View className="mt-3">
+                <T className="text-xs text-stone-500 mb-1.5">Works at</T>
+                <View className="flex-row flex-wrap gap-2">
+                  {branches.map((b) => (
+                    <Pressable key={b.id} onPress={() => setBranchId(b.id)} className={`rounded-full border px-3.5 py-2 ${branchId === b.id ? 'bg-brand-600 border-brand-600' : 'bg-white border-stone-300'}`}>
+                      <T className={`text-sm ${branchId === b.id ? 'text-white' : 'text-ink'}`}>{b.name}</T>
+                    </Pressable>
+                  ))}
+                </View>
               </View>
-            </View>
-          ) : null}
-          <Button title="Add cashier" onPress={add} loading={busy} disabled={!name.trim() || phone.trim().length < 9 || password.length < 8} className="mt-3" />
-        </Card>
+            ) : null}
+            <Button title="Add cashier" onPress={add} loading={busy} disabled={!name.trim() || phone.trim().length < 9 || password.length < 8} className="mt-3" />
+          </Card>
+        )}
 
         {notice ? (
           <View className="bg-green-50 border border-green-200 rounded-xl p-3">

@@ -7,6 +7,7 @@ import {
   BarChart3,
   Boxes,
   CreditCard,
+  LifeBuoy,
   Store,
   Building2,
   Calculator,
@@ -37,6 +38,7 @@ const ADMIN_NAV: NavItem[] = [
   { href: '/admin', label: 'Overview', icon: LayoutDashboard },
   { href: '/admin/businesses', label: 'Businesses', icon: Building2 },
   { href: '/admin/payments', label: 'Payments', icon: CreditCard },
+  { href: '/admin/support', label: 'Support', icon: LifeBuoy },
   { href: '/admin/statistics', label: 'Statistics', icon: TrendingUp },
 ];
 
@@ -53,6 +55,7 @@ const OWNER_NAV: NavItem[] = [
   { href: '/team', label: 'Team', icon: Users },
   { href: '/branches', label: 'Branches', icon: Store },
   { href: '/subscription', label: 'Subscription', icon: CreditCard },
+  { href: '/help', label: 'Help', icon: LifeBuoy },
   { href: '/settings', label: 'Settings', icon: Settings },
 ];
 

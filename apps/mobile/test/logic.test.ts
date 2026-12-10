@@ -1,7 +1,7 @@
 import * as assert from 'node:assert/strict';
 import { amountCents, formatKg, formatMoney, gramsForAmount, parseAmountToCents, parseKgToGrams, priceToCents, sumCents } from '../src/lib/money';
 import { buildPushCustomer, buildPushPayment, buildPushSale } from '../src/lib/payload';
-import { buildReceiptLines, makeReceiptNo, Receipt, WIDTH_58MM, WIDTH_80MM } from '../src/lib/receipt';
+import { buildReceiptLines, receiptText, makeReceiptNo, Receipt, WIDTH_58MM, WIDTH_80MM } from '../src/lib/receipt';
 import { differenceCents, expectedCashCents, localDateKey, localDayBounds } from '../src/lib/dayclose';
 import { buildPushClose, buildPushExpense } from '../src/lib/payload';
 import { SimulatedScale } from '../src/lib/scale';
@@ -204,5 +204,22 @@ check('payloads for the server', () => {
   assert.deepEqual(c, { id: 'c', date: '2026-11-27', openingFloat: 1000, countedCash: 1234.56, createdAt: 't' });
 });
 
+console.log('cash sales');
+check('cash given goes to the server only for cash sales', () => {
+  const base = { id: 's1', receipt_no: 'D1-000001', payment_ref: null, created_at: '2026-12-10T10:00:00.000Z' };
+  assert.equal((buildPushSale({ ...base, payment_method: 'CASH', cash_given_cents: 100000 }, [], 'dev') as { cashGiven?: number }).cashGiven, 1000);
+  assert.equal('cashGiven' in buildPushSale({ ...base, payment_method: 'CASH', cash_given_cents: null }, [], 'dev'), false);
+  assert.equal('cashGiven' in buildPushSale({ ...base, payment_method: 'MPESA_MANUAL', cash_given_cents: 100000 }, [], 'dev'), false);
+});
+check('receipt prints cash given and change for cash sales only', () => {
+  const r = { businessName: 'Shop', receiptNo: 'D1-1', createdAt: '2026-12-10T10:00:00.000Z', cashierName: 'A', paymentMethod: 'CASH' as const, items: [], totalCents: 75000, cashGivenCents: 100000, changeCents: 25000 };
+  const text = receiptText(r);
+  assert.ok(text.includes('Cash given') && text.includes('1,000'));
+  assert.ok(text.includes('Change') && text.includes('250'));
+  assert.ok(!receiptText({ ...r, cashGivenCents: null, changeCents: null }).includes('Cash given'));
+  assert.ok(!receiptText({ ...r, paymentMethod: 'CREDIT' }).includes('Cash given'));
+});
+
 console.log(`\n${passed} checks passed`);
 process.exit(0);
+

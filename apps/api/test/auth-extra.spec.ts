@@ -18,10 +18,10 @@ function svc(user: { active: boolean } | null) {
 }
 
 test('check-phone: only active accounts exist', async () => {
-  assert.deepEqual(await svc({ active: true }).s.checkPhone('0712345678'), { exists: true });
-  assert.deepEqual(await svc({ active: false }).s.checkPhone('0712345678'), { exists: false });
-  assert.deepEqual(await svc(null).s.checkPhone('0712345678'), { exists: false });
-  assert.deepEqual(await svc({ active: true }).s.checkPhone('abc'), { exists: false });
+  assert.deepEqual(await svc({ active: true }).s.checkAccount('0712345678'), { exists: true });
+  assert.deepEqual(await svc({ active: false }).s.checkAccount('0712345678'), { exists: false });
+  assert.deepEqual(await svc(null).s.checkAccount('0712345678'), { exists: false });
+  assert.deepEqual(await svc({ active: true }).s.checkAccount('abc'), { exists: false });
 });
 
 test('avatar: only small jpeg/png/webp data URLs', async () => {

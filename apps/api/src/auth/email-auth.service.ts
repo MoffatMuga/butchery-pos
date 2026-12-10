@@ -3,7 +3,7 @@ import { Role } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { MailService } from '../common/mailer';
-import { normalizePhone } from '../common/phone';
+import { userWhere } from '../common/identifier';
 import { passwordProblem } from '../common/password';
 import { audit, isUniqueViolation } from '../common/audit';
 import { CODE_MINUTES, hashCode, MAX_ATTEMPTS, newCode, RESEND_SECONDS, sameHash } from './email-codes';
@@ -77,19 +77,19 @@ export class EmailAuthService {
     return { ok: true };
   }
 
-  /** Public. Always answers the same, so nobody can find out which numbers have accounts. */
-  async forgot(phone: string) {
-    const user = await this.prisma.user.findUnique({ where: { phone: normalizePhone(phone) } });
+  /** Public. Always answers the same, so nobody can find out which emails or numbers have accounts. */
+  async forgot(identifier: string) {
+    const user = await this.prisma.user.findUnique({ where: userWhere(identifier) });
     if (user && user.active && user.email && user.emailVerifiedAt && user.role !== Role.EMPLOYEE) {
       await this.issue({ id: user.id, email: user.email }, 'RESET', true);
     }
     return { ok: true };
   }
 
-  async reset(phone: string, code: string, newPassword: string) {
-    const user = await this.prisma.user.findUnique({ where: { phone: normalizePhone(phone) } });
+  async reset(identifier: string, code: string, newPassword: string) {
+    const user = await this.prisma.user.findUnique({ where: userWhere(identifier) });
     if (!user || !user.active || !user.emailVerifiedAt || user.role === Role.EMPLOYEE) throw new BadRequestException(BAD_CODE);
-    const problem = passwordProblem(newPassword, user.phone);
+    const problem = passwordProblem(newPassword, user.phone ?? undefined);
     if (problem) throw new BadRequestException(problem);
     await this.consume(user.id, 'RESET', code);
     await this.prisma.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(newPassword, 10), failedLogins: 0, lockedUntil: null } });

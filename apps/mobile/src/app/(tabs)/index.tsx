@@ -46,6 +46,7 @@ export default function Sell() {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [payment, setPayment] = useState<Payment>('CASH');
   const [paymentRef, setPaymentRef] = useState('');
+  const [cashText, setCashText] = useState('');
   const [typedKg, setTypedKg] = useState('');
   const [busy, setBusy] = useState(false);
   const [entryModeChoice, setEntryMode] = useState<'WEIGH' | 'AMOUNT'>('WEIGH');
@@ -100,6 +101,8 @@ export default function Sell() {
   const canAdd = !!selected && reading.grams > 0 && reading.stable;
 
   // "Sell by amount": the customer says how much money, we work out the weight
+  const cashGivenTyped = cashText.trim() === '' ? null : parseAmountToCents(cashText);
+  const cashShort = payment === 'CASH' && cashGivenTyped !== null && cashGivenTyped < total;
   const typedAmountCents = parseAmountToCents(amountText) ?? 0;
   const amountGrams = selected ? gramsForAmount(typedAmountCents, selected.priceCents) : 0;
   const canAddAmount = !!selected && typedAmountCents > 0 && amountGrams > 0;
@@ -261,6 +264,10 @@ export default function Sell() {
       Alert.alert('Plan ended', 'Selling is switched off until the shop renews its plan. Ask the owner.');
       return;
     }
+    if (cashShort) {
+      Alert.alert('Cash is not enough', 'The cash given is less than the total. Fix the amount, or clear it if you did not count it.');
+      return;
+    }
     if (payment === 'CREDIT' && !customer) {
       Alert.alert('Choose a customer', 'Tap "Choose customer" to say who is taking this on credit.');
       return;
@@ -281,6 +288,7 @@ export default function Sell() {
         paymentRef: payment === 'MPESA_MANUAL' ? paymentRef : payment === 'MPESA' || payment === 'PESAPAL' ? (stk?.receipt ?? undefined) : undefined,
         customer: payment === 'CREDIT' ? (customer ?? undefined) : undefined,
         mpesaPaymentId: payment === 'MPESA' || payment === 'PESAPAL' ? stk?.id : undefined,
+        cashGivenCents: payment === 'CASH' && cashGivenTyped !== null && cashGivenTyped >= total ? cashGivenTyped : undefined,
         lines: cart,
       });
       // The sale is already safely saved on the phone. Printing is the last step.
@@ -291,6 +299,7 @@ export default function Sell() {
         Alert.alert('Printer problem', 'The sale is saved. You can reprint the receipt from History.');
       }
       setCart([]);
+      setCashText('');
       setPaymentRef('');
       setPayment('CASH');
       setCustomer(null);
@@ -451,7 +460,7 @@ export default function Sell() {
                 placeholder="Amount in KES, e.g. 500"
                 placeholderTextColor="#A8A29E"
                 keyboardType="decimal-pad"
-                className="bg-white border border-stone-300 rounded-xl px-3.5 py-3 font-poppins-semibold text-ink text-2xl text-center"
+                className="bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins-semibold text-ink text-2xl text-center"
               />
               {selected && typedAmountCents > 0 ? (
                 <View className="items-center mt-3">
@@ -544,7 +553,7 @@ export default function Sell() {
                     placeholder="Type kg, e.g. 1.25"
                     placeholderTextColor="#A8A29E"
                     keyboardType="decimal-pad"
-                    className="flex-1 bg-white border border-stone-300 rounded-lg px-3 py-2.5 font-poppins text-ink"
+                    className="flex-1 bg-white border border-stone-300 focus:border-brand-600 rounded-lg px-3 py-2.5 font-poppins text-ink"
                   />
                   <Button title="Set" variant="secondary" small onPress={setTyped} />
                   <Button title="Tare" variant="secondary" small onPress={() => { scale.tare(); setTypedKg(''); }} />
@@ -633,6 +642,38 @@ export default function Sell() {
               ))}
             </View>
 
+            {payment === 'CASH' ? (
+              <View className="mt-2">
+                <T weight="medium" className="text-xs text-stone-500 mb-1.5">
+                  Cash received (type what the customer gave)
+                </T>
+                <TextInput
+                  value={cashText}
+                  onChangeText={setCashText}
+                  placeholder="e.g. 1000"
+                  placeholderTextColor="#A8A29E"
+                  keyboardType="decimal-pad"
+                  className="bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins-semibold text-ink text-xl"
+                />
+                {cashGivenTyped !== null && total > 0 ? (
+                  cashGivenTyped >= total ? (
+                    <View className="flex-row items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5 mt-2">
+                      <T className="text-emerald-800 text-sm">Change to give back</T>
+                      <T weight="bold" className="text-emerald-800 text-lg">
+                        KES {formatMoney(cashGivenTyped - total)}
+                      </T>
+                    </View>
+                  ) : (
+                    <View className="bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5 mt-2">
+                      <T weight="semibold" className="text-red-800">
+                        KES {formatMoney(total - cashGivenTyped)} short
+                      </T>
+                    </View>
+                  )
+                ) : null}
+              </View>
+            ) : null}
+
             {payment === 'MPESA_MANUAL' ? (
               <TextInput
                 value={paymentRef}
@@ -640,7 +681,7 @@ export default function Sell() {
                 placeholder="M-Pesa code (optional), e.g. SJK4H2L9QZ"
                 placeholderTextColor="#A8A29E"
                 autoCapitalize="characters"
-                className="bg-white border border-stone-300 rounded-xl px-3.5 py-3 mt-2 font-poppins text-ink"
+                className="bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 mt-2 font-poppins text-ink"
               />
             ) : null}
 
@@ -669,7 +710,7 @@ export default function Sell() {
                       placeholder="Customer's M-Pesa number, e.g. 0712 345 678"
                       placeholderTextColor="#A8A29E"
                       keyboardType="phone-pad"
-                      className="bg-white border border-stone-300 rounded-xl px-3.5 py-3 font-poppins text-ink"
+                      className="bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins text-ink"
                     />
                     <Button
                       title={total > 0 ? `${payment === 'PESAPAL' ? 'Charge' : 'Ask for'} KES ${Math.max(1, Math.round(total / 100)).toLocaleString('en-KE')}` : 'Ask for payment'}
@@ -720,7 +761,7 @@ export default function Sell() {
             <Button
               title="Complete sale & print"
               onPress={completeSale}
-              disabled={cart.length === 0 || ((payment === 'MPESA' || payment === 'PESAPAL') && stk?.status !== 'SUCCESS') || (payment === 'CREDIT' && !customer)}
+              disabled={cart.length === 0 || cashShort || ((payment === 'MPESA' || payment === 'PESAPAL') && stk?.status !== 'SUCCESS') || (payment === 'CREDIT' && !customer)}
               loading={busy}
               className="mt-4"
             />

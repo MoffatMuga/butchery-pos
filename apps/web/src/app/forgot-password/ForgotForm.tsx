@@ -38,7 +38,7 @@ export default function ForgotForm({ initialPhone }: { initialPhone: string }) {
   if (step === 'done') {
     return (
       <div className={card}>
-        <Notice tone="success">Your password is changed. Sign in with your phone number and the new password.</Notice>
+        <Notice tone="success">Your password is changed. Sign in with your email and the new password.</Notice>
         <Link href="/login" className={`${btnCls('primary')} block w-full text-center`}>Go to sign in</Link>
       </div>
     );
@@ -51,12 +51,12 @@ export default function ForgotForm({ initialPhone }: { initialPhone: string }) {
         onSubmit={(e) => {
           e.preventDefault();
           void run(async () => {
-            await post('/api/auth/reset', { phone, code, newPassword: next });
+            await post('/api/auth/reset', { identifier: phone.trim(), code, newPassword: next });
             setStep('done');
           });
         }}
       >
-        <Notice tone="info">If that number has an owner account with a confirmed email, a code is on its way. It works for 10 minutes. Check spam too.</Notice>
+        <Notice tone="info">If that email has an owner account with a confirmed email, a code is on its way. It works for 10 minutes. Check spam too.</Notice>
         <div>
           <label htmlFor="rcode" className={labelCls}>6-digit code</label>
           <input id="rcode" inputMode="numeric" autoComplete="one-time-code" className={inputCls} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="123456" required />
@@ -75,7 +75,7 @@ export default function ForgotForm({ initialPhone }: { initialPhone: string }) {
         <button type="submit" disabled={busy || code.length !== 6 || next.length < 8 || next !== confirm} className={`${btnCls('primary')} w-full`}>
           {busy ? 'Saving…' : 'Save new password'}
         </button>
-        <button type="button" disabled={busy} onClick={() => run(() => post('/api/auth/forgot', { phone }))} className="w-full text-center text-sm text-brand-700 hover:underline">
+        <button type="button" disabled={busy} onClick={() => run(() => post('/api/auth/forgot', { identifier: phone.trim() }))} className="w-full text-center text-sm text-brand-700 hover:underline">
           Send a new code
         </button>
       </form>
@@ -88,18 +88,18 @@ export default function ForgotForm({ initialPhone }: { initialPhone: string }) {
       onSubmit={(e) => {
         e.preventDefault();
         void run(async () => {
-          await post('/api/auth/forgot', { phone });
+          await post('/api/auth/forgot', { identifier: phone.trim() });
           setStep('code');
         });
       }}
     >
-      <p className="text-sm text-stone-600">Enter the phone number you sign in with. If it belongs to an owner with a confirmed email, we send a 6-digit code there.</p>
+      <p className="text-sm text-stone-600">Enter the email you sign in with. If it belongs to an owner with a confirmed email, we send a 6-digit code there.</p>
       <div>
-        <label htmlFor="fphone" className={labelCls}>Phone number</label>
-        <input id="fphone" type="tel" inputMode="tel" className={inputCls} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="07XX XXX XXX" required autoFocus />
+        <label htmlFor="fphone" className={labelCls}>Email or phone number</label>
+        <input id="fphone" type="text" inputMode="email" autoCapitalize="none" className={inputCls} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="you@gmail.com" required autoFocus />
       </div>
       {error ? <Notice tone="error">{error}</Notice> : null}
-      <button type="submit" disabled={busy || phone.replace(/\D/g, '').length < 9} className={`${btnCls('primary')} w-full`}>
+      <button type="submit" disabled={busy || phone.trim().length < 5} className={`${btnCls('primary')} w-full`}>
         {busy ? 'Sending…' : 'Send me a code'}
       </button>
       <p className="text-center text-xs text-stone-500">Cashiers cannot reset by email. Ask your shop owner to set a new password for you.</p>

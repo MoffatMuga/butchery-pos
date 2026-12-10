@@ -28,9 +28,21 @@ function Gate() {
 
   useEffect(() => {
     if (!ready) return;
-    const onAuth = segments[0] === 'login' || segments[0] === 'signup' || segments[0] === 'forgot';
-    if (!session && !onAuth) router.replace('/login');
-    else if (session && onAuth) router.replace('/');
+    const first = segments[0] as string | undefined;
+    const onAuth = first === 'login' || first === 'signup' || first === 'forgot';
+    if (!session) {
+      // signed out: only the sign-in, sign-up and forgot-password screens
+      if (!onAuth) router.replace('/login');
+      return;
+    }
+    if (!session.user.businessId) {
+      // an owner part-way through signing up: confirm the email first, then create the shop. No tabs until then.
+      const want = session.user.emailVerified ? '/shop' : '/verify';
+      if (first !== want.slice(1)) router.replace(want);
+      return;
+    }
+    // a finished account never sees the sign-up screens
+    if (onAuth || first === 'verify' || first === 'shop') router.replace('/');
   }, [ready, session, segments, router]);
 
   // while the saved login is being restored, show the animated splash instead of a blank screen
@@ -41,6 +53,8 @@ function Gate() {
       <Stack.Screen name="login" />
       <Stack.Screen name="signup" />
       <Stack.Screen name="forgot" />
+      <Stack.Screen name="verify" />
+      <Stack.Screen name="shop" />
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="receipt/[id]" options={{ presentation: 'modal' }} />
     </Stack>

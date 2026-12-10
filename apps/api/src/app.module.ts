@@ -19,6 +19,7 @@ import { MpesaModule } from './mpesa/mpesa.module';
 import { PesapalModule } from './pesapal/pesapal.module';
 import { BranchesModule } from './branches/branches.module';
 import { SubscriptionModule } from './subscription/subscription.module';
+import { SupportModule } from './support/support.module';
 import { ShopModule } from './shop/shop.module';
 import { ExpensesModule } from './expenses/expenses.module';
 import { ClosesModule } from './closes/closes.module';
@@ -46,6 +47,7 @@ import { DecimalInterceptor } from './common/decimal.interceptor';
     PesapalModule,
     BranchesModule,
     SubscriptionModule,
+    SupportModule,
     ShopModule,
     ExpensesModule,
     ClosesModule,

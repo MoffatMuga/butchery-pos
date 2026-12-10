@@ -8,6 +8,7 @@ export interface SaleRowDb {
   payment_ref: string | null;
   customer_id?: string | null;
   mpesa_payment_id?: string | null;
+  cash_given_cents?: number | null;
   created_at: string;
 }
 export interface SaleItemRowDb {
@@ -39,6 +40,7 @@ export function buildPushSale(sale: SaleRowDb, items: SaleItemRowDb[], deviceId:
     ...(sale.payment_ref ? { paymentRef: sale.payment_ref } : {}),
     ...(sale.customer_id ? { customerId: sale.customer_id } : {}),
     ...(sale.mpesa_payment_id ? { mpesaPaymentId: sale.mpesa_payment_id } : {}),
+    ...(sale.payment_method === 'CASH' && sale.cash_given_cents != null ? { cashGiven: sale.cash_given_cents / 100 } : {}),
     createdAt: sale.created_at,
     deviceId,
     items: items.map((i) => ({

@@ -99,7 +99,7 @@ export default function Customers() {
                 onChangeText={setQuery}
                 placeholder="Search"
                 placeholderTextColor="#A8A29E"
-                className="flex-1 bg-white border border-stone-300 rounded-xl px-3.5 py-2.5 font-poppins text-ink"
+                className="flex-1 bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-2.5 font-poppins text-ink"
               />
               <Button title="+ Add" variant="secondary" small onPress={() => setAdding(true)} />
             </View>
@@ -146,7 +146,7 @@ export default function Customers() {
               placeholder="Amount paid (KES)"
               placeholderTextColor="#A8A29E"
               keyboardType="decimal-pad"
-              className="bg-white border border-stone-300 rounded-xl px-3.5 py-3 font-poppins text-ink text-lg"
+              className="bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins text-ink text-lg"
             />
             <View className="flex-row gap-2">
               {([['CASH', 'Cash'], ['MPESA_MANUAL', 'M-Pesa']] as [Method, string][]).map(([v, label]) => (
@@ -168,7 +168,7 @@ export default function Customers() {
                 placeholder="M-Pesa code (optional)"
                 placeholderTextColor="#A8A29E"
                 autoCapitalize="characters"
-                className="bg-white border border-stone-300 rounded-xl px-3.5 py-3 font-poppins text-ink"
+                className="bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins text-ink"
               />
             ) : null}
             <View className="flex-row gap-2">
@@ -191,7 +191,7 @@ export default function Customers() {
               onChangeText={setNewName}
               placeholder="Name"
               placeholderTextColor="#A8A29E"
-              className="bg-white border border-stone-300 rounded-xl px-3.5 py-3 font-poppins text-ink"
+              className="bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins text-ink"
             />
             <TextInput
               value={newPhone}
@@ -199,7 +199,7 @@ export default function Customers() {
               placeholder="Phone (optional)"
               placeholderTextColor="#A8A29E"
               keyboardType="phone-pad"
-              className="bg-white border border-stone-300 rounded-xl px-3.5 py-3 font-poppins text-ink"
+              className="bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins text-ink"
             />
             <View className="flex-row gap-2">
               <Button title="Cancel" variant="secondary" onPress={() => setAdding(false)} className="flex-1" />

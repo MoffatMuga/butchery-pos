@@ -13,10 +13,11 @@ import ProductsPage from '@/components/more/ProductsPage';
 import AccountPage from '@/components/more/AccountPage';
 import StatementPage from '@/components/more/StatementPage';
 import BranchesPage from '@/components/more/BranchesPage';
+import HelpPage from '@/components/more/HelpPage';
 import SubscriptionPage from '@/components/more/SubscriptionPage';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
-type Page = 'sales' | 'statements' | 'stock' | 'products' | 'team' | 'branches' | 'subscription' | 'account' | 'settings';
+type Page = 'sales' | 'statements' | 'stock' | 'products' | 'team' | 'branches' | 'subscription' | 'help' | 'account' | 'settings';
 
 /**
  * The screens that did not fit in the tab bar. They open right here instead of through the
@@ -47,6 +48,7 @@ export default function More() {
     { icon: 'people-outline', title: 'Cashiers', hint: 'Add, reset password, switch off', page: 'team', show: isOwner },
     { icon: 'storefront-outline', title: 'Branches', hint: 'Add shop locations and see sales for each', page: 'branches', show: isOwner },
     { icon: 'card-outline', title: 'Subscription', hint: 'Your plan, renew with M-Pesa', page: 'subscription', show: isOwner },
+    { icon: 'help-buoy-outline', title: 'Help', hint: 'Write to the Kilo Pay team, see replies', page: 'help', show: isOwner },
     { icon: 'key-outline', title: 'Password and email', hint: 'Change your password, confirm your email', page: 'account', show: true },
     { icon: 'settings-outline', title: 'Settings', hint: 'Printer, scale, sign out', page: 'settings', show: true },
   ];
@@ -54,7 +56,7 @@ export default function More() {
   if (page) {
     return (
       <View className="flex-1 bg-paper">
-        {page === 'sales' ? <Sales /> : page === 'statements' ? <StatementPage /> : page === 'stock' ? <Stock /> : page === 'products' ? <ProductsPage /> : page === 'team' ? <TeamPage /> : page === 'branches' ? <BranchesPage /> : page === 'subscription' ? <SubscriptionPage /> : page === 'account' ? <AccountPage /> : <Settings />}
+        {page === 'sales' ? <Sales /> : page === 'statements' ? <StatementPage /> : page === 'stock' ? <Stock /> : page === 'products' ? <ProductsPage /> : page === 'team' ? <TeamPage /> : page === 'branches' ? <BranchesPage /> : page === 'subscription' ? <SubscriptionPage /> : page === 'help' ? <HelpPage /> : page === 'account' ? <AccountPage /> : <Settings />}
         <Pressable
           onPress={() => setPage(null)}
           hitSlop={8}

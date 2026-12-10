@@ -8,7 +8,7 @@
  *    until they renew. Nothing is ever deleted.
  *  - An account with no dates at all was created by the platform admin and is never locked.
  */
-export const TRIAL_DAYS = 14;
+export const TRIAL_DAYS = 7;
 export const GRACE_DAYS = 7;
 
 export type SubscriptionState = 'UNLIMITED' | 'TRIAL' | 'ACTIVE' | 'GRACE' | 'EXPIRED';

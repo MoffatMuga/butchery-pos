@@ -71,7 +71,7 @@ export default function CustomerPicker({
             onChangeText={setQuery}
             placeholder="Search by name or phone"
             placeholderTextColor="#A8A29E"
-            className="bg-white border border-stone-300 rounded-xl px-3.5 py-3 font-poppins text-ink"
+            className="bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins text-ink"
           />
           {adding ? (
             <View className="bg-white border border-stone-200 rounded-2xl p-4 gap-2">
@@ -81,7 +81,7 @@ export default function CustomerPicker({
                 onChangeText={setName}
                 placeholder="Name"
                 placeholderTextColor="#A8A29E"
-                className="bg-white border border-stone-300 rounded-xl px-3.5 py-3 font-poppins text-ink"
+                className="bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins text-ink"
               />
               <TextInput
                 value={phone}
@@ -89,7 +89,7 @@ export default function CustomerPicker({
                 placeholder="Phone (optional)"
                 placeholderTextColor="#A8A29E"
                 keyboardType="phone-pad"
-                className="bg-white border border-stone-300 rounded-xl px-3.5 py-3 font-poppins text-ink"
+                className="bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins text-ink"
               />
               <View className="flex-row gap-2">
                 <Button title="Cancel" variant="secondary" onPress={() => setAdding(false)} className="flex-1" />

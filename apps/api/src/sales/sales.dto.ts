@@ -57,6 +57,13 @@ export class SaleDto {
   @IsEnum(PaymentMethod)
   paymentMethod: PaymentMethod;
 
+  /** Cash sales: the money the customer handed over. The server works out the change and keeps both. */
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(100_000_000)
+  cashGiven?: number;
+
   @IsOptional()
   @IsString()
   paymentRef?: string;

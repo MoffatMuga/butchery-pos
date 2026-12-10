@@ -1,15 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { API_URL } from '@/lib/server';
 
-/** First step of signing in: does an account exist for this number? Says nothing else about it. */
+/** First step of signing in: does an account exist for this email or number? Says nothing else about it. */
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
-  if (!body?.phone) return NextResponse.json({ message: 'Enter your phone number.' }, { status: 400 });
+  const identifier = String(body?.identifier ?? body?.phone ?? '').trim();
+  if (!identifier) return NextResponse.json({ message: 'Enter your email.' }, { status: 400 });
   try {
     const res = await fetch(`${API_URL}/auth/check-phone`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone: String(body.phone) }),
+      body: JSON.stringify({ identifier }),
       cache: 'no-store',
     });
     const json = await res.json().catch(() => null);

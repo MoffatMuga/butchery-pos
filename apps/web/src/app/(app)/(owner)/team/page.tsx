@@ -5,12 +5,13 @@ import UserActions from '@/components/UserActions';
 import { Card, EmptyState, Notice, PageHeader, Pill, SectionTitle, tdCls, thCls } from '@/components/ui';
 import { apiSafe } from '@/lib/server';
 import { fmtDateTime } from '@/lib/format';
-import type { BranchView, TeamUser } from '@/lib/types';
+import type { BranchView, SubscriptionOverview, TeamUser } from '@/lib/types';
 
 export const metadata: Metadata = { title: 'Team' };
 
 export default async function TeamPage() {
-  const [res, br] = await Promise.all([apiSafe<TeamUser[]>('/users'), apiSafe<BranchView[]>('/branches')]);
+  const [res, br, sub] = await Promise.all([apiSafe<TeamUser[]>('/users'), apiSafe<BranchView[]>('/branches'), apiSafe<SubscriptionOverview>('/subscription')]);
+  const canAdd = sub.error !== null ? true : sub.data.canAddStaff !== false;
   const branches = br.error === null ? br.data.filter((b) => b.active) : [];
   const cashiers = res.data?.filter((u) => u.role === 'EMPLOYEE') ?? [];
   const owners = res.data?.filter((u) => u.role === 'OWNER') ?? [];
@@ -18,7 +19,7 @@ export default async function TeamPage() {
   return (
     <>
       <PageHeader title="Team" subtitle="Cashiers who sell on the mobile app" />
-      <AddEmployeeForm branches={branches} />
+      <AddEmployeeForm branches={branches} canAdd={canAdd} />
 
       <SectionTitle>Cashiers</SectionTitle>
       {res.error !== null ? (
@@ -61,7 +62,7 @@ export default async function TeamPage() {
           </Card>
           {owners.length > 0 ? (
             <p className="mt-4 text-xs text-stone-500">
-              Owner account{owners.length > 1 ? 's' : ''}: {owners.map((o) => `${o.name} (${o.phone})`).join(', ')}. To change an owner's password, contact the platform admin.
+              Owner account{owners.length > 1 ? 's' : ''}: {owners.map((o) => `${o.name}${o.phone ? ` (${o.phone})` : ''}`).join(', ')}. To change an owner's password, contact the platform admin.
             </p>
           ) : null}
         </>

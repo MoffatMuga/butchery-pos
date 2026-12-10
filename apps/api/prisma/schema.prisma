@@ -96,6 +96,7 @@ model Business {
   subscriptionPayments SubscriptionPayment[]
   branches             Branch[]
   subscriptionRequests SubscriptionRequest[]
+  supportTickets       SupportTicket[]
 
   @@map("businesses")
 }
@@ -104,7 +105,8 @@ model User {
   id           String   @id @default(uuid())
   businessId   String?
   name         String
-  phone        String   @unique
+  /// cashiers sign in with this; owners who signed up with an email may have none
+  phone        String?  @unique
   passwordHash String
   /// for confirming the account and resetting the password. Cashiers usually have none.
   email           String?   @unique
@@ -132,6 +134,7 @@ model User {
   expenses         Expense[]
   dayCloses        DayClose[]
   emailCodes       EmailCode[]
+  supportTickets   SupportTicket[]
 
   @@index([businessId])
   @@map("users")
@@ -232,6 +235,8 @@ model Sale {
   customerId    String? // set when paymentMethod is CREDIT (the customer owes this sale's total)
   mpesaPaymentId String? @unique // set when the money was confirmed by an M-Pesa STK push
   branchId       String? // the branch of the cashier who made the sale
+  cashGiven      Decimal? @db.Decimal(12, 2) // cash sales: what the customer handed over (kept for the drawer count)
+  changeGiven    Decimal? @db.Decimal(12, 2) // cash sales: cashGiven minus total, worked out on the server
   createdAt     DateTime // when the sale happened on the phone
   syncedAt      DateTime      @default(now())
 
@@ -532,4 +537,31 @@ model SubscriptionRequest {
   @@index([businessId])
   @@index([status])
   @@map("subscription_requests")
+}
+
+enum TicketStatus {
+  OPEN
+  ANSWERED
+  CLOSED
+}
+
+/// A shop owner asking for help from the platform admin
+model SupportTicket {
+  id          String       @id @default(uuid())
+  businessId  String
+  createdById String
+  category    String       @default("GENERAL")
+  subject     String
+  message     String
+  status      TicketStatus @default(OPEN)
+  reply       String?
+  repliedAt   DateTime?
+  createdAt   DateTime     @default(now())
+
+  business  Business @relation(fields: [businessId], references: [id])
+  createdBy User     @relation(fields: [createdById], references: [id])
+
+  @@index([businessId, createdAt])
+  @@index([status, createdAt])
+  @@map("support_tickets")
 }

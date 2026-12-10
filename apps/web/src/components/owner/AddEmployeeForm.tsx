@@ -6,7 +6,7 @@ import { btnCls, Card, inputCls, labelCls, Notice } from '@/components/ui';
 import { call, generatePassword } from '@/lib/client';
 import type { BranchView } from '@/lib/types';
 
-export default function AddEmployeeForm({ branches = [] }: { branches?: BranchView[] }) {
+export default function AddEmployeeForm({ branches = [], canAdd = true }: { branches?: BranchView[]; canAdd?: boolean }) {
   const router = useRouter();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -32,6 +32,16 @@ export default function AddEmployeeForm({ branches = [] }: { branches?: BranchVi
     } finally {
       setBusy(false);
     }
+  }
+
+  if (!canAdd) {
+    return (
+      <Card className="p-5">
+        <h2 className="text-base font-semibold">Add cashiers</h2>
+        <p className="mt-1 text-sm text-stone-600">Cashiers are part of a paid plan. On the free trial you sell on your own. Open Subscription, pay, and then you can add them.</p>
+        <a href="/subscription" className={`${btnCls('primary')} mt-3 inline-block`}>Go to Subscription</a>
+      </Card>
+    );
   }
 
   return (

@@ -9,7 +9,8 @@ import { audit, isUniqueViolation } from '../common/audit';
 import { ensureBusinessDefaults } from '../common/business-defaults';
 import { passwordProblem } from '../common/password';
 import { addDays, subscriptionOf, TRIAL_DAYS } from '../common/subscription';
-import { ChangePasswordDto, RegisterDto } from './auth.dto';
+import { ChangePasswordDto, RegisterDto, ShopDto, SignupDto } from './auth.dto';
+import { looksLikeEmail, userWhere } from '../common/identifier';
 import { EmailAuthService } from './email-auth.service';
 
 const MAX_FAILED_LOGINS = 5;
@@ -27,9 +28,9 @@ export class AuthService {
     private emailAuth: EmailAuthService,
   ) {}
 
-  async login(phone: string, password: string) {
+  async login(identifier: string, password: string) {
     const user = await this.prisma.user.findUnique({
-      where: { phone: normalizePhone(phone) },
+      where: userWhere(identifier),
       include: { business: { select: BUSINESS_SELECT }, branch: { select: { active: true } } },
     });
 
@@ -41,7 +42,7 @@ export class AuthService {
     // Same error for "no such user", "switched off" and "wrong password" so phone numbers can't be probed
     if (!user || !user.active || !ok) {
       if (user) await this.recordFailure(user.id);
-      throw new UnauthorizedException('Wrong phone number or password');
+      throw new UnauthorizedException('Wrong email, phone number or password');
     }
     if (user.business?.status === BusinessStatus.SUSPENDED) {
       throw new ForbiddenException('This business is suspended. Contact support.');
@@ -65,7 +66,73 @@ export class AuthService {
     }
   }
 
-  /** A shop owner signing themselves up: creates the shop, the owner, the starter items, and starts the free trial. */
+  /**
+   * Sign up, step 1. Makes the owner's account (no shop yet), emails a confirmation code and signs them in
+   * so the app can finish the next two steps. Starting again with an email that was never confirmed just
+   * replaces that unfinished account.
+   */
+  async signup(dto: SignupDto) {
+    const problem = passwordProblem(dto.password);
+    if (problem) throw new BadRequestException(problem);
+    const existing = await this.prisma.user.findUnique({ where: { email: dto.email }, select: { id: true, emailVerifiedAt: true, businessId: true } });
+    if (existing && (existing.emailVerifiedAt || existing.businessId)) {
+      throw new ConflictException('That email is already registered. Sign in instead.');
+    }
+    const passwordHash = await bcrypt.hash(dto.password, 10);
+    try {
+      const user = existing
+        ? await this.prisma.user.update({
+            where: { id: existing.id },
+            data: { name: dto.ownerName, passwordHash, failedLogins: 0, lockedUntil: null },
+            include: { business: { select: BUSINESS_SELECT } },
+          })
+        : await this.prisma.user.create({
+            data: { name: dto.ownerName, email: dto.email, passwordHash, role: Role.OWNER },
+            include: { business: { select: BUSINESS_SELECT } },
+          });
+      // A failure to send is not fatal: the confirm screen has a "send again" button
+      await this.emailAuth.sendVerification(user.id).catch(() => undefined);
+      return this.session(user);
+    } catch (e) {
+      if (isUniqueViolation(e)) throw new ConflictException('That email is already registered. Sign in instead.');
+      throw e;
+    }
+  }
+
+  /** Sign up, step 3. Creates the shop, its first branch and the starter items, and starts the free trial. */
+  async createShop(userId: string, dto: ShopDto) {
+    const owner = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    if (owner.role !== Role.OWNER) throw new ForbiddenException('Only an owner can set up a shop');
+    if (owner.businessId) throw new ConflictException('Your shop is already set up.');
+    if (!owner.emailVerifiedAt) throw new ForbiddenException('Confirm your email first.');
+    const phone = normalizePhone(dto.phone);
+    if (!/^254[17]\d{8}$/.test(phone)) throw new BadRequestException('Enter a valid Kenyan mobile number, like 0712 345 678');
+    const now = new Date();
+    const user = await this.prisma.$transaction(async (tx) => {
+      const business = await tx.business.create({
+        data: {
+          name: dto.shopName,
+          shopType: dto.shopType,
+          location: dto.location ?? null,
+          phone,
+          trialEndsAt: addDays(now, TRIAL_DAYS),
+          termsAcceptedAt: now,
+        },
+      });
+      const branch = await tx.branch.create({ data: { businessId: business.id, name: dto.branchName ?? 'Main branch', location: dto.location ?? null } });
+      const updated = await tx.user.update({
+        where: { id: userId },
+        data: { businessId: business.id, branchId: branch.id },
+        include: { business: { select: BUSINESS_SELECT } },
+      });
+      await ensureBusinessDefaults(tx, business.id, dto.shopType);
+      await audit(tx, { businessId: business.id, userId, action: 'business.signup', entity: 'business', entityId: business.id, meta: { shopType: dto.shopType } });
+      return updated;
+    });
+    return this.session(user);
+  }
+
+  /** A shop owner signing themselves up in one go (older apps): creates the shop, the owner, the starter items, and starts the free trial. */
   async register(dto: RegisterDto) {
     const phone = normalizePhone(dto.phone);
     if (!/^254[17]\d{8}$/.test(phone)) throw new BadRequestException('Enter a valid Kenyan mobile number, like 0712 345 678');
@@ -111,11 +178,15 @@ export class AuthService {
     }
   }
 
-  /** True when an active account exists for the number. Never says anything else about it. */
-  async checkPhone(phone: string) {
-    const normalized = normalizePhone(phone);
-    if (!/^\d{9,15}$/.test(normalized)) return { exists: false };
-    const user = await this.prisma.user.findUnique({ where: { phone: normalized }, select: { active: true } });
+  /** True when an active account exists for the email or number. Never says anything else about it. */
+  async checkAccount(identifier: string) {
+    const v = (identifier ?? '').trim();
+    if (v.includes('@')) {
+      if (!looksLikeEmail(v)) return { exists: false };
+    } else if (!/^\d{9,15}$/.test(normalizePhone(v))) {
+      return { exists: false };
+    }
+    const user = await this.prisma.user.findUnique({ where: userWhere(v), select: { active: true } });
     return { exists: !!user && user.active };
   }
 
@@ -132,7 +203,7 @@ export class AuthService {
   async changePassword(userId: string, dto: ChangePasswordDto) {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     if (!(await bcrypt.compare(dto.currentPassword, user.passwordHash))) throw new UnauthorizedException('Your current password is wrong');
-    const problem = passwordProblem(dto.newPassword, user.phone);
+    const problem = passwordProblem(dto.newPassword, user.phone ?? undefined);
     if (problem) throw new BadRequestException(problem);
     await this.prisma.user.update({ where: { id: userId }, data: { passwordHash: await bcrypt.hash(dto.newPassword, 10) } });
     if (user.businessId) {
@@ -144,7 +215,9 @@ export class AuthService {
   private async session(user: {
     id: string;
     name: string;
-    phone: string;
+    phone: string | null;
+    emailVerifiedAt?: Date | null;
+    email?: string | null;
     role: Role;
     businessId: string | null;
     business: { name: string; trialEndsAt: Date | null; paidUntil: Date | null } | null;
@@ -157,7 +230,7 @@ export class AuthService {
     };
   }
 
-  private view(user: { id: string; name: string; phone: string; role: Role; businessId: string | null; business: { name: string } | null }) {
+  private view(user: { emailVerifiedAt?: Date | null; email?: string | null; id: string; name: string; phone: string | null; role: Role; businessId: string | null; business: { name: string } | null }) {
     return {
       id: user.id,
       name: user.name,
@@ -165,6 +238,8 @@ export class AuthService {
       role: user.role,
       businessId: user.businessId,
       businessName: user.business?.name ?? null,
+      emailVerified: !!user.emailVerifiedAt,
+      email: user.email ?? null,
     };
   }
 

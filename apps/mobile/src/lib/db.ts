@@ -143,6 +143,7 @@ export function getDb(): Promise<SQLite.SQLiteDatabase> {
         ['customer_name', 'TEXT'],
         ['mpesa_payment_id', 'TEXT'],
         ['cashier_id', 'TEXT'],
+        ['cash_given_cents', 'INTEGER'],
       ] as const) {
         if (!have.has(name)) await db.execAsync(`ALTER TABLE sales ADD COLUMN ${name} ${type}`);
       }
@@ -227,6 +228,8 @@ export interface NewSaleInput {
   customer?: { id: string; name: string };
   /** Set when the customer paid through an M-Pesa STK push */
   mpesaPaymentId?: string;
+  /** Cash sales: what the customer handed over (cents). Only passed when it covers the total. */
+  cashGivenCents?: number;
   lines: CartLine[];
 }
 
@@ -244,6 +247,9 @@ export async function createSale(input: NewSaleInput): Promise<Receipt & { id: s
   }));
   const totalCents = sumCents(items.map((i) => i.amountCents));
 
+  // Cash taken: kept only when it covers the total; the change is worked out from it, never typed in
+  const cashGiven = input.paymentMethod === 'CASH' && input.cashGivenCents !== undefined && input.cashGivenCents >= totalCents ? input.cashGivenCents : null;
+
   let receiptNo = '';
   await db.withTransactionAsync(async () => {
     const counterKey = `counter:${input.deviceCode}`;
@@ -253,8 +259,8 @@ export async function createSale(input: NewSaleInput): Promise<Receipt & { id: s
     receiptNo = makeReceiptNo(input.deviceCode, next);
 
     await db.runAsync(
-      `INSERT INTO sales (id, receipt_no, business_name, cashier_name, payment_method, payment_ref, total_cents, created_at, status, customer_id, customer_name, mpesa_payment_id, cashier_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?, ?, ?, ?)`,
+      `INSERT INTO sales (id, receipt_no, business_name, cashier_name, payment_method, payment_ref, total_cents, created_at, status, customer_id, customer_name, mpesa_payment_id, cashier_id, cash_given_cents)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?, ?, ?, ?, ?)`,
       [
         input.id,
         receiptNo,
@@ -268,6 +274,7 @@ export async function createSale(input: NewSaleInput): Promise<Receipt & { id: s
         input.paymentMethod === 'CREDIT' ? input.customer!.name : null,
         input.mpesaPaymentId ?? null,
         input.cashierId ?? null,
+        cashGiven,
       ],
     );
     for (const i of items) {
@@ -300,6 +307,8 @@ export async function createSale(input: NewSaleInput): Promise<Receipt & { id: s
       amountCents: i.amountCents,
     })),
     totalCents,
+    cashGivenCents: cashGiven,
+    changeCents: cashGiven !== null ? cashGiven - totalCents : null,
   };
 }
 
@@ -327,6 +336,8 @@ export async function getReceipt(saleId: string): Promise<(Receipt & { id: strin
     customerName: sale.customer_name ?? null,
     balanceCents: sale.payment_method === 'CREDIT' && sale.customer_id ? await customerOwedCents(sale.customer_id) : null,
     totalCents: sale.total_cents,
+    cashGivenCents: sale.cash_given_cents ?? null,
+    changeCents: sale.cash_given_cents != null ? sale.cash_given_cents - sale.total_cents : null,
     status: sale.status,
     error: sale.error,
     items: items.map((i) => ({

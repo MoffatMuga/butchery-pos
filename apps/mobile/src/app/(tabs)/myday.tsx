@@ -12,7 +12,7 @@ import { useSession } from '@/lib/session';
 import { useSellByCount, useTracksStock } from '@/lib/shop';
 
 const EMPTY: DayFigures = { cashSalesCents: 0, mpesaSalesCents: 0, creditSalesCents: 0, cashPaymentsCents: 0, cashExpensesCents: 0 };
-const inputCls = 'bg-white border border-stone-300 rounded-xl px-3.5 py-3 font-poppins text-ink';
+const inputCls = 'bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins text-ink';
 
 export default function MyDay() {
   const { session, dataVersion, bumpData, refreshCounts, syncNow, sync } = useSession();

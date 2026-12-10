@@ -6,7 +6,7 @@ import * as Crypto from 'expo-crypto';
 import NetInfo from '@react-native-community/netinfo';
 import Constants from 'expo-constants';
 import { resetEmailState } from './emailstate';
-import { api, ApiError, ApiUser, LoginResponse, normalizeBaseUrl, RegisterInput, Subscription } from './api';
+import { api, ApiError, ApiUser, LoginResponse, normalizeBaseUrl, RegisterInput, ShopInput, Subscription } from './api';
 import { countByStatus, kvGet, kvSet, retryRejected, wipeAll } from './db';
 import { describeSyncError, syncNow } from './sync';
 
@@ -43,7 +43,14 @@ interface Ctx {
   dataVersion: number;
   /** the shop's trial / subscription, as of the last time the phone reached the server */
   subscription: Subscription | null;
-  login: (apiUrl: string, phone: string, password: string) => Promise<void>;
+  /** identifier = email (owners) or phone number (cashiers) */
+  login: (apiUrl: string, identifier: string, password: string) => Promise<void>;
+  /** sign up, step 1 */
+  signup: (input: { ownerName: string; email: string; password: string; acceptTerms: boolean }) => Promise<void>;
+  /** sign up, step 2 done: the code was accepted */
+  markEmailVerified: () => Promise<void>;
+  /** sign up, step 3: create the shop */
+  createShop: (input: ShopInput) => Promise<void>;
   register: (apiUrl: string, input: RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
   syncNow: () => Promise<void>;
@@ -161,7 +168,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   // ---- keep trying to sync: on login, on a timer, when the app returns, when the network comes back ----
   useEffect(() => {
-    if (!session) return;
+    // an owner who has not created the shop yet has nothing to sync
+    if (!session || !session.user.businessId) return;
     runSync();
     const timer = setInterval(runSync, SYNC_EVERY_MS);
     const appSub = AppState.addEventListener('change', (state) => {
@@ -180,18 +188,26 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [session, runSync]);
 
-  const login = useCallback(async (apiUrlInput: string, phone: string, password: string) => {
+  const login = useCallback(async (apiUrlInput: string, identifier: string, password: string) => {
     const apiUrl = API_URL || normalizeBaseUrl(apiUrlInput);
     if (!apiUrl) throw new Error('This app was built without a server address. Rebuild it with EXPO_PUBLIC_API_URL set.');
 
-    const res = await api.login(apiUrl, phone, password);
+    const res = await api.login(apiUrl, identifier, password);
     await finishLogin(apiUrl, res);
   }, []);
 
   /** Everything after the server accepted the person: checks, this phone's identity, saving the session. */
   const finishLogin = useCallback(async (apiUrl: string, res: LoginResponse) => {
-    if (res.user.role === 'SUPER_ADMIN' || !res.user.businessId) {
+    if (res.user.role === 'SUPER_ADMIN') {
       throw new Error('Super admin accounts use the web dashboard. Sign in with an owner or cashier account.');
+    }
+    if (!res.user.businessId) {
+      if (res.user.role !== 'OWNER') throw new Error('This account has no shop. Ask the owner.');
+      // An owner in the middle of signing up: confirm the email, then create the shop. No phone setup or syncing yet.
+      const early: Session = { apiUrl, token: res.accessToken, user: res.user, businessName: '', deviceId: '', deviceCode: '' };
+      await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(early));
+      setSession(early);
+      return;
     }
 
     // Sales from another business still waiting on this phone must never be lost or mixed in.
@@ -246,6 +262,33 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setSession(next);
   }, []);
 
+  const signup = useCallback(
+    async (input: { ownerName: string; email: string; password: string; acceptTerms: boolean }) => {
+      if (!API_URL) throw new Error('This app was built without a server address. Rebuild it with EXPO_PUBLIC_API_URL set.');
+      const res = await api.signup(API_URL, input);
+      await finishLogin(API_URL, res);
+    },
+    [finishLogin],
+  );
+
+  const markEmailVerified = useCallback(async () => {
+    const s = sessionRef.current;
+    if (!s) return;
+    const next: Session = { ...s, user: { ...s.user, emailVerified: true } };
+    await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(next));
+    setSession(next);
+  }, []);
+
+  const createShop = useCallback(
+    async (input: ShopInput) => {
+      const s = sessionRef.current;
+      if (!s) throw new Error('Please sign in again.');
+      const res = await api.createShop(s.apiUrl, s.token, input);
+      await finishLogin(s.apiUrl, res);
+    },
+    [finishLogin],
+  );
+
   const register = useCallback(async (apiUrlInput: string, input: RegisterInput) => {
     const apiUrl = API_URL || normalizeBaseUrl(apiUrlInput);
     if (!apiUrl) throw new Error('This app was built without a server address. Rebuild it with EXPO_PUBLIC_API_URL set.');
@@ -291,6 +334,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       dataVersion,
       subscription,
       login,
+      signup,
+      markEmailVerified,
+      createShop,
       register,
       logout,
       syncNow: runSync,
@@ -306,7 +352,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       sellBranch,
       chooseBranch,
     }),
-    [ready, session, savedApiUrl, sync, dataVersion, subscription, login, register, logout, runSync, refreshCounts, bumpData, branches, branchSel, sellBranch, chooseBranch],
+    [ready, session, savedApiUrl, sync, dataVersion, subscription, login, signup, markEmailVerified, createShop, register, logout, runSync, refreshCounts, bumpData, branches, branchSel, sellBranch, chooseBranch],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

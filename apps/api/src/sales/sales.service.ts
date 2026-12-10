@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { tracksStock } from '../common/shop-type';
-import { MovementType, PaymentMethod, Role } from '@prisma/client';
+import { MovementType, PaymentMethod, Prisma, Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser, requireBusinessId } from '../auth/auth.types';
 import { isUniqueViolation } from '../common/audit';
@@ -110,6 +110,18 @@ export class SalesService {
     }
     if (!branchId) branchId = await mainBranchId(this.prisma, businessId);
 
+    // Cash taken at the counter: keep what was handed over and the change, so the drawer can be counted.
+    // Only kept when it covers the total. A figure that does not is ignored; it never rejects a sale that already happened.
+    let cashGiven: Prisma.Decimal | null = null;
+    let changeGiven: Prisma.Decimal | null = null;
+    if (dto.paymentMethod === PaymentMethod.CASH && dto.cashGiven !== undefined) {
+      const given = new Prisma.Decimal(dto.cashGiven);
+      if (given.gte(total)) {
+        cashGiven = given;
+        changeGiven = given.sub(total);
+      }
+    }
+
     try {
       await this.prisma.$transaction(async (tx) => {
         await tx.sale.create({
@@ -121,6 +133,8 @@ export class SalesService {
             deviceId,
             receiptNo: dto.receiptNo,
             total,
+            cashGiven,
+            changeGiven,
             paymentMethod: dto.paymentMethod,
             paymentRef,
             customerId,

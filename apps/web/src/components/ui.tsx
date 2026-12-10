@@ -4,7 +4,7 @@ import type { BusinessStatus } from '@/lib/types';
 
 // Shared class strings, so every form and table looks the same
 export const inputCls =
-  'w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-stone-400 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:bg-stone-100';
+  'w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-stone-400 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100 disabled:bg-stone-100';
 export const labelCls = 'mb-1.5 block text-xs font-medium text-stone-600';
 export const thCls = 'px-4 py-2.5 text-left text-xs font-medium uppercase tracking-wide text-stone-500 whitespace-nowrap';
 export const tdCls = 'px-4 py-3 align-middle';

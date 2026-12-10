@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { EmailAuthService } from './email-auth.service';
-import { AvatarDto, ChangePasswordDto, CheckPhoneDto, ForgotDto, LoginDto, RegisterDto, ResetDto, SendCodeDto, VerifyEmailDto } from './auth.dto';
+import { AvatarDto, ChangePasswordDto, CheckPhoneDto, ForgotDto, LoginDto, RegisterDto, ResetDto, SendCodeDto, ShopDto, SignupDto, VerifyEmailDto } from './auth.dto';
 import { CurrentUser, Public } from './decorators';
 import { AuthUser } from './auth.types';
 
@@ -18,7 +18,7 @@ export class AuthController {
   @HttpCode(200)
   @Post('login')
   login(@Body() dto: LoginDto) {
-    return this.auth.login(dto.phone, dto.password);
+    return this.auth.login(dto.identifier ?? dto.phone ?? '', dto.password);
   }
 
   /** First step of signing in: is there an account for this number? Rate limited, since it can be asked by anyone. */
@@ -27,7 +27,7 @@ export class AuthController {
   @HttpCode(200)
   @Post('check-phone')
   checkPhone(@Body() dto: CheckPhoneDto) {
-    return this.auth.checkPhone(dto.phone);
+    return this.auth.checkAccount(dto.identifier ?? dto.phone ?? '');
   }
 
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
@@ -43,6 +43,21 @@ export class AuthController {
   @Post('register')
   register(@Body() dto: RegisterDto) {
     return this.auth.register(dto);
+  }
+
+  /** Sign up, step 1: name, email and password. Emails a code, and signs the person in so they can finish. */
+  @Public()
+  @Throttle({ default: { limit: 8, ttl: 3_600_000 } })
+  @Post('signup')
+  signup(@Body() dto: SignupDto) {
+    return this.auth.signup(dto);
+  }
+
+  /** Sign up, step 3 (after the email code): the shop itself. */
+  @Throttle({ default: { limit: 10, ttl: 3_600_000 } })
+  @Post('shop')
+  shop(@CurrentUser() user: AuthUser, @Body() dto: ShopDto) {
+    return this.auth.createShop(user.id, dto);
   }
 
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
@@ -73,7 +88,7 @@ export class AuthController {
   @HttpCode(200)
   @Post('forgot')
   forgot(@Body() dto: ForgotDto) {
-    return this.emailAuth.forgot(dto.phone);
+    return this.emailAuth.forgot(dto.identifier ?? dto.phone ?? '');
   }
 
   /** Forgot password, step 2: the code from the email and a new password. */
@@ -82,7 +97,7 @@ export class AuthController {
   @HttpCode(200)
   @Post('reset')
   reset(@Body() dto: ResetDto) {
-    return this.emailAuth.reset(dto.phone, dto.code, dto.newPassword);
+    return this.emailAuth.reset(dto.identifier ?? dto.phone ?? '', dto.code, dto.newPassword);
   }
 
   @Get('me')
