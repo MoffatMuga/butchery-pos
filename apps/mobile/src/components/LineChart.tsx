@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { GestureResponderEvent, LayoutChangeEvent, View } from 'react-native';
 import Svg, { Defs, G, Line, LinearGradient, Path, Circle, Stop, Text as SvgText } from 'react-native-svg';
+import { useTheme } from '@/lib/theme';
 
 export interface Point {
   label: string; // shown under the axis, e.g. "12 Nov"
@@ -54,6 +55,7 @@ export default function LineChart({
   selected: number | null;
   onSelect: (index: number | null) => void;
 }) {
+  const { c } = useTheme();
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
 
@@ -96,8 +98,8 @@ export default function LineChart({
 
           {geo.ticks.map((t, i) => (
             <G key={i}>
-              <Line x1={PAD.left} x2={width - PAD.right} y1={t.y} y2={t.y} stroke="#E7E5E4" strokeWidth={1} />
-              <SvgText x={PAD.left - 6} y={t.y + 4} fontSize={10} fill="#78716C" textAnchor="end">
+              <Line x1={PAD.left} x2={width - PAD.right} y1={t.y} y2={t.y} stroke={c.border} strokeWidth={1} />
+              <SvgText x={PAD.left - 6} y={t.y + 4} fontSize={10} fill={c.muted} textAnchor="end">
                 {compact(t.v)}
               </SvgText>
             </G>
@@ -113,7 +115,7 @@ export default function LineChart({
               x={geo.pts[i].x}
               y={H - 8}
               fontSize={10}
-              fill="#78716C"
+              fill={c.muted}
               textAnchor={i === 0 ? 'start' : i === data.length - 1 ? 'end' : 'middle'}
             >
               {label}
@@ -122,8 +124,8 @@ export default function LineChart({
 
           {sel && selected != null ? (
             <G>
-              <Line x1={sel.x} x2={sel.x} y1={PAD.top} y2={geo.floorY} stroke="#A8A29E" strokeWidth={1} strokeDasharray="3,3" />
-              <Circle cx={sel.x} cy={sel.y} r={5} fill="#fff" stroke={BRAND} strokeWidth={2.5} />
+              <Line x1={sel.x} x2={sel.x} y1={PAD.top} y2={geo.floorY} stroke={c.placeholder} strokeWidth={1} strokeDasharray="3,3" />
+              <Circle cx={sel.x} cy={sel.y} r={5} fill={c.surface} stroke={BRAND} strokeWidth={2.5} />
             </G>
           ) : null}
         </Svg>

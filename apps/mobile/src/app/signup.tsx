@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PasswordField from '@/components/PasswordField';
 import { Button, T } from '@/components/ui';
 import { useSession } from '@/lib/session';
+import TI from '@/components/TI';
 
 const WEB = (process.env.EXPO_PUBLIC_WEB_URL ?? '').replace(/\/+$/, '');
 
@@ -25,9 +26,23 @@ export default function Signup() {
   const [error, setError] = useState<string | null>(null);
 
   const strong = password.length >= 8 && /[A-Za-z]/.test(password) && /\d/.test(password);
-  const ready = ownerName.trim().length >= 2 && /^\S+@\S+\.\S+$/.test(email.trim()) && strong && confirm === password && accept;
 
   async function submit() {
+    const problem = !(ownerName.trim().length >= 2)
+      ? 'Type your name.'
+      : !/^\S+@\S+\.\S+$/.test(email.trim())
+        ? 'Type a valid email address.'
+        : !strong
+          ? 'Your password must be at least 8 characters, with letters and numbers.'
+          : confirm !== password
+            ? 'The two passwords do not match.'
+            : !accept
+              ? 'Please accept the terms to continue.'
+              : null;
+    if (problem) {
+      setError(problem);
+      return;
+    }
     setError(null);
     setBusy(true);
     try {
@@ -40,11 +55,11 @@ export default function Signup() {
     }
   }
 
-  const input = 'bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-4 py-3.5 text-base font-poppins text-ink';
+  const input = 'bg-surface border border-stone-300 focus:border-brand-600 rounded-xl px-4 py-3.5 text-base font-poppins text-ink';
   const label = 'text-sm mb-1.5 mt-4';
 
   return (
-    <KeyboardAvoidingView className="flex-1 bg-paper" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView className="flex-1 bg-paper" behavior={undefined}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: insets.top + 24, paddingBottom: insets.bottom + 32 }} className="px-6">
         <T className="text-xs text-stone-500">Step 1 of 3</T>
         <T weight="bold" className="text-2xl mt-1">
@@ -55,18 +70,21 @@ export default function Signup() {
         <T weight="medium" className={label}>
           Your name
         </T>
-        <TextInput value={ownerName} onChangeText={setOwnerName} placeholder="Your full name" placeholderTextColor="#A8A29E" maxLength={60} autoComplete="name" className={input} />
+        <TI value={ownerName} onChangeText={setOwnerName} placeholder="Your full name" maxLength={60} autoComplete="name" className={input} />
 
         <T weight="medium" className={label}>
           Email
         </T>
-        <TextInput value={email} onChangeText={setEmail} placeholder="you@gmail.com" placeholderTextColor="#A8A29E" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" maxLength={120} className={input} />
+        <TI value={email} onChangeText={setEmail} placeholder="you@gmail.com" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" maxLength={120} className={input} />
         <T className="text-xs text-stone-500 mt-1.5">You will sign in with this email. We send a code to it next.</T>
 
         <T weight="medium" className={label}>
           Password
         </T>
         <PasswordField value={password} onChangeText={setPassword} placeholder="At least 8, with a letter and a number" />
+        <T className={`text-xs mt-1 ${password.length > 0 && !strong ? 'text-amber-700' : 'text-stone-500'}`}>
+          Password must be at least 8 characters, with letters and numbers.
+        </T>
 
         <T weight="medium" className={label}>
           Confirm password
@@ -75,7 +93,7 @@ export default function Signup() {
         {confirm && confirm !== password ? <T className="text-xs text-amber-700 mt-1">The passwords do not match yet.</T> : null}
 
         <Pressable onPress={() => setAccept((v) => !v)} className="flex-row items-start gap-3 mt-5">
-          <View className={`h-6 w-6 rounded-md border items-center justify-center ${accept ? 'bg-brand-600 border-brand-600' : 'bg-white border-stone-400'}`}>
+          <View className={`h-6 w-6 rounded-md border items-center justify-center ${accept ? 'bg-brand-600 border-brand-600' : 'bg-surface border-stone-400'}`}>
             {accept ? <Text className="text-white text-xs">✓</Text> : null}
           </View>
           <T className="flex-1 text-sm text-stone-700">
@@ -97,7 +115,7 @@ export default function Signup() {
           </View>
         ) : null}
 
-        <Button title="Continue" onPress={submit} loading={busy} disabled={!ready} className="mt-6" />
+        <Button title="Continue" onPress={submit} loading={busy} className="mt-6" />
         <Pressable onPress={() => router.back()} className="mt-5 self-center" hitSlop={8}>
           <T className="text-stone-500 text-sm">I already have an account</T>
         </Pressable>

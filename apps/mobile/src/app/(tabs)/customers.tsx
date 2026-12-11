@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, TextInput, View } from 'react-native';
+import { Alert, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Crypto from 'expo-crypto';
@@ -7,10 +7,13 @@ import { Button, Card, EmptyState, Pill, ScreenHeader, SyncBadge, T } from '@/co
 import { addCustomer, addCustomerPayment, listCustomers, LocalCustomer } from '@/lib/db';
 import { formatMoney, parseAmountToCents } from '@/lib/money';
 import { useSession } from '@/lib/session';
+import TI from '@/components/TI';
+import { useTheme } from '@/lib/theme';
 
 type Method = 'CASH' | 'MPESA_MANUAL';
 
 export default function Customers() {
+  const { c } = useTheme();
   const { dataVersion, bumpData, refreshCounts, syncNow, sync, session } = useSession();
   const insets = useSafeAreaInsets();
   const [customers, setCustomers] = useState<LocalCustomer[]>([]);
@@ -84,7 +87,7 @@ export default function Customers() {
         keyExtractor={(c) => c.id}
         keyboardShouldPersistTaps="handled"
         contentContainerClassName="px-4 pb-8 gap-2"
-        refreshControl={<RefreshControl refreshing={sync.syncing} onRefresh={syncNow} tintColor="#B42318" />}
+        refreshControl={<RefreshControl refreshing={sync.syncing} onRefresh={syncNow} tintColor={c.brand} />}
         ListHeaderComponent={
           <View className="gap-2 mb-1">
             <Card className="bg-brand-600 border-brand-600">
@@ -94,12 +97,11 @@ export default function Customers() {
               </T>
             </Card>
             <View className="flex-row gap-2">
-              <TextInput
+              <TI
                 value={query}
                 onChangeText={setQuery}
                 placeholder="Search"
-                placeholderTextColor="#A8A29E"
-                className="flex-1 bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-2.5 font-poppins text-ink"
+                className="flex-1 bg-surface border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-2.5 font-poppins text-ink"
               />
               <Button title="+ Add" variant="secondary" small onPress={() => setAdding(true)} />
             </View>
@@ -132,28 +134,27 @@ export default function Customers() {
 
       {/* collect a payment */}
       <Modal visible={!!paying} transparent animationType="slide" onRequestClose={() => setPaying(null)}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 justify-end bg-black/40">
-          <View className="bg-white rounded-t-3xl p-5 gap-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
+        <KeyboardAvoidingView behavior="padding" className="flex-1 justify-end bg-black/40">
+          <View className="bg-surface rounded-t-3xl p-5 gap-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
             <T weight="bold" className="text-xl">
               {paying?.name}
             </T>
             <T className="text-stone-500">
               {paying && paying.owedCents > 0 ? `Owes KES ${formatMoney(paying.owedCents)}` : 'Owes nothing right now'}
             </T>
-            <TextInput
+            <TI
               value={amount}
               onChangeText={setAmount}
               placeholder="Amount paid (KES)"
-              placeholderTextColor="#A8A29E"
               keyboardType="decimal-pad"
-              className="bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins text-ink text-lg"
+              className="bg-surface border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins text-ink text-lg"
             />
             <View className="flex-row gap-2">
               {([['CASH', 'Cash'], ['MPESA_MANUAL', 'M-Pesa']] as [Method, string][]).map(([v, label]) => (
                 <Pressable
                   key={v}
                   onPress={() => setMethod(v)}
-                  className={`flex-1 rounded-xl py-3 items-center border ${method === v ? 'bg-brand-50 border-brand-600' : 'bg-white border-stone-300'}`}
+                  className={`flex-1 rounded-xl py-3 items-center border ${method === v ? 'bg-brand-50 border-brand-600' : 'bg-surface border-stone-300'}`}
                 >
                   <T weight="semibold" className={method === v ? 'text-brand-700' : 'text-ink'}>
                     {label}
@@ -162,13 +163,12 @@ export default function Customers() {
               ))}
             </View>
             {method === 'MPESA_MANUAL' ? (
-              <TextInput
+              <TI
                 value={ref}
                 onChangeText={setRef}
                 placeholder="M-Pesa code (optional)"
-                placeholderTextColor="#A8A29E"
                 autoCapitalize="characters"
-                className="bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins text-ink"
+                className="bg-surface border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins text-ink"
               />
             ) : null}
             <View className="flex-row gap-2">
@@ -181,25 +181,23 @@ export default function Customers() {
 
       {/* add a customer */}
       <Modal visible={adding} transparent animationType="slide" onRequestClose={() => setAdding(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 justify-end bg-black/40">
-          <View className="bg-white rounded-t-3xl p-5 gap-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
+        <KeyboardAvoidingView behavior="padding" className="flex-1 justify-end bg-black/40">
+          <View className="bg-surface rounded-t-3xl p-5 gap-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
             <T weight="bold" className="text-xl">
               New customer
             </T>
-            <TextInput
+            <TI
               value={newName}
               onChangeText={setNewName}
               placeholder="Name"
-              placeholderTextColor="#A8A29E"
-              className="bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins text-ink"
+              className="bg-surface border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins text-ink"
             />
-            <TextInput
+            <TI
               value={newPhone}
               onChangeText={setNewPhone}
               placeholder="Phone (optional)"
-              placeholderTextColor="#A8A29E"
               keyboardType="phone-pad"
-              className="bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins text-ink"
+              className="bg-surface border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins text-ink"
             />
             <View className="flex-row gap-2">
               <Button title="Cancel" variant="secondary" onPress={() => setAdding(false)} className="flex-1" />

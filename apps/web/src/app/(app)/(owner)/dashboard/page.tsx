@@ -78,7 +78,7 @@ function Content({ s, isToday, tracksStock, byCount }: { s: DaySummary; isToday:
             const out = p.closingKg <= 0;
             const low = !out && p.closingKg < lowKg;
             return (
-              <div key={p.productId} className={`rounded-2xl border p-4 ${out ? 'border-red-200 bg-red-50' : low ? 'border-amber-200 bg-amber-50' : 'border-stone-200 bg-white'}`}>
+              <div key={p.productId} className={`rounded-2xl border p-4 ${out ? 'border-red-200 bg-red-50' : low ? 'border-amber-200 bg-amber-50' : 'border-stone-200 bg-surface'}`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="text-sm font-medium">{p.name}</div>
                   {out ? <Pill tone="red">Out</Pill> : low ? <Pill tone="amber">Low</Pill> : null}

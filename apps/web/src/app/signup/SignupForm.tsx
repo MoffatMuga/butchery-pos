@@ -17,7 +17,7 @@ async function post(path: string, body: unknown) {
   return json as Record<string, unknown>;
 }
 
-const card = 'space-y-4 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm';
+const card = 'space-y-4 rounded-2xl border border-stone-200 bg-surface p-6 shadow-sm';
 
 /** Three steps: your name, email and password; the emailed code; then the shop. The dashboard opens after step 3. */
 export default function SignupForm({ initialStep = 'account', initialEmail = '' }: { initialStep?: Step; initialEmail?: string }) {
@@ -143,7 +143,7 @@ export default function SignupForm({ initialStep = 'account', initialEmail = '' 
                   shopType === t.value ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-stone-300 text-stone-700 hover:bg-stone-50'
                 }`}
               >
-                <span aria-hidden>{t.emoji}</span> {t.label}
+                {t.label}
               </button>
             ))}
           </div>

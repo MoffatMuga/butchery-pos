@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { T } from '@/components/ui';
+import { useTheme } from '@/lib/theme';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -23,6 +24,7 @@ export default function RangeCalendar({
   max: string;
   onChange: (from: string, to: string) => void;
 }) {
+  const { c } = useTheme();
   const start = new Date(`${to || max}T00:00:00Z`);
   const [year, setYear] = useState(start.getUTCFullYear());
   const [month, setMonth] = useState(start.getUTCMonth());
@@ -60,13 +62,13 @@ export default function RangeCalendar({
     <View>
       <View className="flex-row items-center justify-between mb-2">
         <Pressable onPress={() => shift(-1)} className="h-10 w-10 rounded-full items-center justify-center active:bg-stone-100" accessibilityLabel="Previous month">
-          <Ionicons name="chevron-back" size={22} color="#57534E" />
+          <Ionicons name="chevron-back" size={22} color={c.icon} />
         </Pressable>
         <T weight="semibold" className="text-base">
           {MONTHS[month]} {year}
         </T>
         <Pressable onPress={() => !atMax && shift(1)} className={`h-10 w-10 rounded-full items-center justify-center ${atMax ? 'opacity-30' : 'active:bg-stone-100'}`} accessibilityLabel="Next month">
-          <Ionicons name="chevron-forward" size={22} color="#57534E" />
+          <Ionicons name="chevron-forward" size={22} color={c.icon} />
         </Pressable>
       </View>
       <View className="flex-row">

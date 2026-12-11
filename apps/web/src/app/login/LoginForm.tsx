@@ -61,7 +61,7 @@ export default function LoginForm() {
 
   if (step === 'phone') {
     return (
-      <form onSubmit={checkPhone} className="space-y-4 rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
+      <form onSubmit={checkPhone} className="space-y-4 rounded-3xl border border-stone-200 bg-surface p-6 shadow-sm">
         <div>
           <label htmlFor="phone" className={labelCls}>
             Email or phone number
@@ -102,7 +102,7 @@ export default function LoginForm() {
   }
 
   return (
-    <form onSubmit={signIn} className="space-y-4 rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
+    <form onSubmit={signIn} className="space-y-4 rounded-3xl border border-stone-200 bg-surface p-6 shadow-sm">
       <button
         type="button"
         onClick={() => {

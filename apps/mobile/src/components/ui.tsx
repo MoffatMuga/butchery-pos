@@ -1,6 +1,7 @@
 import { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Text, TextProps, View, ViewProps } from 'react-native';
 import { useSession } from '@/lib/session';
+import { useTheme } from '@/lib/theme';
 
 /**
  * React Native text does not inherit fonts, and a custom font needs a different
@@ -23,14 +24,14 @@ export function T({
 }
 
 export function Card({ className = '', ...props }: ViewProps & { className?: string }) {
-  return <View {...props} className={`bg-white rounded-2xl border border-stone-200 p-4 ${className}`} />;
+  return <View {...props} className={`bg-surface rounded-2xl border border-stone-200 p-4 ${className}`} />;
 }
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
 const BTN: Record<Variant, { box: string; text: string }> = {
-  primary: { box: 'bg-brand-600 active:bg-brand-700', text: 'text-white' },
-  secondary: { box: 'bg-white border border-stone-300 active:bg-stone-100', text: 'text-ink' },
-  danger: { box: 'bg-white border border-brand-300 active:bg-brand-50', text: 'text-brand-700' },
+  primary: { box: 'bg-brand-600 active:bg-[#B42318]', text: 'text-white' },
+  secondary: { box: 'bg-surface border border-stone-300 active:bg-stone-100', text: 'text-ink' },
+  danger: { box: 'bg-surface border border-brand-300 active:bg-brand-50', text: 'text-brand-700' },
   ghost: { box: 'active:bg-stone-100', text: 'text-brand-700' },
 };
 
@@ -51,6 +52,7 @@ export function Button({
   className?: string;
   small?: boolean;
 }) {
+  const { c } = useTheme();
   const v = BTN[variant];
   const off = disabled || loading;
   return (
@@ -59,7 +61,7 @@ export function Button({
       disabled={off}
       className={`rounded-xl items-center justify-center flex-row ${small ? 'px-3 py-2' : 'px-4 py-3.5'} ${v.box} ${off ? 'opacity-40' : ''} ${className}`}
     >
-      {loading ? <ActivityIndicator color={variant === 'primary' ? '#fff' : '#B42318'} className="mr-2" /> : null}
+      {loading ? <ActivityIndicator color={variant === 'primary' ? '#fff' : c.brand} className="mr-2" /> : null}
       <T weight="semibold" className={`${v.text} ${small ? 'text-sm' : 'text-base'}`}>
         {title}
       </T>

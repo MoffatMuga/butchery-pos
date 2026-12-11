@@ -200,6 +200,46 @@ export class AuthService {
     return { ok: true };
   }
 
+  /** Owner deletes the whole account: every branch, sale, product, customer and cashier goes with it. Needs the password. */
+  async deleteAccount(userId: string, password: string) {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    if (user.role === 'SUPER_ADMIN') throw new ForbiddenException('This account cannot be deleted here');
+    if (user.role !== 'OWNER') throw new ForbiddenException('Only the owner can delete the account');
+    if (!(await bcrypt.compare(password, user.passwordHash))) throw new UnauthorizedException('Your password is wrong');
+    const businessId = user.businessId;
+    await this.prisma.$transaction(
+      async (tx) => {
+        if (businessId) {
+          const b = { businessId };
+          await tx.saleItem.deleteMany({ where: { sale: b } });
+          await tx.stockMovement.deleteMany({ where: b });
+          await tx.sale.deleteMany({ where: b });
+          await tx.customerPayment.deleteMany({ where: b });
+          await tx.expense.deleteMany({ where: b });
+          await tx.dayClose.deleteMany({ where: b });
+          await tx.mpesaPayment.deleteMany({ where: b });
+          await tx.subscriptionPayment.deleteMany({ where: b });
+          await tx.subscriptionRequest.deleteMany({ where: b });
+          await tx.supportTicket.deleteMany({ where: b });
+          await tx.auditLog.deleteMany({ where: b });
+          await tx.customer.deleteMany({ where: b });
+          await tx.product.deleteMany({ where: b });
+          await tx.mpesaConfig.deleteMany({ where: b });
+          await tx.pesapalConfig.deleteMany({ where: b });
+          await tx.device.deleteMany({ where: b });
+          await tx.user.updateMany({ where: b, data: { branchId: null } });
+          await tx.branch.deleteMany({ where: b });
+          await tx.user.deleteMany({ where: b });
+          await tx.business.delete({ where: { id: businessId } });
+        } else {
+          await tx.user.delete({ where: { id: userId } });
+        }
+      },
+      { timeout: 60_000, maxWait: 10_000 },
+    );
+    return { ok: true };
+  }
+
   async changePassword(userId: string, dto: ChangePasswordDto) {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     if (!(await bcrypt.compare(dto.currentPassword, user.passwordHash))) throw new UnauthorizedException('Your current password is wrong');

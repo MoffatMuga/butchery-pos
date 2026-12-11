@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Crypto from 'expo-crypto';
@@ -10,11 +10,14 @@ import { formatKg, formatMoney, formatQty, parseAmountToCents, parseKgToGrams } 
 import { useKeyboardHeight } from '@/lib/keyboard';
 import { useSession } from '@/lib/session';
 import { useSellByCount, useTracksStock } from '@/lib/shop';
+import TI from '@/components/TI';
+import { useTheme } from '@/lib/theme';
 
 const EMPTY: DayFigures = { cashSalesCents: 0, mpesaSalesCents: 0, creditSalesCents: 0, cashPaymentsCents: 0, cashExpensesCents: 0 };
-const inputCls = 'bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins text-ink';
+const inputCls = 'bg-surface border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins text-ink';
 
 export default function MyDay() {
+  const { c } = useTheme();
   const { session, dataVersion, bumpData, refreshCounts, syncNow, sync } = useSession();
   const kb = useKeyboardHeight();
   const insets = useSafeAreaInsets();
@@ -135,7 +138,7 @@ export default function MyDay() {
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerClassName="px-4 pb-10 gap-3"
-        refreshControl={<RefreshControl refreshing={sync.syncing} onRefresh={syncNow} tintColor="#B42318" />}
+        refreshControl={<RefreshControl refreshing={sync.syncing} onRefresh={syncNow} tintColor={c.brand} />}
       >
         <Card className="gap-1.5">
           <T weight="semibold">What came in today</T>
@@ -178,7 +181,7 @@ export default function MyDay() {
           <Card className="gap-3">
             <View>
               <T className="text-xs text-stone-500 mb-1">Cash in the till at the start of the day (KES)</T>
-              <TextInput value={opening} onChangeText={setOpening} keyboardType="decimal-pad" placeholder="0" placeholderTextColor="#A8A29E" className={inputCls} />
+              <TI value={opening} onChangeText={setOpening} keyboardType="decimal-pad" placeholder="0" className={inputCls} />
             </View>
             <View className="flex-row justify-between">
               <T className="text-stone-600">Should be in the till</T>
@@ -186,7 +189,7 @@ export default function MyDay() {
             </View>
             <View>
               <T className="text-xs text-stone-500 mb-1">Cash you counted now (KES)</T>
-              <TextInput value={counted} onChangeText={setCounted} keyboardType="decimal-pad" placeholder="Count the cash and type the total" placeholderTextColor="#A8A29E" className={`${inputCls} text-lg`} />
+              <TI value={counted} onChangeText={setCounted} keyboardType="decimal-pad" placeholder="Count the cash and type the total" className={`${inputCls} text-lg`} />
             </View>
             {diff != null ? (
               <View className={`rounded-xl p-3 ${diff === 0 ? 'bg-emerald-50' : diff < 0 ? 'bg-red-50' : 'bg-amber-50'}`}>
@@ -195,7 +198,7 @@ export default function MyDay() {
                 </T>
               </View>
             ) : null}
-            <TextInput value={note} onChangeText={setNote} placeholder="Note (optional)" placeholderTextColor="#A8A29E" className={inputCls} />
+            <TI value={note} onChangeText={setNote} placeholder="Note (optional)" className={inputCls} />
             <View className="flex-row gap-2">
               {recounting ? <Button title="Cancel" variant="secondary" onPress={() => setRecounting(false)} className="flex-1" /> : null}
               <Button title="Save the count" onPress={submitClose} disabled={countedCents == null} className="flex-1" />
@@ -223,37 +226,37 @@ export default function MyDay() {
       </ScrollView>
 
       <Modal visible={adding} transparent animationType="slide" onRequestClose={() => setAdding(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 justify-end bg-black/40">
-          <View className="bg-white rounded-t-3xl p-5 gap-3" style={{ paddingBottom: Math.max(insets.bottom, 16), maxHeight: '90%' }}>
+        <KeyboardAvoidingView behavior="padding" className="flex-1 justify-end bg-black/40">
+          <View className="bg-surface rounded-t-3xl p-5 gap-3" style={{ paddingBottom: Math.max(insets.bottom, 16), maxHeight: '90%' }}>
             <T weight="bold" className="text-xl">
               New expense
             </T>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
               {categories.map(([k, label]) => (
-                <Pressable key={k} onPress={() => setCategory(k)} className={`rounded-full px-3.5 py-2 border ${category === k ? 'bg-brand-50 border-brand-600' : 'bg-white border-stone-300'}`}>
+                <Pressable key={k} onPress={() => setCategory(k)} className={`rounded-full px-3.5 py-2 border ${category === k ? 'bg-brand-50 border-brand-600' : 'bg-surface border-stone-300'}`}>
                   <T weight="semibold" className={`text-sm ${category === k ? 'text-brand-700' : 'text-ink'}`}>
                     {label}
                   </T>
                 </Pressable>
               ))}
             </ScrollView>
-            <TextInput value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="Amount (KES)" placeholderTextColor="#A8A29E" className={`${inputCls} text-lg`} />
+            <TI value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="Amount (KES)" className={`${inputCls} text-lg`} />
             {purchase ? (
               <>
                 <T className="text-xs text-stone-500">Which meat came in? (optional: adds it to your stock)</T>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
                   {products.map((p) => (
-                    <Pressable key={p.id} onPress={() => setProductId(productId === p.id ? null : p.id)} className={`rounded-full px-3.5 py-2 border ${productId === p.id ? 'bg-brand-50 border-brand-600' : 'bg-white border-stone-300'}`}>
+                    <Pressable key={p.id} onPress={() => setProductId(productId === p.id ? null : p.id)} className={`rounded-full px-3.5 py-2 border ${productId === p.id ? 'bg-brand-50 border-brand-600' : 'bg-surface border-stone-300'}`}>
                       <T weight="semibold" className={`text-sm ${productId === p.id ? 'text-brand-700' : 'text-ink'}`}>
                         {p.name}
                       </T>
                     </Pressable>
                   ))}
                 </ScrollView>
-                {productId ? <TextInput value={kg} onChangeText={setKg} keyboardType="decimal-pad" placeholder={byCount ? 'Cylinders received, e.g. 20' : 'Kg received, e.g. 48.5'} placeholderTextColor="#A8A29E" className={inputCls} /> : null}
+                {productId ? <TI value={kg} onChangeText={setKg} keyboardType="decimal-pad" placeholder={byCount ? 'Cylinders received, e.g. 20' : 'Kg received, e.g. 48.5'} className={inputCls} /> : null}
               </>
             ) : null}
-            <TextInput value={desc} onChangeText={setDesc} placeholder="Note (optional)" placeholderTextColor="#A8A29E" className={inputCls} />
+            <TI value={desc} onChangeText={setDesc} placeholder="Note (optional)" className={inputCls} />
             <Pressable onPress={() => setFromTill(!fromTill)} className="flex-row items-center gap-2">
               <View className={`h-5 w-5 rounded border items-center justify-center ${fromTill ? 'bg-brand-600 border-brand-600' : 'border-stone-400'}`}>
                 {fromTill ? <T className="text-white text-xs">✓</T> : null}

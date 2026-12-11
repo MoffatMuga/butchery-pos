@@ -11,7 +11,7 @@ export class MailService {
   constructor(private config: ConfigService) {}
 
   /** True when the message was handed to the mail service (or logged in development). Never throws. */
-  async send(to: string, subject: string, text: string): Promise<boolean> {
+  async send(to: string, subject: string, text: string, html?: string): Promise<boolean> {
     const key = this.config.get<string>('RESEND_API_KEY');
     const from = this.config.get<string>('MAIL_FROM') ?? 'Kilo Pay POS <onboarding@resend.dev>';
     if (!key) {
@@ -22,7 +22,7 @@ export class MailService {
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from, to: [to], subject, text }),
+        body: JSON.stringify(html ? { from, to: [to], subject, text, html } : { from, to: [to], subject, text }),
         signal: AbortSignal.timeout(10_000),
       });
       if (!res.ok) {

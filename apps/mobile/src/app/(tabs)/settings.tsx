@@ -141,7 +141,7 @@ export default function Settings() {
                 <>
                   <T className="text-xs text-stone-500">Tap your printer:</T>
                   {found.map((p) => (
-                    <Pressable key={p.address} onPress={() => choose(p)} className="border border-stone-300 rounded-xl px-3.5 py-3 bg-white">
+                    <Pressable key={p.address} onPress={() => choose(p)} className="border border-stone-300 rounded-xl px-3.5 py-3 bg-surface">
                       <T weight="semibold">{p.name}</T>
                       <T className="text-xs text-stone-500">{p.address}</T>
                     </Pressable>

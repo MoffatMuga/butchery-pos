@@ -1,7 +1,7 @@
 import { KMark } from '@/components/Splash';
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import PasswordField from '@/components/PasswordField';
@@ -9,8 +9,11 @@ import { Button, T } from '@/components/ui';
 import { api, normalizeBaseUrl } from '@/lib/api';
 import { API_URL } from '@/lib/config';
 import { useSession } from '@/lib/session';
+import TI from '@/components/TI';
+import { useTheme } from '@/lib/theme';
 
 export default function Login() {
+  const { c } = useTheme();
   const { login } = useSession();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -49,10 +52,10 @@ export default function Login() {
     }
   }
 
-  const input = 'bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-4 py-3.5 text-base font-poppins text-ink';
+  const input = 'bg-surface border border-stone-300 focus:border-brand-600 rounded-xl px-4 py-3.5 text-base font-poppins text-ink';
 
   return (
-    <KeyboardAvoidingView className="flex-1 bg-paper" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView className="flex-1 bg-paper" behavior={undefined}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24 }}
@@ -73,14 +76,13 @@ export default function Login() {
             <T weight="medium" className="text-sm mb-1.5">
               Email or phone number
             </T>
-            <TextInput
+            <TI
               value={phone}
               onChangeText={(v) => {
                 setPhone(v);
                 setNoAccount(false);
               }}
               placeholder="you@gmail.com (cashiers: phone number)"
-              placeholderTextColor="#A8A29E"
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
@@ -110,7 +112,7 @@ export default function Login() {
               className="flex-row items-center gap-1.5 mb-4"
               hitSlop={8}
             >
-              <Ionicons name="arrow-back" size={16} color="#78716C" />
+              <Ionicons name="arrow-back" size={16} color={c.muted} />
               <T className="text-stone-500 text-sm">{phone}</T>
             </Pressable>
             <T weight="medium" className="text-sm mb-1.5">

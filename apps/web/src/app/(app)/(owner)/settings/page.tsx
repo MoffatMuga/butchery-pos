@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import ChangePasswordForm from '@/components/owner/ChangePasswordForm';
+import DeleteAccountForm from '@/components/owner/DeleteAccountForm';
 import EmailCard from '@/components/owner/EmailCard';
 import MpesaSettings from '@/components/owner/MpesaSettings';
 import PesapalSettings from '@/components/owner/PesapalSettings';
@@ -26,6 +27,9 @@ export default async function SettingsPage() {
 
       <SectionTitle>Password</SectionTitle>
       <ChangePasswordForm />
+
+      <SectionTitle>Danger zone</SectionTitle>
+      <DeleteAccountForm />
 
       <SectionTitle right={pesa.error === null ? pesa.data.configured ? <Pill tone="green">Ready</Pill> : <Pill tone="amber">Not set up</Pill> : null}>
         Pesapal

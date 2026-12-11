@@ -38,7 +38,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
           </p>
           <div className="space-y-2">
             {res.data.map((s) => (
-              <details key={s.id} className="group rounded-2xl border border-stone-200 bg-white open:shadow-sm">
+              <details key={s.id} className="group rounded-2xl border border-stone-200 bg-surface open:shadow-sm">
                 <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3">
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-semibold">{s.receiptNo}</div>

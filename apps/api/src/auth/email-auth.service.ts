@@ -3,6 +3,7 @@ import { Role } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { MailService } from '../common/mailer';
+import { codeEmail } from '../common/email-template';
 import { userWhere } from '../common/identifier';
 import { passwordProblem } from '../common/password';
 import { audit, isUniqueViolation } from '../common/audit';
@@ -28,11 +29,24 @@ export class EmailAuthService {
     await this.prisma.emailCode.create({
       data: { userId: user.id, purpose, codeHash: hashCode(user.id, purpose, code), expiresAt: new Date(Date.now() + CODE_MINUTES * 60_000) },
     });
-    const text =
-      purpose === 'VERIFY'
-        ? `Your Kilo Pay POS confirmation code is ${code}.\n\nIt works for ${CODE_MINUTES} minutes. If you did not sign up, ignore this email.`
-        : `Your Kilo Pay POS password reset code is ${code}.\n\nIt works for ${CODE_MINUTES} minutes. If you did not ask for it, ignore this email and your password stays the same.`;
-    return this.mail.send(user.email, purpose === 'VERIFY' ? 'Confirm your email' : 'Reset your password', text);
+    const webUrl = process.env.PUBLIC_WEB_URL;
+    const verify = purpose === 'VERIFY';
+    const text = verify
+      ? `Welcome to Kilo Pay POS!\n\nThanks for signing up. Your confirmation code is ${code}.\n\nIt works for ${CODE_MINUTES} minutes. If you did not sign up, you can ignore this email.`
+      : `You're receiving this email because you requested to change your password for Kilo Pay POS.\n\nYour password reset code is ${code}.\n\nIt works for ${CODE_MINUTES} minutes. If you did not request this, ignore this email and your password stays the same.`;
+    const html = codeEmail({
+      webUrl,
+      heading: verify ? 'Welcome to Kilo Pay POS' : 'Change your password',
+      intro: verify
+        ? 'Thanks for signing up. Enter this code in the app to confirm your email and set up your shop.'
+        : "You're receiving this email because you requested to change your password. Enter this code in the app to choose a new one.",
+      code,
+      minutes: CODE_MINUTES,
+      footer: verify
+        ? 'If you did not sign up for Kilo Pay POS, you can safely ignore this email.'
+        : 'If you did not request this, ignore this email. Your password stays the same.',
+    });
+    return this.mail.send(user.email, verify ? 'Welcome to Kilo Pay POS: confirm your email' : 'Reset your Kilo Pay POS password', text, html);
   }
 
   /** Checks a code. Wrong guesses are counted, and five wrong guesses kill the code. */

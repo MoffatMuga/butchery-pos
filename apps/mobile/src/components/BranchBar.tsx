@@ -24,7 +24,7 @@ export default function BranchBar({ noAll = false }: { noAll?: boolean }) {
     setBusy(false);
   }
 
-  const chip = (on: boolean) => `rounded-full border px-3.5 py-1.5 mr-2 ${on ? 'bg-brand-600 border-brand-600' : 'bg-white border-stone-300'} ${busy ? 'opacity-60' : ''}`;
+  const chip = (on: boolean) => `rounded-full border px-3.5 py-1.5 mr-2 ${on ? 'bg-brand-600 border-brand-600' : 'bg-surface border-stone-300'} ${busy ? 'opacity-60' : ''}`;
   return (
     <View className="mb-2">
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="px-4">

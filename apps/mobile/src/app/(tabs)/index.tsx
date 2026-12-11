@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Crypto from 'expo-crypto';
@@ -18,6 +18,7 @@ import { SimulatedScale } from '@/lib/scale';
 import { useScale } from '@/lib/useScale';
 import { getPrinter } from '@/lib/printer';
 import BranchBar from '@/components/BranchBar';
+import TI from '@/components/TI';
 
 type Payment = 'CASH' | 'MPESA' | 'PESAPAL' | 'MPESA_MANUAL' | 'CREDIT';
 
@@ -322,7 +323,7 @@ export default function Sell() {
   if (!session) return null;
 
   return (
-    <KeyboardAvoidingView className="flex-1 bg-paper" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView className="flex-1 bg-paper" behavior={undefined}>
       <View style={{ paddingTop: insets.top }}>
         <ScreenHeader title={session.businessName} subtitle={`${session.user.name} · ${sellBranch && branches.length > 1 ? sellBranch.name : session.deviceCode}`} right={<SyncBadge />} />
         <BranchBar noAll />
@@ -348,7 +349,7 @@ export default function Sell() {
                 {brands.map((b) => {
                   const on = b === brandSel;
                   return (
-                    <Pressable key={b} onPress={() => pickBrand(b)} className={`rounded-xl px-4 py-3 border ${on ? 'bg-brand-600 border-brand-600' : 'bg-white border-stone-300'}`}>
+                    <Pressable key={b} onPress={() => pickBrand(b)} className={`rounded-xl px-4 py-3 border ${on ? 'bg-brand-600 border-brand-600' : 'bg-surface border-stone-300'}`}>
                       <T weight="semibold" className={`text-base ${on ? 'text-white' : 'text-ink'}`}>{b}</T>
                     </Pressable>
                   );
@@ -361,7 +362,7 @@ export default function Sell() {
                     {brandSizes.map((p) => {
                       const on = p.id === selectedId;
                       return (
-                        <Pressable key={p.id} onPress={() => setSelectedId(p.id)} className={`rounded-xl px-4 py-2.5 border items-center ${on ? 'bg-brand-600 border-brand-600' : 'bg-white border-stone-300'} ${soldOut(p) && !on ? 'opacity-50' : ''}`} style={{ minWidth: 96 }}>
+                        <Pressable key={p.id} onPress={() => setSelectedId(p.id)} className={`rounded-xl px-4 py-2.5 border items-center ${on ? 'bg-brand-600 border-brand-600' : 'bg-surface border-stone-300'} ${soldOut(p) && !on ? 'opacity-50' : ''}`} style={{ minWidth: 96 }}>
                           <T weight="bold" className={`text-lg ${on ? 'text-white' : 'text-ink'}`}>{splitGas(p.name).size || 'Cylinder'}</T>
                           <T className={`text-xs ${on ? 'text-brand-100' : 'text-stone-500'}`}>KES {formatMoney(p.priceCents)}{tracksStock ? (soldOut(p) ? ' · out of stock' : ` · ${formatQty(Math.max(0, p.remainingG - cartGramsOf(p.id)), true)} left`) : ''}</T>
                         </Pressable>
@@ -381,7 +382,7 @@ export default function Sell() {
                   <Pressable
                     key={p.id}
                     onPress={() => setSelectedId(p.id)}
-                    className={`rounded-xl px-3.5 py-2.5 border ${on ? 'bg-brand-600 border-brand-600' : 'bg-white border-stone-300'} ${soldOut(p) && !on ? 'opacity-50' : ''}`}
+                    className={`rounded-xl px-3.5 py-2.5 border ${on ? 'bg-brand-600 border-brand-600' : 'bg-surface border-stone-300'} ${soldOut(p) && !on ? 'opacity-50' : ''}`}
                   >
                     <T weight="semibold" className={`text-base ${on ? 'text-white' : 'text-ink'}`}>
                       {p.name}
@@ -410,7 +411,7 @@ export default function Sell() {
                 <T weight="bold" className="text-6xl">{qty}</T>
                 <T className="text-sm text-stone-500">{unitName(true, qty * 1000)}</T>
               </View>
-              <Pressable onPress={() => setQty((q) => q + 1)} className="w-14 h-14 rounded-full bg-brand-600 active:bg-brand-700 items-center justify-center">
+              <Pressable onPress={() => setQty((q) => q + 1)} className="w-14 h-14 rounded-full bg-brand-600 active:bg-[#B42318] items-center justify-center">
                 <T weight="bold" className="text-3xl text-white">+</T>
               </Pressable>
             </View>
@@ -442,7 +443,7 @@ export default function Sell() {
                   ['AMOUNT', 'By amount'],
                 ] as ['WEIGH' | 'AMOUNT', string][]
               ).map(([m, label]) => (
-                <Pressable key={m} onPress={() => setEntryMode(m)} className={`rounded-full px-3 py-1 ${entryMode === m ? 'bg-white' : ''}`}>
+                <Pressable key={m} onPress={() => setEntryMode(m)} className={`rounded-full px-3 py-1 ${entryMode === m ? 'bg-surface' : ''}`}>
                   <T weight="medium" className={`text-xs ${entryMode === m ? 'text-ink' : 'text-stone-500'}`}>
                     {label}
                   </T>
@@ -454,13 +455,12 @@ export default function Sell() {
           {entryMode === 'AMOUNT' ? (
             <Card>
               <T className="text-xs text-stone-500 mb-2">The customer says how much money; the weight is worked out for you.</T>
-              <TextInput
+              <TI
                 value={amountText}
                 onChangeText={setAmountText}
                 placeholder="Amount in KES, e.g. 500"
-                placeholderTextColor="#A8A29E"
                 keyboardType="decimal-pad"
-                className="bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins-semibold text-ink text-2xl text-center"
+                className="bg-surface border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins-semibold text-ink text-2xl text-center"
               />
               {selected && typedAmountCents > 0 ? (
                 <View className="items-center mt-3">
@@ -547,13 +547,12 @@ export default function Sell() {
                   ))}
                 </View>
                 <View className="flex-row gap-2">
-                  <TextInput
+                  <TI
                     value={typedKg}
                     onChangeText={setTypedKg}
                     placeholder="Type kg, e.g. 1.25"
-                    placeholderTextColor="#A8A29E"
                     keyboardType="decimal-pad"
-                    className="flex-1 bg-white border border-stone-300 focus:border-brand-600 rounded-lg px-3 py-2.5 font-poppins text-ink"
+                    className="flex-1 bg-surface border border-stone-300 focus:border-brand-600 rounded-lg px-3 py-2.5 font-poppins text-ink"
                   />
                   <Button title="Set" variant="secondary" small onPress={setTyped} />
                   <Button title="Tare" variant="secondary" small onPress={() => { scale.tare(); setTypedKg(''); }} />
@@ -633,7 +632,7 @@ export default function Sell() {
                   disabled={stkLocked && value !== payment}
                   onPress={() => setPayment(value)}
                   style={{ width: '48.5%' }}
-                  className={`rounded-xl py-3 items-center border ${payment === value ? 'bg-brand-50 border-brand-600' : 'bg-white border-stone-300'} ${stkLocked && value !== payment ? 'opacity-40' : ''}`}
+                  className={`rounded-xl py-3 items-center border ${payment === value ? 'bg-brand-50 border-brand-600' : 'bg-surface border-stone-300'} ${stkLocked && value !== payment ? 'opacity-40' : ''}`}
                 >
                   <T weight="semibold" className={payment === value ? 'text-brand-700' : 'text-ink'}>
                     {label}
@@ -647,13 +646,12 @@ export default function Sell() {
                 <T weight="medium" className="text-xs text-stone-500 mb-1.5">
                   Cash received (type what the customer gave)
                 </T>
-                <TextInput
+                <TI
                   value={cashText}
                   onChangeText={setCashText}
                   placeholder="e.g. 1000"
-                  placeholderTextColor="#A8A29E"
                   keyboardType="decimal-pad"
-                  className="bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins-semibold text-ink text-xl"
+                  className="bg-surface border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins-semibold text-ink text-xl"
                 />
                 {cashGivenTyped !== null && total > 0 ? (
                   cashGivenTyped >= total ? (
@@ -675,13 +673,12 @@ export default function Sell() {
             ) : null}
 
             {payment === 'MPESA_MANUAL' ? (
-              <TextInput
+              <TI
                 value={paymentRef}
                 onChangeText={setPaymentRef}
                 placeholder="M-Pesa code (optional), e.g. SJK4H2L9QZ"
-                placeholderTextColor="#A8A29E"
                 autoCapitalize="characters"
-                className="bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 mt-2 font-poppins text-ink"
+                className="bg-surface border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 mt-2 font-poppins text-ink"
               />
             ) : null}
 
@@ -704,13 +701,12 @@ export default function Sell() {
                         <T className="text-sm text-red-800">{stk.message ?? 'The payment did not go through.'}</T>
                       </View>
                     ) : null}
-                    <TextInput
+                    <TI
                       value={stkPhone}
                       onChangeText={setStkPhone}
                       placeholder="Customer's M-Pesa number, e.g. 0712 345 678"
-                      placeholderTextColor="#A8A29E"
                       keyboardType="phone-pad"
-                      className="bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins text-ink"
+                      className="bg-surface border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins text-ink"
                     />
                     <Button
                       title={total > 0 ? `${payment === 'PESAPAL' ? 'Charge' : 'Ask for'} KES ${Math.max(1, Math.round(total / 100)).toLocaleString('en-KE')}` : 'Ask for payment'}
@@ -770,7 +766,7 @@ export default function Sell() {
         <View style={{ height: kb }} />
       </ScrollView>
       <Modal visible={!!payUrl} animationType="slide" onRequestClose={() => setPayUrl(null)}>
-        <View className="flex-1 bg-white" style={{ paddingTop: insets.top }}>
+        <View className="flex-1 bg-surface" style={{ paddingTop: insets.top }}>
           <View className="flex-row items-center justify-between px-4 py-3 border-b border-stone-200">
             <T weight="semibold">Customer payment · KES {stk ? Math.max(1, Math.round(stk.amountCents / 100)).toLocaleString('en-KE') : ''}</T>
             <Pressable onPress={() => setPayUrl(null)} hitSlop={10}>

@@ -79,7 +79,7 @@ export default function BusinessActions({ id, name, status }: { id: string; name
         </button>
       </div>
       {paying ? (
-        <form onSubmit={recordPayment} className="grid w-full max-w-md gap-3 rounded-2xl border border-stone-200 bg-white p-4 text-left shadow-sm">
+        <form onSubmit={recordPayment} className="grid w-full max-w-md gap-3 rounded-2xl border border-stone-200 bg-surface p-4 text-left shadow-sm">
           <div className="grid grid-cols-2 gap-3">
             <label className="text-xs font-medium text-stone-600">
               Period

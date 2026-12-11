@@ -75,7 +75,7 @@ export default function StatementPage() {
             {list.map((p) => {
               const on = p.from === from && p.to === to;
               return (
-                <Pressable key={p.label} onPress={() => { setFrom(p.from); setTo(p.to); }} className={`rounded-full border px-4 py-2 ${on ? 'bg-brand-600 border-brand-600' : 'bg-white border-stone-300'}`}>
+                <Pressable key={p.label} onPress={() => { setFrom(p.from); setTo(p.to); }} className={`rounded-full border px-4 py-2 ${on ? 'bg-brand-600 border-brand-600' : 'bg-surface border-stone-300'}`}>
                   <T weight="semibold" className={`text-sm ${on ? 'text-white' : 'text-ink'}`}>{p.label}</T>
                 </Pressable>
               );

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, T } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
+import TI from '@/components/TI';
 
 /** Sign up, step 2 of 3: the 6-digit code that was emailed. No tabs are shown until the shop is created. */
 export default function Verify() {
@@ -55,7 +56,7 @@ export default function Verify() {
   }
 
   return (
-    <KeyboardAvoidingView className="flex-1 bg-paper" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView className="flex-1 bg-paper" behavior={undefined}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: insets.top + 24, paddingBottom: insets.bottom + 32 }} className="px-6">
         <T className="text-xs text-stone-500">Step 2 of 3</T>
         <T weight="bold" className="text-2xl mt-1">
@@ -68,15 +69,14 @@ export default function Verify() {
         <T weight="medium" className="text-sm mb-1.5 mt-6">
           Code
         </T>
-        <TextInput
+        <TI
           value={code}
           onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))}
           placeholder="123456"
-          placeholderTextColor="#A8A29E"
           keyboardType="number-pad"
           maxLength={6}
           autoFocus
-          className="bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-4 py-3.5 text-2xl font-poppins-semibold text-ink text-center tracking-widest"
+          className="bg-surface border border-stone-300 focus:border-brand-600 rounded-xl px-4 py-3.5 text-2xl font-poppins-semibold text-ink text-center tracking-widest"
         />
 
         {note ? (

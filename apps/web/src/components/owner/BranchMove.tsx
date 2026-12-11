@@ -31,7 +31,7 @@ export default function BranchMove({ userId, current, branches }: { userId: stri
         disabled={busy}
         value={removed ? '' : (current ?? '')}
         onChange={(e) => e.target.value && move(e.target.value)}
-        className="rounded-lg border border-stone-300 bg-white px-2 py-1 text-sm"
+        className="rounded-lg border border-stone-300 bg-surface px-2 py-1 text-sm"
       >
         {removed || !current ? <option value="">{removed ? 'Branch removed, pick one' : 'Main branch'}</option> : null}
         {branches.map((b) => (

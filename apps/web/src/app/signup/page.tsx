@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Logo from '@/components/Logo';
+import ThemeToggle from '@/components/ThemeToggle';
 import { getSession } from '@/lib/server';
 import SignupForm from './SignupForm';
 
@@ -12,6 +13,7 @@ export default async function SignupPage() {
   const pending = session?.user.role === 'OWNER' && !session.user.businessId ? session.user : null;
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-10">
+      <ThemeToggle floating />
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
           <Logo size={64} className="mx-auto mb-4" />

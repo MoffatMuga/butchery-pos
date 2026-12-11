@@ -1,5 +1,6 @@
 import '../../global.css';
 import { useEffect } from 'react';
+import { KeyboardAvoidingView } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
@@ -13,12 +14,14 @@ import { Poppins_700Bold } from '@expo-google-fonts/poppins/700Bold';
 import { SessionProvider, useSession } from '@/lib/session';
 import Splash from '@/components/Splash';
 import { loadSavedPrinter } from '@/lib/btprinter';
+import { ThemeProvider, useTheme } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync();
 
 /** Sends signed-out people to the login screen and signed-in people away from it. */
 function Gate() {
   const { ready, session } = useSession();
+  const { c } = useTheme();
   const segments = useSegments();
   const router = useRouter();
 
@@ -49,7 +52,9 @@ function Gate() {
   if (!ready) return <Splash />;
 
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#FAF7F5' } }}>
+    // Lifts every screen above the keyboard, so the field you are typing in stays visible (Android and iOS)
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
       <Stack.Screen name="login" />
       <Stack.Screen name="signup" />
       <Stack.Screen name="forgot" />
@@ -58,7 +63,13 @@ function Gate() {
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="receipt/[id]" options={{ presentation: 'modal' }} />
     </Stack>
+    </KeyboardAvoidingView>
   );
+}
+
+function ThemedStatusBar() {
+  const { isDark } = useTheme();
+  return <StatusBar style={isDark ? 'light' : 'dark'} />;
 }
 
 export default function Root() {
@@ -78,10 +89,12 @@ export default function Root() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
-      <SessionProvider>
-        <Gate />
-      </SessionProvider>
+      <ThemeProvider>
+        <ThemedStatusBar />
+        <SessionProvider>
+          <Gate />
+        </SessionProvider>
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }

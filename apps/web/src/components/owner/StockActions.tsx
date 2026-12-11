@@ -94,7 +94,7 @@ export default function StockActions({ stock, byCount = false }: { stock: StockR
               setResult(null);
               setError(null);
             }}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${mode === m ? 'bg-white shadow-sm' : 'text-stone-500'}`}
+            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${mode === m ? 'bg-surface shadow-sm' : 'text-stone-500'}`}
           >
             {label}
           </button>

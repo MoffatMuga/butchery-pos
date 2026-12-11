@@ -60,7 +60,7 @@ export default function ShopDetailsForm({ shop }: { shop: ShopDetails }) {
 
       <div>
         <div className="mb-2 text-xs font-medium text-stone-600">Receipt preview</div>
-        <pre className="overflow-x-auto rounded-2xl border border-stone-200 bg-white p-4 font-mono text-xs leading-5 text-stone-800">
+        <pre className="overflow-x-auto rounded-2xl border border-stone-200 bg-surface p-4 font-mono text-xs leading-5 text-stone-800">
 {`${center(shop.name.toUpperCase())}
 ${address.trim() ? center(address.trim()) + '\n' : ''}${phone.trim() ? center('Tel: ' + phone.trim()) + '\n' : ''}${center('SALES RECEIPT')}
 --------------------------------

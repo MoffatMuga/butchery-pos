@@ -4,7 +4,7 @@ import type { BusinessStatus } from '@/lib/types';
 
 // Shared class strings, so every form and table looks the same
 export const inputCls =
-  'w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-stone-400 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100 disabled:bg-stone-100';
+  'w-full rounded-xl border border-stone-300 bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-stone-400 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100 disabled:bg-stone-100';
 export const labelCls = 'mb-1.5 block text-xs font-medium text-stone-600';
 export const thCls = 'px-4 py-2.5 text-left text-xs font-medium uppercase tracking-wide text-stone-500 whitespace-nowrap';
 export const tdCls = 'px-4 py-3 align-middle';
@@ -13,16 +13,16 @@ type BtnVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
 export function btnCls(variant: BtnVariant = 'primary', small = false): string {
   const base = `inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none ${small ? 'px-3 py-1.5 text-xs' : 'px-4 py-2.5 text-sm'}`;
   const v: Record<BtnVariant, string> = {
-    primary: 'bg-brand-600 text-white hover:bg-brand-700',
-    secondary: 'border border-stone-300 bg-white text-ink hover:bg-stone-50',
-    danger: 'border border-brand-300 bg-white text-brand-700 hover:bg-brand-50',
+    primary: 'bg-brand-600 text-white hover:bg-[#B42318]',
+    secondary: 'border border-stone-300 bg-surface text-ink hover:bg-stone-50',
+    danger: 'border border-brand-300 bg-surface text-brand-700 hover:bg-brand-50',
     ghost: 'text-brand-700 hover:bg-brand-50',
   };
   return `${base} ${v[variant]}`;
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-3xl border border-stone-200/80 bg-white shadow-[0_1px_2px_rgba(60,20,15,0.04)] ${className}`}>{children}</div>;
+  return <div className={`rounded-3xl border border-stone-200/80 bg-surface shadow-[0_1px_2px_rgba(60,20,15,0.04)] ${className}`}>{children}</div>;
 }
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
@@ -51,7 +51,7 @@ export function KpiCard({
   icon?: LucideIcon;
 }) {
   const tones = {
-    default: 'bg-white border-stone-200',
+    default: 'bg-surface border-stone-200',
     brand: 'bg-brand-600 border-brand-600 text-white',
     warn: 'bg-amber-50 border-amber-200',
   }[tone];

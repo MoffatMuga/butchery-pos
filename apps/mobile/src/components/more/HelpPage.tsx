@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, Card, Pill, ScreenHeader, T } from '@/components/ui';
 import { api, SupportContact, TicketView } from '@/lib/api';
 import { useSession } from '@/lib/session';
+import TI from '@/components/TI';
+import { useTheme } from '@/lib/theme';
 
-const input = 'bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-4 py-3 text-base font-poppins text-ink';
+const input = 'bg-surface border border-stone-300 focus:border-brand-600 rounded-xl px-4 py-3 text-base font-poppins text-ink';
 
 const CATEGORIES: { value: string; label: string }[] = [
   { value: 'GENERAL', label: 'Question' },
@@ -21,6 +23,7 @@ const STATUS_LABEL: Record<TicketView['status'], string> = { OPEN: 'Waiting for 
 
 /** Owner only: write to the Kilo Pay team. Needs internet. A reply shows up here (and by email). */
 export default function HelpPage() {
+  const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const { session } = useSession();
   const [contact, setContact] = useState<SupportContact | null>(null);
@@ -102,17 +105,16 @@ export default function HelpPage() {
           </T>
           <View className="flex-row flex-wrap gap-2 mb-2">
             {CATEGORIES.map((c) => (
-              <Pressable key={c.value} onPress={() => setCategory(c.value)} className={`rounded-full border px-3.5 py-2 ${category === c.value ? 'bg-brand-600 border-brand-600' : 'bg-white border-stone-300'}`}>
+              <Pressable key={c.value} onPress={() => setCategory(c.value)} className={`rounded-full border px-3.5 py-2 ${category === c.value ? 'bg-brand-600 border-brand-600' : 'bg-surface border-stone-300'}`}>
                 <T className={`text-sm ${category === c.value ? 'text-white' : 'text-ink'}`}>{c.label}</T>
               </Pressable>
             ))}
           </View>
-          <TextInput value={subject} onChangeText={setSubject} placeholder="Short title" placeholderTextColor="#A8A29E" maxLength={80} className={input} />
-          <TextInput
+          <TI value={subject} onChangeText={setSubject} placeholder="Short title" maxLength={80} className={input} />
+          <TI
             value={message}
             onChangeText={setMessage}
             placeholder="Tell us what happened, or what you need"
-            placeholderTextColor="#A8A29E"
             multiline
             maxLength={2000}
             textAlignVertical="top"
@@ -149,7 +151,7 @@ export default function HelpPage() {
             {t.reply ? (
               <View className="bg-brand-50 rounded-xl p-3 mt-2">
                 <View className="flex-row items-center gap-1.5 mb-1">
-                  <Ionicons name="chatbubble-ellipses-outline" size={14} color="#B42318" />
+                  <Ionicons name="chatbubble-ellipses-outline" size={14} color={c.brand} />
                   <T weight="semibold" className="text-xs text-brand-700">
                     Reply from Kilo Pay
                   </T>

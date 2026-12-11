@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, ScrollView, TextInput, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, Pill, ScreenHeader, T } from '@/components/ui';
 import { api, BranchView } from '@/lib/api';
 import { formatMoney } from '@/lib/money';
 import { useSession } from '@/lib/session';
+import TI from '@/components/TI';
 
-const input = 'bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-4 py-3 text-base font-poppins text-ink';
+const input = 'bg-surface border border-stone-300 focus:border-brand-600 rounded-xl px-4 py-3 text-base font-poppins text-ink';
 
 /** Owner only: the shop's locations. Sales are tagged with the branch of the cashier who made them. Needs internet. */
 export default function BranchesPage() {
@@ -74,8 +75,8 @@ export default function BranchesPage() {
             <T weight="semibold" className="mb-2">
               Add a branch
             </T>
-            <TextInput value={name} onChangeText={setName} placeholder="Branch name, e.g. Kendu Bay" placeholderTextColor="#A8A29E" maxLength={60} className={input} />
-            <TextInput value={location} onChangeText={setLocation} placeholder="Town or area (optional)" placeholderTextColor="#A8A29E" maxLength={80} className={`${input} mt-2`} />
+            <TI value={name} onChangeText={setName} placeholder="Branch name, e.g. Kendu Bay" maxLength={60} className={input} />
+            <TI value={location} onChangeText={setLocation} placeholder="Town or area (optional)" maxLength={80} className={`${input} mt-2`} />
             <T className="text-xs text-stone-500 mt-1.5">Extra branches are part of a paid plan. Your price depends on the number of active branches. See More, then Subscription.</T>
             <Button title="Add branch" onPress={add} loading={busy} disabled={name.trim().length < 2} className="mt-3" />
           </Card>

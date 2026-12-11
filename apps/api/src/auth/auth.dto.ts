@@ -197,3 +197,9 @@ export class ChangePasswordDto {
   @StrongPassword()
   newPassword: string;
 }
+
+export class DeleteAccountDto {
+  @IsString()
+  @MaxLength(72)
+  password: string;
+}

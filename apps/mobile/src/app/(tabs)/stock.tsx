@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { FlatList, RefreshControl, TextInput, View } from 'react-native';
+import { FlatList, RefreshControl, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BranchBar from '@/components/BranchBar';
@@ -10,10 +10,13 @@ import { formatKg, formatMoney, formatQty } from '@/lib/money';
 import { formatDateTime } from '@/lib/receipt';
 import { useSellByCount } from '@/lib/shop';
 import { useSession } from '@/lib/session';
+import TI from '@/components/TI';
+import { useTheme } from '@/lib/theme';
 
 const LOW_G = 5000;
 
 export default function Stock() {
+  const { c } = useTheme();
   const { dataVersion, syncNow, sync, session, branchSel, sellBranch } = useSession();
   const isOwner = session?.user.role === 'OWNER';
   const workingId = branchSel ?? sellBranch?.id ?? null;
@@ -64,7 +67,7 @@ export default function Stock() {
         data={products}
         keyExtractor={(p) => p.id}
         contentContainerClassName="px-4 pb-8 gap-2"
-        refreshControl={<RefreshControl refreshing={sync.syncing} onRefresh={syncNow} tintColor="#B42318" />}
+        refreshControl={<RefreshControl refreshing={sync.syncing} onRefresh={syncNow} tintColor={c.brand} />}
         extraData={[open, kg, note, busy, msg]}
         ListHeaderComponent={
           <>
@@ -106,13 +109,12 @@ export default function Stock() {
                     <T weight="semibold" className="text-sm mb-1.5">
                       {byCount ? (open.mode === 'RESTOCK' ? 'Cylinders received' : open.mode === 'WASTAGE' ? 'Cylinders damaged or lost' : 'Cylinders in stock right now') : open.mode === 'RESTOCK' ? 'Kg received' : open.mode === 'WASTAGE' ? 'Kg spoilt or lost' : 'Kg on the shelf right now'}
                     </T>
-                    <TextInput value={kg} onChangeText={setKg} keyboardType="decimal-pad" placeholder="0.000" placeholderTextColor="#A8A29E" autoFocus className="bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-4 py-3 text-base font-poppins text-ink" />
-                    <TextInput
+                    <TI value={kg} onChangeText={setKg} keyboardType="decimal-pad" placeholder="0.000" autoFocus className="bg-surface border border-stone-300 focus:border-brand-600 rounded-xl px-4 py-3 text-base font-poppins text-ink" />
+                    <TI
                       value={note}
                       onChangeText={setNote}
                       placeholder={open.mode === 'WASTAGE' ? 'Reason, e.g. spoilt, dropped' : 'Note (optional)'}
-                      placeholderTextColor="#A8A29E"
-                      className="bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-4 py-3 text-base font-poppins text-ink mt-2"
+                      className="bg-surface border border-stone-300 focus:border-brand-600 rounded-xl px-4 py-3 text-base font-poppins text-ink mt-2"
                     />
                     <View className="flex-row gap-2 mt-2">
                       <View className="flex-1">

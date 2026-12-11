@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import ThemeToggle from '@/components/ThemeToggle';
 import { usePathname, useRouter } from 'next/navigation';
 import { useRef, useState, type ReactNode } from 'react';
 import {
@@ -127,7 +128,7 @@ export default function AppShell({ user, avatar, tracksStock = true, children }:
   return (
     <div className="min-h-screen md:flex md:gap-0 md:p-3">
       {/* wide screens: a floating dark sidebar in the theme colour */}
-      <aside className="sticky top-3 hidden h-[calc(100vh-1.5rem)] w-64 shrink-0 flex-col overflow-hidden rounded-3xl bg-gradient-to-b from-[#4a1511] via-[#33100d] to-[#1f0a08] text-white shadow-xl md:flex">
+      <aside className="keep-light sticky top-3 hidden h-[calc(100vh-1.5rem)] w-64 shrink-0 flex-col overflow-hidden rounded-3xl bg-gradient-to-b from-[#4a1511] via-[#33100d] to-[#1f0a08] text-white shadow-xl md:flex">
         <div className="flex items-center gap-3 px-6 pb-4 pt-6">
           <Logo size={40} />
           <div className="leading-tight">
@@ -176,6 +177,7 @@ export default function AppShell({ user, avatar, tracksStock = true, children }:
               <div className="truncate text-sm font-semibold">{user.name}</div>
               <div className="truncate text-[11px] text-brand-200/70">{user.businessName ?? user.phone}</div>
             </div>
+            <ThemeToggle className="text-brand-200/80" />
             <button
               onClick={signOut}
               disabled={signingOut}
@@ -193,7 +195,7 @@ export default function AppShell({ user, avatar, tracksStock = true, children }:
 
       <div className="min-w-0 flex-1 md:pl-5">
         {/* phones: a top bar with the menu as a scrolling row, since many owners will use this on a phone */}
-        <header className="sticky top-0 z-20 bg-gradient-to-b from-[#4a1511] to-[#33100d] text-white md:hidden">
+        <header className="keep-light sticky top-0 z-20 bg-gradient-to-b from-[#4a1511] to-[#33100d] text-white md:hidden">
           <div className="flex items-center justify-between px-4 py-3">
             <div className="flex items-center gap-2.5">
               <Logo size={32} />
@@ -203,6 +205,7 @@ export default function AppShell({ user, avatar, tracksStock = true, children }:
               <button type="button" onClick={() => fileRef.current?.click()} aria-label="Change profile photo">
                 <Avatar name={user.name} src={photo} size={32} />
               </button>
+              <ThemeToggle className="text-brand-100" />
               <button onClick={signOut} disabled={signingOut} aria-label="Sign out" className="rounded-lg p-1.5 text-brand-100">
                 <LogOut size={18} />
               </button>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BranchBar from '@/components/BranchBar';
 import { Button, Card, EmptyState, Pill, ScreenHeader, T } from '@/components/ui';
@@ -8,8 +8,9 @@ import { useSession } from '@/lib/session';
 import { itemNameHint, useSellByCount, useShopType } from '@/lib/shop';
 import { useKeyboardHeight } from '@/lib/keyboard';
 import { gasName, normalizeSize, splitGas } from '@/lib/gas';
+import TI from '@/components/TI';
 
-const input = 'bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-4 py-3 text-base font-poppins text-ink';
+const input = 'bg-surface border border-stone-300 focus:border-brand-600 rounded-xl px-4 py-3 text-base font-poppins text-ink';
 
 /** Owner only: what the shop sells and the price per kg (per cylinder for gas). Cashiers can only sell what is listed here. Needs internet. */
 export default function ProductsPage() {
@@ -109,14 +110,14 @@ export default function ProductsPage() {
           <Card>
             <T weight="semibold" className="mb-1">Add a gas type</T>
             <T className="text-xs text-stone-500 mb-2">Type the brand, then the price of each cylinder size you sell. To add a size later, use the same brand name.</T>
-            <TextInput value={brand} onChangeText={setBrand} placeholder="Gas type, e.g. Total, Afrigas, K-Gas" placeholderTextColor="#A8A29E" maxLength={25} className={input} />
+            <TI value={brand} onChangeText={setBrand} placeholder="Gas type, e.g. Total, Afrigas, K-Gas" maxLength={25} className={input} />
             <View className="flex-row gap-2 mt-2">
-              <TextInput value={p6} onChangeText={setP6} placeholder="6kg price" placeholderTextColor="#A8A29E" keyboardType="decimal-pad" className={`${input} flex-1`} />
-              <TextInput value={p13} onChangeText={setP13} placeholder="13kg price" placeholderTextColor="#A8A29E" keyboardType="decimal-pad" className={`${input} flex-1`} />
+              <TI value={p6} onChangeText={setP6} placeholder="6kg price" keyboardType="decimal-pad" className={`${input} flex-1`} />
+              <TI value={p13} onChangeText={setP13} placeholder="13kg price" keyboardType="decimal-pad" className={`${input} flex-1`} />
             </View>
             <View className="flex-row gap-2 mt-2">
-              <TextInput value={otherSize} onChangeText={setOtherSize} placeholder="Other size, e.g. 3 or 22.5" placeholderTextColor="#A8A29E" keyboardType="decimal-pad" className={`${input} flex-1`} />
-              <TextInput value={otherPrice} onChangeText={setOtherPrice} placeholder="Its price" placeholderTextColor="#A8A29E" keyboardType="decimal-pad" className={`${input} flex-1`} />
+              <TI value={otherSize} onChangeText={setOtherSize} placeholder="Other size, e.g. 3 or 22.5" keyboardType="decimal-pad" className={`${input} flex-1`} />
+              <TI value={otherPrice} onChangeText={setOtherPrice} placeholder="Its price" keyboardType="decimal-pad" className={`${input} flex-1`} />
             </View>
             <Button title="Add gas type" onPress={addGas} loading={busy} disabled={!validGas} className="mt-3" />
           </Card>
@@ -125,12 +126,11 @@ export default function ProductsPage() {
           <T weight="semibold" className="mb-2">
             Add an item
           </T>
-          <TextInput value={name} onChangeText={setName} placeholder={itemNameHint(shopType)} placeholderTextColor="#A8A29E" maxLength={40} className={input} />
-          <TextInput
+          <TI value={name} onChangeText={setName} placeholder={itemNameHint(shopType)} maxLength={40} className={input} />
+          <TI
             value={price}
             onChangeText={setPrice}
             placeholder={`Price per ${per} (KES)`}
-            placeholderTextColor="#A8A29E"
             keyboardType="decimal-pad"
             className={`${input} mt-2`}
           />
@@ -160,11 +160,10 @@ export default function ProductsPage() {
               </View>
               {editing ? (
                 <View className="mt-3">
-                  <TextInput
+                  <TI
                     value={editPrice}
                     onChangeText={setEditPrice}
                     placeholder={`New price per ${per}`}
-                    placeholderTextColor="#A8A29E"
                     keyboardType="decimal-pad"
                     autoFocus
                     className={input}

@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { EmailAuthService } from './email-auth.service';
-import { AvatarDto, ChangePasswordDto, CheckPhoneDto, ForgotDto, LoginDto, RegisterDto, ResetDto, SendCodeDto, ShopDto, SignupDto, VerifyEmailDto } from './auth.dto';
+import { AvatarDto, DeleteAccountDto, ChangePasswordDto, CheckPhoneDto, ForgotDto, LoginDto, RegisterDto, ResetDto, SendCodeDto, ShopDto, SignupDto, VerifyEmailDto } from './auth.dto';
 import { CurrentUser, Public } from './decorators';
 import { AuthUser } from './auth.types';
 
@@ -98,6 +98,13 @@ export class AuthController {
   @Post('reset')
   reset(@Body() dto: ResetDto) {
     return this.emailAuth.reset(dto.identifier ?? dto.phone ?? '', dto.code, dto.newPassword);
+  }
+
+  @Throttle({ default: { limit: 5, ttl: 600_000 } })
+  @HttpCode(200)
+  @Post('delete-account')
+  deleteAccount(@CurrentUser() user: AuthUser, @Body() dto: DeleteAccountDto) {
+    return this.auth.deleteAccount(user.id, dto.password);
   }
 
   @Get('me')

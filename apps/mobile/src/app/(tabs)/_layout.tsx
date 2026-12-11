@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router/js-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSession } from '@/lib/session';
+import { useTheme } from '@/lib/theme';
 
 export const unstable_settings = { initialRouteName: 'index' };
 
@@ -20,6 +21,7 @@ const icon = (idle: IconName, active: IconName) =>
  * Everything else stays a normal icon and label.
  */
 function SellButton(props: { onPress?: ((e: never) => void) | null; accessibilityState?: { selected?: boolean } }) {
+  const { c } = useTheme();
   const focused = !!props.accessibilityState?.selected;
   return (
     <Pressable
@@ -38,7 +40,7 @@ function SellButton(props: { onPress?: ((e: never) => void) | null; accessibilit
           alignItems: 'center',
           justifyContent: 'center',
           borderWidth: 4,
-          borderColor: '#fff',
+          borderColor: c.surface,
           shadowColor: '#B42318',
           shadowOpacity: 0.35,
           shadowRadius: 8,
@@ -48,7 +50,7 @@ function SellButton(props: { onPress?: ((e: never) => void) | null; accessibilit
       >
         <Ionicons name="scale" size={30} color="#fff" />
       </View>
-      <Text style={{ fontFamily: 'Poppins_500Medium', fontSize: 11, color: '#B42318', marginTop: 2 }}>Sell</Text>
+      <Text style={{ fontFamily: 'Poppins_500Medium', fontSize: 11, color: c.brand, marginTop: 2 }}>Sell</Text>
     </Pressable>
   );
 }
@@ -66,19 +68,21 @@ const HIDDEN = { tabBarButton: () => null, tabBarItemStyle: { display: 'none' as
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const { session } = useSession();
+  const { c } = useTheme();
   void session;
   return (
     <Tabs
       screenOptions={{
+      tabBarHideOnKeyboard: true, // the bar would only sit on top of the keyboard and hide more of the screen
         headerShown: false,
-        tabBarActiveTintColor: '#B42318',
-        tabBarInactiveTintColor: '#A8A29E',
+        tabBarActiveTintColor: c.brand,
+        tabBarInactiveTintColor: c.placeholder,
         tabBarLabelStyle: { fontFamily: 'Poppins_500Medium', fontSize: 11 },
         tabBarStyle: {
           height: 64 + insets.bottom,
           paddingBottom: 6 + insets.bottom,
           paddingTop: 6,
-          backgroundColor: '#fff',
+          backgroundColor: c.surface,
           borderTopWidth: 0,
           borderTopLeftRadius: 26,
           borderTopRightRadius: 26,
@@ -89,7 +93,7 @@ export default function TabsLayout() {
           shadowOffset: { width: 0, height: -3 },
           elevation: 14,
         },
-        sceneStyle: { backgroundColor: '#FAF7F5' },
+        sceneStyle: { backgroundColor: c.bg },
       }}
     >
       <Tabs.Screen name="history" options={{ title: 'History', tabBarIcon: icon('receipt-outline', 'receipt') }} />

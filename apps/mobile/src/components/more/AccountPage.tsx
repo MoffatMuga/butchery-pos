@@ -1,19 +1,22 @@
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PasswordField from '@/components/PasswordField';
 import { Button, Card, ScreenHeader, T } from '@/components/ui';
-import { TextInput } from 'react-native';
 import { api } from '@/lib/api';
 import { setEmailState, useEmailState } from '@/lib/emailstate';
 import { useKeyboardHeight } from '@/lib/keyboard';
 import { useSession } from '@/lib/session';
+import TI from '@/components/TI';
 
-const input = 'bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-4 py-3 text-base font-poppins text-ink';
+const input = 'bg-surface border border-stone-300 focus:border-brand-600 rounded-xl px-4 py-3 text-base font-poppins text-ink';
 
 export default function AccountPage() {
   const insets = useSafeAreaInsets();
-  const { session } = useSession();
+  const { session, logout } = useSession();
+  const [delPw, setDelPw] = useState('');
+  const [delBusy, setDelBusy] = useState(false);
+  const [delErr, setDelErr] = useState<string | null>(null);
   const kb = useKeyboardHeight();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -87,6 +90,32 @@ export default function AccountPage() {
     }
   }
 
+  function askDelete() {
+    if (!session || !delPw) return;
+    Alert.alert(
+      'Delete your account?',
+      'This permanently deletes your shop, all branches, all sales, products, customers and every cashier account. It cannot be undone, and any paid time left is lost.',
+      [
+        { text: 'Keep my account', style: 'cancel' },
+        {
+          text: 'Delete everything',
+          style: 'destructive',
+          onPress: async () => {
+            setDelBusy(true);
+            setDelErr(null);
+            try {
+              await api.deleteAccount(session.apiUrl, session.token, delPw);
+              await logout();
+            } catch (e) {
+              setDelErr(e instanceof Error ? e.message : 'Could not delete the account.');
+              setDelBusy(false);
+            }
+          },
+        },
+      ],
+    );
+  }
+
   return (
     <View className="flex-1 bg-paper" style={{ paddingTop: insets.top }}>
       <ScreenHeader title="Password and email" subtitle={session?.user.name} />
@@ -99,11 +128,11 @@ export default function AccountPage() {
             ) : (
               <>
                 <T className="text-xs text-stone-500 mt-1">{em.email ? `${em.email} is not confirmed yet.` : 'No email yet.'} You need a confirmed email to reset a forgotten password.</T>
-                <TextInput value={addr} onChangeText={setAddr} placeholder={em.email ? 'Change email (optional)' : 'you@gmail.com'} placeholderTextColor="#A8A29E" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} className={`${input} mt-3`} />
+                <TI value={addr} onChangeText={setAddr} placeholder={em.email ? 'Change email (optional)' : 'you@gmail.com'} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} className={`${input} mt-3`} />
                 <Button title={codeSent ? 'Send a new code' : 'Send me a code'} variant={codeSent ? 'secondary' : 'primary'} onPress={sendCode} loading={mBusy && !code} disabled={!em.email && !addr.trim()} className="mt-2" />
                 {codeSent ? (
                   <>
-                    <TextInput value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} placeholder="6-digit code" placeholderTextColor="#A8A29E" keyboardType="number-pad" maxLength={6} className={`${input} mt-3`} />
+                    <TI value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} placeholder="6-digit code" keyboardType="number-pad" maxLength={6} className={`${input} mt-3`} />
                     <Button title="Confirm email" onPress={confirmCode} loading={mBusy && code.length === 6} disabled={code.length !== 6} className="mt-2" />
                   </>
                 ) : null}
@@ -124,6 +153,15 @@ export default function AccountPage() {
           {done ? <T className="text-green-700 text-sm mt-3">Password changed.</T> : null}
           <Button title="Change password" onPress={save} loading={busy} disabled={!current || next.length < 8 || next !== confirm} className="mt-3" />
         </Card>
+        {isOwner ? (
+          <Card className="border-red-200">
+            <T weight="semibold" className="text-red-800">Delete account</T>
+            <T className="text-xs text-stone-500 mt-1">Permanently deletes your shop, all branches, sales and cashier accounts. This cannot be undone.</T>
+            <PasswordField value={delPw} onChangeText={setDelPw} placeholder="Enter your password to confirm" className="mt-3" />
+            {delErr ? <T className="text-red-700 text-sm mt-2">{delErr}</T> : null}
+            <Button title="Delete my account" variant="danger" onPress={askDelete} loading={delBusy} disabled={!delPw} className="mt-3" />
+          </Card>
+        ) : null}
         <View style={{ height: kb }} />
       </ScrollView>
     </View>

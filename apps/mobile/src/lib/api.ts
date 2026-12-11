@@ -328,6 +328,9 @@ export const api = {
   changePassword: (baseUrl: string, token: string, currentPassword: string, newPassword: string) =>
     request<{ ok: true }>(baseUrl, 'POST', '/auth/change-password', { token, body: { currentPassword, newPassword } }),
 
+  deleteAccount: (baseUrl: string, token: string, password: string) =>
+    request<{ ok: true }>(baseUrl, 'POST', '/auth/delete-account', { token, body: { password }, timeoutMs: 90000 }),
+
   // ---- the owner's shop management (needs internet) ----
   statement: (baseUrl: string, token: string, from: string, to: string, branchId?: string | null) =>
     request<{ filename: string; base64: string }>(baseUrl, 'GET', `/reports/statement?from=${from}&to=${to}&encoding=base64${branchId ? `&branchId=${branchId}` : ''}`, { token, timeoutMs: 60000 }),

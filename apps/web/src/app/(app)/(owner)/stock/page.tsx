@@ -33,7 +33,7 @@ export default async function StockPage() {
         <>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
             {stock.data.map((s) => (
-              <div key={s.productId} className={`rounded-2xl border p-4 ${s.remainingKg <= 0 ? 'border-red-200 bg-red-50' : 'border-stone-200 bg-white'}`}>
+              <div key={s.productId} className={`rounded-2xl border p-4 ${s.remainingKg <= 0 ? 'border-red-200 bg-red-50' : 'border-stone-200 bg-surface'}`}>
                 <div className="text-sm font-medium">{s.name}</div>
                 <div className="mt-2 text-3xl font-semibold tracking-tight">{fmtQty(s.remainingKg, byCount)}</div>
                 <div className="mt-0.5 text-xs text-stone-500">left</div>

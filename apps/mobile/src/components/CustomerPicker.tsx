@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, Modal, Pressable, TextInput, View } from 'react-native';
+import { Alert, FlatList, Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Crypto from 'expo-crypto';
 import { Button, T } from '@/components/ui';
 import { addCustomer, listCustomers, LocalCustomer } from '@/lib/db';
 import { formatMoney } from '@/lib/money';
 import { useSession } from '@/lib/session';
+import TI from '@/components/TI';
 
 /** Choose who is taking goods on credit, or add them on the spot (works with no internet). */
 export default function CustomerPicker({
@@ -66,30 +67,27 @@ export default function CustomerPicker({
         </View>
 
         <View className="px-4 gap-3">
-          <TextInput
+          <TI
             value={query}
             onChangeText={setQuery}
             placeholder="Search by name or phone"
-            placeholderTextColor="#A8A29E"
-            className="bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins text-ink"
+            className="bg-surface border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins text-ink"
           />
           {adding ? (
-            <View className="bg-white border border-stone-200 rounded-2xl p-4 gap-2">
+            <View className="bg-surface border border-stone-200 rounded-2xl p-4 gap-2">
               <T weight="semibold">New customer</T>
-              <TextInput
+              <TI
                 value={name}
                 onChangeText={setName}
                 placeholder="Name"
-                placeholderTextColor="#A8A29E"
-                className="bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins text-ink"
+                className="bg-surface border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins text-ink"
               />
-              <TextInput
+              <TI
                 value={phone}
                 onChangeText={setPhone}
                 placeholder="Phone (optional)"
-                placeholderTextColor="#A8A29E"
                 keyboardType="phone-pad"
-                className="bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins text-ink"
+                className="bg-surface border border-stone-300 focus:border-brand-600 rounded-xl px-3.5 py-3 font-poppins text-ink"
               />
               <View className="flex-row gap-2">
                 <Button title="Cancel" variant="secondary" onPress={() => setAdding(false)} className="flex-1" />
@@ -113,7 +111,7 @@ export default function CustomerPicker({
                 onPick({ id: item.id, name: item.name });
                 onClose();
               }}
-              className="bg-white border border-stone-200 rounded-2xl px-4 py-3 flex-row items-center active:bg-stone-100"
+              className="bg-surface border border-stone-200 rounded-2xl px-4 py-3 flex-row items-center active:bg-stone-100"
             >
               <View className="flex-1">
                 <T weight="semibold">{item.name}</T>

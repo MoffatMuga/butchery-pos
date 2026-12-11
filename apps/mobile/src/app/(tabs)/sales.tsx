@@ -7,6 +7,7 @@ import BranchBar from '@/components/BranchBar';
 import { Card, EmptyState, ScreenHeader, SyncBadge, T } from '@/components/ui';
 import { api, ApiError, DailyStatsResponse } from '@/lib/api';
 import { useSession } from '@/lib/session';
+import { useTheme } from '@/lib/theme';
 
 type Metric = 'revenue' | 'salesCount' | 'soldKg';
 const METRICS: { key: Metric; label: string }[] = [
@@ -25,6 +26,7 @@ function short(date: string) {
 }
 
 export default function Sales() {
+  const { c } = useTheme();
   const { session, sync, branchSel } = useSession();
   const insets = useSafeAreaInsets();
   const [days, setDays] = useState(30);
@@ -68,14 +70,14 @@ export default function Sales() {
       <BranchBar />
       <ScrollView
         contentContainerClassName="px-4 pb-10 gap-3"
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => load(days)} tintColor="#B42318" />}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => load(days)} tintColor={c.brand} />}
       >
         <View className="flex-row gap-2">
           {RANGES.map((r) => (
             <Pressable
               key={r}
               onPress={() => setDays(r)}
-              className={`rounded-full px-4 py-1.5 ${days === r ? 'bg-brand-600' : 'bg-white border border-stone-200'}`}
+              className={`rounded-full px-4 py-1.5 ${days === r ? 'bg-brand-600' : 'bg-surface border border-stone-200'}`}
             >
               <T weight="medium" className={`text-xs ${days === r ? 'text-white' : 'text-stone-600'}`}>
                 {r} days

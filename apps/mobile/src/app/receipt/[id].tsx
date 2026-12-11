@@ -52,7 +52,7 @@ export default function ReceiptScreen() {
         {receipt ? (
           <>
             {/* the receipt as it would come out of a 58mm thermal printer */}
-            <View className="bg-white px-4 py-5 rounded-md shadow-sm" style={{ elevation: 2 }}>
+            <View className="bg-surface px-4 py-5 rounded-md shadow-sm" style={{ elevation: 2 }}>
               <Text
                 selectable
                 className="font-receipt text-ink"
@@ -77,7 +77,7 @@ export default function ReceiptScreen() {
         )}
       </ScrollView>
 
-      <View className="px-4 pt-3 gap-2 bg-white border-t border-stone-200" style={{ paddingBottom: Math.max(insets.bottom, 12) }}>
+      <View className="px-4 pt-3 gap-2 bg-surface border-t border-stone-200" style={{ paddingBottom: Math.max(insets.bottom, 12) }}>
         <View className="flex-row gap-2">
           <Button title="Print again" variant="secondary" onPress={reprint} loading={printing} disabled={!receipt} className="flex-1" />
           <Button

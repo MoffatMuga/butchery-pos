@@ -68,7 +68,7 @@ export default function SalesChart({ data, height = 300 }: { data: DayRow[]; hei
                   const row = props.payload?.[0]?.payload as (DayRow & { label: string }) | undefined;
                   if (!props.active || !row) return null;
                   return (
-                    <div className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs shadow-md">
+                    <div className="rounded-xl border border-stone-200 bg-surface px-3 py-2 text-xs shadow-md">
                       <div className="mb-1 font-semibold">{fmtDayLong(row.date)}</div>
                       <div>{fmtKes(row.revenue)}</div>
                       <div className="text-stone-500">

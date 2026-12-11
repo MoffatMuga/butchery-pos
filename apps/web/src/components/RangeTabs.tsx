@@ -13,7 +13,7 @@ export default function RangeTabs({
   options?: number[];
 }) {
   return (
-    <div className="inline-flex rounded-xl border border-stone-200 bg-white p-1" role="group" aria-label="Time range">
+    <div className="inline-flex rounded-xl border border-stone-200 bg-surface p-1" role="group" aria-label="Time range">
       {options.map((d) => {
         const qs = new URLSearchParams();
         for (const [k, v] of Object.entries(extraParams)) if (v) qs.set(k, v);

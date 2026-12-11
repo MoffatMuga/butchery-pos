@@ -7,10 +7,12 @@ import { listSales, SaleRow } from '@/lib/db';
 import { formatMoney } from '@/lib/money';
 import { formatDateTime, PAYMENT_LABEL } from '@/lib/receipt';
 import { useSession } from '@/lib/session';
+import { useTheme } from '@/lib/theme';
 
 const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toDateString();
 
 export default function History() {
+  const { c } = useTheme();
   const { dataVersion, syncNow, sync } = useSession();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -35,7 +37,7 @@ export default function History() {
         data={sales}
         keyExtractor={(s) => s.id}
         contentContainerClassName="px-4 pb-8 gap-2"
-        refreshControl={<RefreshControl refreshing={sync.syncing} onRefresh={syncNow} tintColor="#B42318" />}
+        refreshControl={<RefreshControl refreshing={sync.syncing} onRefresh={syncNow} tintColor={c.brand} />}
         ListHeaderComponent={
           <Card className="mb-2 bg-brand-600 border-brand-600">
             <T className="text-brand-100 text-xs">Today on this phone</T>

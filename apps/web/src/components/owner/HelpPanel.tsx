@@ -65,7 +65,7 @@ export default function HelpPanel({ contact, tickets, shopName }: { contact: Sup
           <div className="flex flex-wrap gap-2">
             {CATEGORIES.map((c) => (
               <button key={c.value} type="button" onClick={() => setCategory(c.value)} aria-pressed={category === c.value}
-                className={`rounded-full border px-3.5 py-1.5 text-sm ${category === c.value ? 'border-brand-600 bg-brand-600 text-white' : 'border-stone-300 bg-white text-ink'}`}>
+                className={`rounded-full border px-3.5 py-1.5 text-sm ${category === c.value ? 'border-brand-600 bg-brand-600 text-white' : 'border-stone-300 bg-surface text-ink'}`}>
                 {c.label}
               </button>
             ))}

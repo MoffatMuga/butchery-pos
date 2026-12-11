@@ -13,8 +13,10 @@ import ProductsPage from '@/components/more/ProductsPage';
 import AccountPage from '@/components/more/AccountPage';
 import StatementPage from '@/components/more/StatementPage';
 import BranchesPage from '@/components/more/BranchesPage';
+import AppearanceCard from '@/components/more/AppearanceCard';
 import HelpPage from '@/components/more/HelpPage';
 import SubscriptionPage from '@/components/more/SubscriptionPage';
+import { useTheme } from '@/lib/theme';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 type Page = 'sales' | 'statements' | 'stock' | 'products' | 'team' | 'branches' | 'subscription' | 'help' | 'account' | 'settings';
@@ -24,6 +26,7 @@ type Page = 'sales' | 'statements' | 'stock' | 'products' | 'team' | 'branches' 
  * router, so there is nothing to navigate to and nothing that can bounce back to the Sell tab.
  */
 export default function More() {
+  const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const { session } = useSession();
   const isOwner = session?.user.role === 'OWNER';
@@ -60,10 +63,10 @@ export default function More() {
         <Pressable
           onPress={() => setPage(null)}
           hitSlop={8}
-          className="absolute self-center flex-row items-center gap-1 bg-white border border-stone-300 rounded-full px-4 py-2.5 shadow"
+          className="absolute self-center flex-row items-center gap-1 bg-surface border border-stone-300 rounded-full px-4 py-2.5 shadow"
           style={{ bottom: 14 }}
         >
-          <Ionicons name="chevron-back" size={18} color="#B42318" />
+          <Ionicons name="chevron-back" size={18} color={c.brand} />
           <T weight="semibold" className="text-brand-700 text-sm">
             Back to More
           </T>
@@ -82,16 +85,17 @@ export default function More() {
             <Pressable key={i.page} onPress={() => setPage(i.page)}>
               <Card className="flex-row items-center gap-3">
                 <View className="h-11 w-11 rounded-xl bg-brand-50 items-center justify-center">
-                  <Ionicons name={i.icon} size={22} color="#B42318" />
+                  <Ionicons name={i.icon} size={22} color={c.brand} />
                 </View>
                 <View className="flex-1">
                   <T weight="semibold">{i.title}</T>
                   <T className="text-xs text-stone-500">{i.hint}</T>
                 </View>
-                <Ionicons name="chevron-forward" size={18} color="#A8A29E" />
+                <Ionicons name="chevron-forward" size={18} color={c.placeholder} />
               </Card>
             </Pressable>
           ))}
+        <AppearanceCard />
       </ScrollView>
     </View>
   );

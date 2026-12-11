@@ -94,7 +94,7 @@ export default function AddEmployeeForm({ branches = [], canAdd = true }: { bran
         <div className="mt-4">
           <Notice tone="success">
             <div className="font-semibold">{created.name} can now sign in on the mobile app.</div>
-            <div className="mt-2 rounded-lg bg-white/70 px-3 py-2 font-mono text-sm">
+            <div className="mt-2 rounded-lg bg-surface/70 px-3 py-2 font-mono text-sm">
               Phone: {created.phone}
               <br />
               Password: {created.password}

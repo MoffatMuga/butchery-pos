@@ -90,7 +90,7 @@ export default function StatementPanel({ today }: { today: string }) {
                   setTo(p.to);
                   setDone(null);
                 }}
-                className={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition ${on ? 'border-brand-600 bg-brand-600 text-white' : 'border-stone-300 bg-white text-stone-700 hover:border-brand-300 hover:bg-brand-50'}`}
+                className={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition ${on ? 'border-brand-600 bg-brand-600 text-white' : 'border-stone-300 bg-surface text-stone-700 hover:border-brand-300 hover:bg-brand-50'}`}
               >
                 {p.label}
               </button>

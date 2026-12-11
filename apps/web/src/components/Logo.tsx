@@ -4,7 +4,7 @@ import { Scale } from 'lucide-react';
 export default function Logo({ size = 40, className = '' }: { size?: number; className?: string }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-sm ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-[#B42318] text-white shadow-sm ${className}`}
       style={{ width: size, height: size }}
       aria-hidden
     >

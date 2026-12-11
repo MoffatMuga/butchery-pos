@@ -45,7 +45,7 @@ export default function NewBusinessForm() {
           <div className="mt-1">
             Give the owner these sign-in details. The password is not shown again.
           </div>
-          <div className="mt-2 rounded-lg bg-white/70 px-3 py-2 font-mono text-sm">
+          <div className="mt-2 rounded-lg bg-surface/70 px-3 py-2 font-mono text-sm">
             Phone: {created.phone}
             <br />
             Password: {created.password}

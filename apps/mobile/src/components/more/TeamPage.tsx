@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, TextInput, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, EmptyState, Pill, ScreenHeader, T } from '@/components/ui';
 import { Pressable } from 'react-native';
 import { api, BranchView, TeamMember } from '@/lib/api';
 import { useKeyboardHeight } from '@/lib/keyboard';
 import { useSession } from '@/lib/session';
+import TI from '@/components/TI';
 
-const input = 'bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-4 py-3 text-base font-poppins text-ink';
+const input = 'bg-surface border border-stone-300 focus:border-brand-600 rounded-xl px-4 py-3 text-base font-poppins text-ink';
 
 function makePassword(): string {
   const letters = 'abcdefghjkmnpqrstuvwxyz';
@@ -99,23 +100,22 @@ export default function TeamPage() {
             <T weight="semibold" className="mb-2">
               Add a cashier
             </T>
-            <TextInput value={name} onChangeText={setName} placeholder="Name" placeholderTextColor="#A8A29E" maxLength={60} className={input} />
-            <TextInput
+            <TI value={name} onChangeText={setName} placeholder="Name" maxLength={60} className={input} />
+            <TI
               value={phone}
               onChangeText={setPhone}
               placeholder="Their phone number (07XX…)"
-              placeholderTextColor="#A8A29E"
               keyboardType="phone-pad"
               className={`${input} mt-2`}
             />
-            <TextInput value={password} onChangeText={setPassword} placeholder="Password" placeholderTextColor="#A8A29E" autoCapitalize="none" className={`${input} mt-2`} />
+            <TI value={password} onChangeText={setPassword} placeholder="Password" autoCapitalize="none" className={`${input} mt-2`} />
             <T className="text-xs text-stone-500 mt-1.5">At least 8 characters with a letter and a number. We made one for you; change it if you like.</T>
             {branches.length > 1 ? (
               <View className="mt-3">
                 <T className="text-xs text-stone-500 mb-1.5">Works at</T>
                 <View className="flex-row flex-wrap gap-2">
                   {branches.map((b) => (
-                    <Pressable key={b.id} onPress={() => setBranchId(b.id)} className={`rounded-full border px-3.5 py-2 ${branchId === b.id ? 'bg-brand-600 border-brand-600' : 'bg-white border-stone-300'}`}>
+                    <Pressable key={b.id} onPress={() => setBranchId(b.id)} className={`rounded-full border px-3.5 py-2 ${branchId === b.id ? 'bg-brand-600 border-brand-600' : 'bg-surface border-stone-300'}`}>
                       <T className={`text-sm ${branchId === b.id ? 'text-white' : 'text-ink'}`}>{b.name}</T>
                     </Pressable>
                   ))}
@@ -154,7 +154,7 @@ export default function TeamPage() {
                 {branches.length > 1 || (u.branchId && !branches.some((b) => b.id === u.branchId)) ? (
                   <View className="flex-row flex-wrap gap-1.5 mt-2">
                     {branches.map((b) => (
-                      <Pressable key={b.id} disabled={busy} onPress={() => run(() => api.updateCashier(session!.apiUrl, session!.token, u.id, { branchId: b.id }))} className={`rounded-full border px-3 py-1.5 ${u.branchId === b.id ? 'bg-brand-600 border-brand-600' : 'bg-white border-stone-300'}`}>
+                      <Pressable key={b.id} disabled={busy} onPress={() => run(() => api.updateCashier(session!.apiUrl, session!.token, u.id, { branchId: b.id }))} className={`rounded-full border px-3 py-1.5 ${u.branchId === b.id ? 'bg-brand-600 border-brand-600' : 'bg-surface border-stone-300'}`}>
                         <T className={`text-xs ${u.branchId === b.id ? 'text-white' : 'text-ink'}`}>{b.name}</T>
                       </Pressable>
                     ))}

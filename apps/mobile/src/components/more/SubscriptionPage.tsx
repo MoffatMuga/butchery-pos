@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, Pill, ScreenHeader, T } from '@/components/ui';
 import { api, SubscriptionOverview } from '@/lib/api';
 import { useSession } from '@/lib/session';
+import TI from '@/components/TI';
 
 const SUPPORT_PHONE = process.env.EXPO_PUBLIC_SUPPORT_PHONE ?? '';
-const input = 'bg-white border border-stone-300 focus:border-brand-600 rounded-xl px-4 py-3 text-base font-poppins text-ink';
+const input = 'bg-surface border border-stone-300 focus:border-brand-600 rounded-xl px-4 py-3 text-base font-poppins text-ink';
 const kes = (n: number) => `KSh ${n.toLocaleString('en-KE')}`;
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
@@ -109,14 +110,14 @@ export default function SubscriptionPage() {
                     Choose how long
                   </T>
                   <View className="flex-row gap-2">
-                    <Pressable onPress={() => setPeriod('MONTHLY')} className={`flex-1 rounded-xl border p-3 ${period === 'MONTHLY' ? 'border-brand-600 bg-brand-50' : 'border-stone-300 bg-white'}`}>
+                    <Pressable onPress={() => setPeriod('MONTHLY')} className={`flex-1 rounded-xl border p-3 ${period === 'MONTHLY' ? 'border-brand-600 bg-brand-50' : 'border-stone-300 bg-surface'}`}>
                       <T weight="semibold">Monthly</T>
                       <T weight="bold" className="text-lg">
                         {kes(data.monthly.amount)}
                       </T>
                       <T className="text-xs text-stone-500">30 days</T>
                     </Pressable>
-                    <Pressable onPress={() => setPeriod('YEARLY')} className={`flex-1 rounded-xl border p-3 ${period === 'YEARLY' ? 'border-brand-600 bg-brand-50' : 'border-stone-300 bg-white'}`}>
+                    <Pressable onPress={() => setPeriod('YEARLY')} className={`flex-1 rounded-xl border p-3 ${period === 'YEARLY' ? 'border-brand-600 bg-brand-50' : 'border-stone-300 bg-surface'}`}>
                       <T weight="semibold">Yearly</T>
                       <T weight="bold" className="text-lg">
                         {kes(data.yearly.amount)}
@@ -152,11 +153,10 @@ export default function SubscriptionPage() {
                         Pay <T weight="bold">{plan ? kes(plan.amount) : ''}</T> by M-Pesa. {SUPPORT_PHONE ? `Ask ${SUPPORT_PHONE} for the number to pay to, then` : 'Ask support for the number to pay to, then'} type the M-Pesa code from the message you receive.
                       </T>
                     )}
-                    <TextInput
+                    <TI
                       value={code}
                       onChangeText={(v) => setCode(v.toUpperCase())}
                       placeholder="M-Pesa code, e.g. SLK4X2ABCD"
-                      placeholderTextColor="#A8A29E"
                       autoCapitalize="characters"
                       autoCorrect={false}
                       maxLength={12}
