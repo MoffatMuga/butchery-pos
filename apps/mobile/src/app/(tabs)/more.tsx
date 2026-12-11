@@ -13,7 +13,6 @@ import ProductsPage from '@/components/more/ProductsPage';
 import AccountPage from '@/components/more/AccountPage';
 import StatementPage from '@/components/more/StatementPage';
 import BranchesPage from '@/components/more/BranchesPage';
-import AppearanceCard from '@/components/more/AppearanceCard';
 import HelpPage from '@/components/more/HelpPage';
 import SubscriptionPage from '@/components/more/SubscriptionPage';
 import { useTheme } from '@/lib/theme';
@@ -95,7 +94,6 @@ export default function More() {
               </Card>
             </Pressable>
           ))}
-        <AppearanceCard />
       </ScrollView>
     </View>
   );

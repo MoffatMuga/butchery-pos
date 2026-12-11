@@ -9,7 +9,7 @@ const KEY = 'theme_mode';
 
 /** Colours for the few places a class name cannot reach (icons, placeholders, the tab bar). */
 const LIGHT = { bg: '#FAF7F5', surface: '#FFFFFF', border: '#E7E5E4', placeholder: '#A8A29E', icon: '#57534E', muted: '#78716C', brand: '#B42318', brandStrong: '#D92D20' };
-const DARK = { bg: '#151211', surface: '#201B1A', border: '#3A3330', placeholder: '#7D746F', icon: '#BEB7B2', muted: '#A29A95', brand: '#FF8F85', brandStrong: '#E5483B' };
+const DARK = { bg: '#0B0F17', surface: '#111827', border: '#263040', placeholder: '#6B7788', icon: '#B4BECC', muted: '#94A0B2', brand: '#FF8F85', brandStrong: '#E5483B' };
 export type ThemeColors = typeof LIGHT;
 
 type Ctx = { mode: ThemeMode; isDark: boolean; c: ThemeColors; setMode: (m: ThemeMode) => void };

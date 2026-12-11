@@ -43,7 +43,7 @@ export class SupportService {
       void this.mail.send(
         to,
         `[Kilo Pay] ${dto.category}: ${dto.subject}`,
-        `From: ${user?.name ?? ''} <${user?.email ?? 'no email'}>\nShop: ${biz?.name ?? ''} (${biz?.phone ?? 'no phone'})\n\n${dto.message}`,
+        `From: ${user?.name ?? ''} <${user?.email ?? 'no email'}>\nShop: ${biz?.name ?? ''} (${biz?.phone ?? 'no phone'})\n\n${dto.message}\n\n---\nTo answer so the shop sees it in the app, reply in the Support inbox${process.env.PUBLIC_WEB_URL ? ` (${process.env.PUBLIC_WEB_URL.replace(/\/+$/, '')}/admin/support)` : ''}. Replying to this email does not update the request.`,
       );
     }
     return ticket;
