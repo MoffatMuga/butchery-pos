@@ -29,7 +29,7 @@ export class ExpensesService {
     if (!!dto.productId !== !!dto.kg) throw new BadRequestException('For a stock purchase, give both the product and the kg');
 
     if (dto.productId) {
-      const product = await this.prisma.product.findFirst({ where: { id: dto.productId, businessId }, select: { id: true } });
+      const product = await this.prisma.product.findFirst({ where: { id: dto.productId, businessId, deletedAt: null }, select: { id: true } });
       if (!product) throw new BadRequestException('Unknown product');
     }
 

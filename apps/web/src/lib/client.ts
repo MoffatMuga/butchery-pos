@@ -4,7 +4,7 @@
  * Calls the API through our own server (/api/proxy), which adds the login token.
  * Resolves with the JSON body, or throws an Error whose message is safe to show to the person.
  */
-export async function call<T = unknown>(method: 'GET' | 'POST' | 'PUT' | 'PATCH', path: string, body?: unknown): Promise<T> {
+export async function call<T = unknown>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`/api/proxy/${path.replace(/^\//, '')}`, {

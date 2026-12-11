@@ -169,6 +169,9 @@ model Product {
   // false for starter products a new shop was given: they stay hidden until the owner sets a real price
   priceSet   Boolean  @default(true)
 
+  /// set when the owner deletes an item that already has sales history. It disappears from items and stock; old receipts keep it.
+  deletedAt  DateTime?
+
   business       Business        @relation(fields: [businessId], references: [id])
   saleItems      SaleItem[]
   stockMovements StockMovement[]

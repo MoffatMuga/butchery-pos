@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BranchBar from '@/components/BranchBar';
 import { Button, Card, EmptyState, Pill, ScreenHeader, T } from '@/components/ui';
@@ -47,6 +47,13 @@ export default function ProductsPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  function confirmDelete(p: { id: string; name: string }) {
+    Alert.alert(`Delete ${p.name}?`, 'It will be removed from your items and from stock. Past sales and receipts are not changed.', [
+      { text: 'Keep it', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => void run(() => api.deleteProduct(session!.apiUrl, session!.token, p.id)) },
+    ]);
+  }
 
   async function run(fn: () => Promise<unknown>): Promise<boolean> {
     setBusy(true);
@@ -195,6 +202,9 @@ export default function ProductsPage() {
                       <Button title="Use normal price" small variant="secondary" onPress={() => run(() => api.clearBranchPrice(session!.apiUrl, session!.token, p.id, branchSel))} disabled={busy} />
                     </View>
                   ) : null}
+                  <View className="flex-1">
+                    <Button title="Delete" small variant="danger" onPress={() => confirmDelete(p)} disabled={busy} />
+                  </View>
                   {p.priceSet ? (
                     <View className="flex-1">
                       <Button

@@ -204,6 +204,15 @@ export default function ProductsManager({ products: all, unit = 'kg', branchId =
                                 {p.active ? 'Hide' : 'Show'}
                               </button>
                             )}
+                            <button
+                              onClick={() => {
+                                if (window.confirm(`Delete ${p.name}? It will be removed from your items and from stock. Past sales and receipts are not changed.`)) void run(() => call('DELETE', `products/${p.id}`));
+                              }}
+                              disabled={busy}
+                              className={btnCls('danger', true)}
+                            >
+                              Delete
+                            </button>
                           </>
                         )}
                       </div>

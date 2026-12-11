@@ -15,7 +15,7 @@ export class ProductsService {
     const businessId = requireBusinessId(actor);
     const all = includeInactive && actor.role === Role.OWNER;
     const products = await this.prisma.product.findMany({
-      where: { businessId, ...(all ? {} : { active: true }) },
+      where: { businessId, deletedAt: null, ...(all ? {} : { active: true }) },
       orderBy: { name: 'asc' },
     });
     // With a branch, each item carries that branch's own price when it has one
@@ -76,7 +76,7 @@ export class ProductsService {
 
   async update(actor: AuthUser, id: string, dto: UpdateProductDto) {
     const businessId = requireBusinessId(actor);
-    const existing = await this.prisma.product.findFirst({ where: { id, businessId } });
+    const existing = await this.prisma.product.findFirst({ where: { id, businessId, deletedAt: null } });
     if (!existing) throw new NotFoundException('Product not found');
 
     try {
@@ -107,5 +107,34 @@ export class ProductsService {
       if (isUniqueViolation(e)) throw new ConflictException('You already have a product with that name');
       throw e;
     }
+  }
+
+  /**
+   * Removes an item from the items list and from stock. An item that was never sold is erased completely;
+   * one with history is kept out of sight so old receipts and reports still add up.
+   */
+  async remove(actor: AuthUser, id: string) {
+    const businessId = requireBusinessId(actor);
+    const p = await this.prisma.product.findFirst({ where: { id, businessId, deletedAt: null } });
+    if (!p) throw new NotFoundException('Product not found');
+    const [sold, spent] = await Promise.all([
+      this.prisma.saleItem.count({ where: { productId: id } }),
+      this.prisma.expense.count({ where: { productId: id } }),
+    ]);
+    if (sold === 0 && spent === 0) {
+      await this.prisma.$transaction([
+        this.prisma.stockMovement.deleteMany({ where: { productId: id } }),
+        this.prisma.branchPrice.deleteMany({ where: { productId: id } }),
+        this.prisma.product.delete({ where: { id } }),
+      ]);
+    } else {
+      // the name is freed so the same item can be added again later
+      await this.prisma.product.update({
+        where: { id },
+        data: { deletedAt: new Date(), active: false, name: `${p.name} (deleted ${id.slice(0, 6)})` },
+      });
+    }
+    await audit(this.prisma, { businessId, userId: actor.id, action: 'product.delete', entity: 'product', entityId: id, meta: { name: p.name } });
+    return { ok: true };
   }
 }

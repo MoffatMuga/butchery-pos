@@ -37,7 +37,7 @@ export class DashboardService {
     const inRange = { gte: start, lt: end };
 
     const [products, before, moved, salesAgg, soldItems, byCashier, byPayment, expenseAgg, expenseRows, closeRows] = await Promise.all([
-      this.prisma.product.findMany({ where: { businessId }, orderBy: { name: 'asc' } }),
+      this.prisma.product.findMany({ where: { businessId, deletedAt: null }, orderBy: { name: 'asc' } }),
       this.prisma.stockMovement.groupBy({
         by: ['productId'],
         where: { businessId, createdAt: { lt: start }, ...bw },

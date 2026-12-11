@@ -18,7 +18,7 @@ export class StockService {
     const mainId = branchId ? await mainBranchId(this.prisma, businessId) : null;
     const [products, sums, prices] = await Promise.all([
       this.prisma.product.findMany({
-        where: { businessId, ...(includeInactive ? {} : { active: true }) },
+        where: { businessId, deletedAt: null, ...(includeInactive ? {} : { active: true }) },
         orderBy: { name: 'asc' },
       }),
       this.prisma.stockMovement.groupBy({
@@ -51,7 +51,7 @@ export class StockService {
   }
 
   private async assertProduct(businessId: string, productId: string) {
-    const product = await this.prisma.product.findFirst({ where: { id: productId, businessId } });
+    const product = await this.prisma.product.findFirst({ where: { id: productId, businessId, deletedAt: null } });
     if (!product) throw new NotFoundException('Product not found');
     return product;
   }

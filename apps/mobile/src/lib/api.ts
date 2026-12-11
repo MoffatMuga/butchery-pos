@@ -355,6 +355,7 @@ export const api = {
     request<unknown>(baseUrl, 'DELETE', `/products/${id}/branch-price?branchId=${branchId}`, { token }),
   addProduct: (baseUrl: string, token: string, body: { name: string; pricePerKg: number }) =>
     request<ManagedProduct>(baseUrl, 'POST', '/products', { token, body }),
+  deleteProduct: (baseUrl: string, token: string, id: string) => request<{ ok: true }>(baseUrl, 'DELETE', `/products/${id}`, { token }),
   updateProduct: (baseUrl: string, token: string, id: string, body: { pricePerKg?: number; active?: boolean }) =>
     request<ManagedProduct>(baseUrl, 'PATCH', `/products/${id}`, { token, body }),
 

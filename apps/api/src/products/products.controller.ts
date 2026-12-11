@@ -34,6 +34,12 @@ export class ProductsController {
   }
 
   @Roles(Role.OWNER)
+  @Delete(':id')
+  remove(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.products.remove(user, id);
+  }
+
+  @Roles(Role.OWNER)
   @Patch(':id')
   update(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateProductDto) {
     return this.products.update(user, id, dto);
