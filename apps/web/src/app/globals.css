@@ -255,3 +255,33 @@ input[type='number']::-webkit-inner-spin-button {
 input[type='number'] {
   -moz-appearance: textfield;
 }
+
+/* ---- landing page animation ---- */
+.lp-reveal { opacity: 0; transform: translateY(26px); transition: opacity 700ms ease, transform 700ms cubic-bezier(.2, .8, .2, 1); }
+.lp-reveal.lp-in { opacity: 1; transform: none; }
+.lp-hero-bg { background: radial-gradient(900px 420px at 85% -10%, rgb(var(--c-brand-100)) 0%, transparent 60%), radial-gradient(700px 380px at -5% 20%, rgb(var(--c-brand-50)) 0%, transparent 60%); }
+.lp-float { animation: lp-float 6s ease-in-out infinite; }
+.lp-float-slow { animation: lp-float 8s ease-in-out infinite reverse; }
+.lp-blob { animation: lp-blob 9s ease-in-out infinite; }
+.lp-marquee { animation: lp-marquee 32s linear infinite; }
+.lp-marquee-wrap:hover .lp-marquee { animation-play-state: paused; }
+.lp-card { transition: transform 250ms ease, box-shadow 250ms ease, border-color 250ms ease; }
+.lp-card:hover { transform: translateY(-6px); box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.25); border-color: rgb(var(--c-brand-300)); }
+.lp-line { background: repeating-linear-gradient(90deg, rgb(var(--c-brand-300)) 0 8px, transparent 8px 16px); }
+.lp-step { animation: lp-step 3s ease-in-out infinite; }
+.lp-cta { background: linear-gradient(120deg, #912018, #D92D20 55%, #F04438); background-size: 200% 200%; animation: lp-gradient 10s ease infinite; }
+.lp-pulse { animation: lp-pulse 2.4s ease-in-out infinite; }
+.lp-stock-bar { animation: lp-stock 7s ease-in-out infinite; }
+.lp-stock-label { visibility: hidden; }
+@keyframes lp-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+@keyframes lp-blob { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-24px, 18px) scale(1.12); } }
+@keyframes lp-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes lp-step { 0%, 100% { box-shadow: 0 0 0 0 rgb(217 45 32 / 0.35); } 50% { box-shadow: 0 0 0 14px rgb(217 45 32 / 0); } }
+@keyframes lp-gradient { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes lp-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+@keyframes lp-stock { 0%, 100% { transform: scaleX(1); } 35% { transform: scaleX(0.55); } 70% { transform: scaleX(0.8); } }
+.lp-stock-bar { transform-origin: left; }
+@media (prefers-reduced-motion: reduce) {
+  .lp-reveal { opacity: 1; transform: none; transition: none; }
+  .lp-float, .lp-float-slow, .lp-blob, .lp-marquee, .lp-step, .lp-cta, .lp-pulse, .lp-stock-bar { animation: none; }
+}

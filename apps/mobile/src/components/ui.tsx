@@ -24,7 +24,10 @@ export function T({
 }
 
 export function Card({ className = '', ...props }: ViewProps & { className?: string }) {
-  return <View {...props} className={`bg-surface rounded-2xl border border-stone-200 p-4 ${className}`} />;
+  // a caller's own background or border colour replaces the default, so the two never fight
+  const bg = /(^|\s)bg-/.test(className) ? '' : 'bg-surface';
+  const border = /(^|\s)border-(brand|red|green|amber|stone|emerald|sky)-/.test(className) ? '' : 'border-stone-200';
+  return <View {...props} className={`${bg} rounded-2xl border ${border} p-4 ${className}`} />;
 }
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';

@@ -11,13 +11,13 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#D92D20",
+        "backgroundColor": "#C2231F",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.butcherypos.app",
+      "package": "ke.co.kilopay.pos",
       "versionCode": 1,
       "softwareKeyboardLayoutMode": "resize"
     },

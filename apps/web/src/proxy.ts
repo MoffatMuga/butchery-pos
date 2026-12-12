@@ -28,6 +28,8 @@ export function proxy(req: NextRequest) {
   // an owner part-way through signing up can only finish signing up
   if (hasToken && pendingOwner) return pathname === '/signup' ? NextResponse.next() : go('/signup');
   if (pathname === '/login' || pathname === '/signup') return hasToken && role ? go(home) : NextResponse.next();
+  // the front page is the public landing page for visitors who are not signed in
+  if (pathname === '/' && (!hasToken || !role)) return NextResponse.next();
   if (!hasToken || !role) return go('/login');
 
   if (pathname === '/') return go(home);
