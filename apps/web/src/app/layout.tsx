@@ -8,6 +8,16 @@ import './globals.css';
 export const metadata: Metadata = {
   title: { default: 'Kilo Pay POS', template: '%s · Kilo Pay POS' },
   description: 'Sales, stock and statistics for butcheries, fish sellers, cereal shops and other shops that sell by weight.',
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.kilopay.co.ke'),
+  applicationName: 'Kilo Pay POS',
+  openGraph: {
+    type: 'website',
+    siteName: 'Kilo Pay POS',
+    title: 'Kilo Pay POS: sales and stock for shops that sell by weight',
+    description: 'Sell by weight, print Bluetooth receipts, track stock and customers, and keep selling offline. 7-day free trial.',
+    images: [{ url: '/logo-512.png', width: 512, height: 512, alt: 'Kilo Pay POS' }],
+  },
+  twitter: { card: 'summary', title: 'Kilo Pay POS', description: 'A simple till for shops that sell by weight. Works offline.' },
 };
 
 export const viewport: Viewport = {
