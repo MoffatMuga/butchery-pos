@@ -305,6 +305,11 @@ input[type='number'] {
   -webkit-mask-image: radial-gradient(circle at 100% 100%, #000 0, transparent 62%);
   mask-image: radial-gradient(circle at 100% 100%, #000 0, transparent 62%);
 }
+.lp-cardgrid-lg::after {
+  -webkit-mask-image: radial-gradient(circle at 100% 100%, #000 0, rgb(0 0 0 / 0.55) 55%, transparent 100%);
+  mask-image: radial-gradient(circle at 100% 100%, #000 0, rgb(0 0 0 / 0.55) 55%, transparent 100%);
+}
+.font-display { font-family: 'Playfair Display', Georgia, 'Times New Roman', serif; }
 .lp-cardgrid::after {
   background-image:
     linear-gradient(rgb(var(--c-brand-600) / 0.22) 1px, transparent 1px),
