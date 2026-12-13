@@ -5,7 +5,7 @@ const tw = require('tailwindcss/colors');
 const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900];
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const mix = (a, b, t) => a.map((v, i) => Math.round(v * (1 - t) + b[i] * t));
-const BG = hex('#0B0F17');
+const BG = hex('#111111');
 
 const brand = {
   50: '#ECFDF5',
@@ -20,26 +20,18 @@ const brand = {
   900: '#053B2D',
 };
 const brandDark = {
-  50: '#0B2A21',
-  100: '#0F3A2D',
-  200: '#155240',
-  300: '#1F7A5E',
-  400: '#34D399',
-  500: '#10B981',
-  600: '#047857',
-  700: '#6EE7B7',
-  800: '#A7F3D0',
-  900: '#D1FAE5',
+  50: '#12241D', 100: '#173026', 200: '#1E4535', 300: '#2A6A52', 400: '#34D399',
+  500: '#10B981', 600: '#059669', 700: '#6EE7B7', 800: '#A7F3D0', 900: '#D1FAE5',
 };
 
-// light mode: warm greys. dark mode: deep navy-slate, so the brand accents stand out
+// light mode: warm greys. dark mode: neutral charcoal greys, so the brand accents stand out
 const stone = {
   50: '#FAFAF9', 100: '#F5F5F4', 200: '#E7E5E4', 300: '#D6D3D1', 400: '#A8A29E',
   500: '#78716C', 600: '#57534E', 700: '#44403C', 800: '#292524', 900: '#1C1917',
 };
 const stoneDark = {
-  50: '#0F1520', 100: '#1A2230', 200: '#263040', 300: '#364254', 400: '#6B7788',
-  500: '#94A0B2', 600: '#B4BECC', 700: '#CDD5E0', 800: '#E2E8F0', 900: '#F1F5F9',
+  50: '#181818', 100: '#232323', 200: '#2E2E2E', 300: '#404040', 400: '#737373',
+  500: '#A3A3A3', 600: '#C4C4C4', 700: '#DADADA', 800: '#EBEBEB', 900: '#F5F5F5',
 };
 
 // tinted families (status colours): soft tints become deep tints, dark text becomes light text
@@ -63,9 +55,9 @@ const families = {
   sky: [tw.sky, tintedDark(tw.sky)],
 };
 const singles = {
-  surface: ['#FFFFFF', '#111827'],
-  paper: ['#F6F8F6', '#0B0F17'],
-  ink: ['#1C1917', '#F1F5F9'],
+  surface: ['#FFFFFF', '#1B1B1B'],
+  paper: ['#F6F8F6', '#111111'],
+  ink: ['#1C1917', '#F2F2F2'],
 };
 
 const light = {};

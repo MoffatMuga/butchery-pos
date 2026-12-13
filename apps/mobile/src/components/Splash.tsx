@@ -45,7 +45,7 @@ export default function Splash() {
   }, [pop, pulse, dots]);
 
   return (
-    <View className="flex-1 items-center justify-center bg-[#F6F8F6]">
+    <View className="flex-1 items-center justify-center bg-paper">
       <View className="w-32 h-32 items-center justify-center">
         <Animated.View
           style={{

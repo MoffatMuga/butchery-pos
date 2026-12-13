@@ -52,7 +52,7 @@ export default function SalesChart({ data, height = 300 }: { data: DayRow[]; hei
                 axisLine={false}
                 interval="preserveStartEnd"
                 minTickGap={28}
-                tick={{ fontSize: 11, fill: '#78716c' }}
+                tick={{ fontSize: 11, fill: 'rgb(var(--c-stone-500))' }}
               />
               <YAxis
                 tickLine={false}
@@ -60,10 +60,10 @@ export default function SalesChart({ data, height = 300 }: { data: DayRow[]; hei
                 width={44}
                 allowDecimals={metric !== 'salesCount'}
                 tickFormatter={current.axis}
-                tick={{ fontSize: 11, fill: '#78716c' }}
+                tick={{ fontSize: 11, fill: 'rgb(var(--c-stone-500))' }}
               />
               <Tooltip
-                cursor={{ fill: '#ECFDF5' }}
+                cursor={{ fill: 'rgb(var(--c-brand-50))' }}
                 content={(props) => {
                   const row = props.payload?.[0]?.payload as (DayRow & { label: string }) | undefined;
                   if (!props.active || !row) return null;

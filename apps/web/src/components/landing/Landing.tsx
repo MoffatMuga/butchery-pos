@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Apple, ArrowRight, BadgeCheck, Boxes, Check, FileText, GitBranch, Moon, Printer, Receipt, ScanLine, ShieldCheck, Users, WifiOff } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Boxes, Check, FileText, GitBranch, Moon, Printer, Receipt, ScanLine, ShieldCheck, Users, WifiOff } from 'lucide-react';
 import Logo from '@/components/Logo';
 import { CountUp, Reveal, SalesChart, StockBars } from './Bits';
 import PhoneDemo from './PhoneDemo';
@@ -29,9 +29,6 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
   return <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-brand-600">{children}</p>;
 }
 
-// Closed-test opt-in link until the app is public; set NEXT_PUBLIC_PLAY_STORE_URL on Vercel to change it
-const PLAY_URL = process.env.NEXT_PUBLIC_PLAY_STORE_URL || 'https://play.google.com/apps/testing/ke.co.kilopay.pos';
-
 export default function Landing() {
   return (
     <div className="overflow-x-clip">
@@ -60,7 +57,7 @@ export default function Landing() {
           <div>
             <Eyebrow>Sales and stock for shops that weigh</Eyebrow>
             <h1 className="text-4xl font-bold leading-[1.1] tracking-tight sm:text-5xl lg:text-6xl">
-              Sell by weight.<br />Print the receipt.<br /><span className="font-display text-[1.1em] font-normal italic tracking-normal text-brand-600">Know your stock.</span>
+              Sell by weight.<br />Print the receipt.<br /><span className="italic tracking-tight text-brand-600">Know your stock.</span>
             </h1>
             <p className="mt-5 max-w-xl text-lg text-stone-600">
               Kilo Pay POS is a simple till for butcheries, fish sellers, cereal shops and groceries. It works on your smartphone, prints on a Bluetooth printer, and keeps selling when the internet is off.
@@ -76,16 +73,6 @@ export default function Landing() {
                 <li key={t} className="flex items-center gap-1.5"><Check size={16} className="text-brand-600" /> {t}</li>
               ))}
             </ul>
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <a href={PLAY_URL} target="_blank" rel="noopener noreferrer" aria-label="Get Kilo Pay POS on Google Play" className="flex items-center gap-2.5 rounded-xl bg-[#111111] px-4 py-2 text-white ring-1 ring-white/15 transition-transform hover:-translate-y-0.5">
-                <svg width="24" height="26" viewBox="0 0 24 26" aria-hidden="true"><path d="M1 1.2v23.6c0 .5.5.8.9.5L22 13.6c.4-.2.4-.8 0-1L1.9.7C1.5.4 1 .7 1 1.2Z" fill="#34D399" /><path d="M1 1.2 13 13 1 24.8" fill="none" /><path d="m1 1.2 12 11.8 4-4L1.9.7C1.5.4 1 .7 1 1.2Z" fill="#6EE7B7" /><path d="m1 24.8 12-11.8 4 4-15.1 7.8c-.4.3-.9 0-.9-.5Z" fill="#059669" /></svg>
-                <span className="text-left leading-tight"><span className="block text-[10px] uppercase tracking-wide text-white/70">Get it on</span><span className="block text-base font-semibold">Google Play</span></span>
-              </a>
-              <span aria-label="App Store version coming soon" className="flex cursor-default items-center gap-2.5 rounded-xl bg-[#111111] px-4 py-2 text-white opacity-60 ring-1 ring-white/15">
-                <Apple size={26} fill="currentColor" />
-                <span className="text-left leading-tight"><span className="block text-[10px] uppercase tracking-wide text-white/70">Coming soon on the</span><span className="block text-base font-semibold">App Store</span></span>
-              </span>
-            </div>
           </div>
           <div className="relative">
             <div className="lp-blob absolute -right-6 top-6 h-64 w-64 rounded-full bg-brand-200/60 blur-3xl" />
@@ -208,7 +195,7 @@ export default function Landing() {
           </Reveal>
           <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
             <Reveal>
-              <div className="h-full rounded-3xl border border-stone-200 bg-surface p-6 shadow-sm">
+              <div className="lp-cardgrid h-full rounded-3xl border border-stone-200 bg-surface p-6 shadow-sm">
                 <div className="mb-2 flex items-end justify-between">
                   <div>
                     <div className="text-sm text-stone-500">Sales this week</div>
@@ -220,7 +207,7 @@ export default function Landing() {
               </div>
             </Reveal>
             <Reveal delay={120}>
-              <div className="h-full rounded-3xl border border-stone-200 bg-surface p-6 shadow-sm">
+              <div className="lp-cardgrid h-full rounded-3xl border border-stone-200 bg-surface p-6 shadow-sm">
                 <div className="mb-4 text-sm font-semibold">Stock on the shelf</div>
                 <StockBars />
                 <div className="mt-6 rounded-2xl bg-brand-50 p-3 text-sm text-brand-800">Each sale takes stock off the shelf automatically.</div>
@@ -309,7 +296,7 @@ export default function Landing() {
             ['3 branches', 999, 'Then KES 250 for each extra branch', false],
           ].map(([t, p, d, hot], i) => (
             <Reveal key={t as string} delay={i * 110}>
-              <div className={`lp-card lp-cardgrid lp-cardgrid-lg relative h-full rounded-3xl border p-7 ${hot ? 'border-brand-600 bg-brand-50 shadow-xl shadow-brand-600/10' : 'border-stone-200 bg-surface'}`}>
+              <div className={`lp-card lp-cardgrid relative h-full rounded-3xl border p-7 ${hot ? 'border-brand-600 bg-brand-50 shadow-xl shadow-brand-600/10' : 'border-stone-200 bg-surface'}`}>
                 {hot ? <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-brand-600 px-3 py-1 text-xs font-semibold text-white">Popular</span> : null}
                 <div className="text-sm font-semibold text-stone-500">{t as string}</div>
                 <div className="mt-2 text-4xl font-bold">KES <CountUp to={p as number} /></div>
@@ -320,7 +307,7 @@ export default function Landing() {
                     <li key={x} className="flex items-center gap-2"><Check size={16} className="text-brand-600" /> {x}</li>
                   ))}
                 </ul>
-                <Link href="/signup" className={`mt-6 block rounded-full py-3 text-center font-semibold ${hot ? 'bg-brand-600 text-white hover:bg-[#065F46]' : 'border border-stone-300 bg-transparent hover:border-brand-600'}`}>Start free trial</Link>
+                <Link href="/signup" className={`mt-6 block rounded-full py-3 text-center font-semibold ${hot ? 'bg-brand-600 text-white hover:bg-[#065F46]' : 'border border-stone-300 hover:border-brand-600'}`}>Start free trial</Link>
               </div>
             </Reveal>
           ))}

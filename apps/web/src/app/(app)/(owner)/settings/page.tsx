@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import AppearanceCard from '@/components/owner/AppearanceCard';
 import ChangePasswordForm from '@/components/owner/ChangePasswordForm';
 import DeleteAccountForm from '@/components/owner/DeleteAccountForm';
 import EmailCard from '@/components/owner/EmailCard';
@@ -18,6 +19,9 @@ export default async function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" subtitle="Your shop details and M-Pesa" />
+
+      <SectionTitle>Appearance</SectionTitle>
+      <AppearanceCard />
 
       <SectionTitle>Receipt</SectionTitle>
       {shop.error !== null ? <Notice tone="error">{shop.error}</Notice> : <ShopDetailsForm shop={shop.data} />}

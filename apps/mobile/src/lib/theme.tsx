@@ -9,7 +9,7 @@ const KEY = 'theme_mode';
 
 /** Colours for the few places a class name cannot reach (icons, placeholders, the tab bar). */
 const LIGHT = { bg: '#F6F8F6', surface: '#FFFFFF', border: '#E7E5E4', placeholder: '#A8A29E', icon: '#57534E', muted: '#78716C', brand: '#065F46', brandStrong: '#047857' };
-const DARK = { bg: '#0B0F17', surface: '#111827', border: '#263040', placeholder: '#6B7788', icon: '#B4BECC', muted: '#94A0B2', brand: '#6EE7B7', brandStrong: '#10B981' };
+const DARK = { bg: '#111111', surface: '#1B1B1B', border: '#2E2E2E', placeholder: '#737373', icon: '#C4C4C4', muted: '#A3A3A3', brand: '#6EE7B7', brandStrong: '#10B981' };
 export type ThemeColors = typeof LIGHT;
 
 type Ctx = { mode: ThemeMode; isDark: boolean; c: ThemeColors; setMode: (m: ThemeMode) => void };
@@ -35,10 +35,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     SecureStore.setItemAsync(KEY, m).catch(() => undefined);
   }, []);
 
-  // dark mode is switched off for now: the app is always light. To bring it back, restore the line below.
-  // const isDark = mode === 'dark' || (mode === 'system' && system === 'dark');
-  void system;
-  const isDark = false;
+  const isDark = mode === 'dark' || (mode === 'system' && system === 'dark');
   const value = useMemo<Ctx>(() => ({ mode, isDark, c: isDark ? DARK : LIGHT, setMode }), [mode, isDark, setMode]);
 
   return (

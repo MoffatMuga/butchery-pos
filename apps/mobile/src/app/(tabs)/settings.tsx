@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import AppearanceCard from '@/components/more/AppearanceCard';
 import { Button, Card, ScreenHeader, SyncBadge, T } from '@/components/ui';
 import { formatDateTime } from '@/lib/receipt';
 import { useKeyboardHeight } from '@/lib/keyboard';
@@ -97,6 +98,8 @@ export default function Settings() {
           <Row label="Business" value={session.businessName} />
           <Row label="This phone" value={`${session.deviceCode} (receipts start with ${session.deviceCode}-)`} />
         </Card>
+
+        <AppearanceCard />
 
         <Card>
           <T weight="semibold" className="mb-1">
