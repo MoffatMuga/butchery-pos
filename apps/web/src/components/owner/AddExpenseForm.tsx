@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { btnCls, Card, inputCls, labelCls, Notice } from '@/components/ui';
 import { call, selectedBranch } from '@/lib/client';
 import { EXPENSE_LABEL, type ExpenseCategory, type Product } from '@/lib/types';
+import Select from '@/components/Select';
 
 export default function AddExpenseForm({ products, tracksStock = true }: { products: Product[]; tracksStock?: boolean }) {
   const router = useRouter();
@@ -50,11 +51,11 @@ export default function AddExpenseForm({ products, tracksStock = true }: { produ
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <label htmlFor="xcat" className={labelCls}>What for</label>
-          <select id="xcat" className={inputCls} value={category} onChange={(e) => setCategory(e.target.value as ExpenseCategory)}>
+          <Select id="xcat" className={inputCls} value={category} onChange={(e) => setCategory(e.target.value as ExpenseCategory)}>
             {(Object.keys(EXPENSE_LABEL) as ExpenseCategory[]).filter((c) => tracksStock || c !== 'STOCK_PURCHASE').map((c) => (
               <option key={c} value={c}>{EXPENSE_LABEL[c]}</option>
             ))}
-          </select>
+          </Select>
         </div>
         <div>
           <label htmlFor="xamt" className={labelCls}>Amount (KES)</label>
@@ -64,12 +65,12 @@ export default function AddExpenseForm({ products, tracksStock = true }: { produ
           <>
             <div>
               <label htmlFor="xprod" className={labelCls}>Product bought (optional)</label>
-              <select id="xprod" className={inputCls} value={productId} onChange={(e) => setProductId(e.target.value)}>
+              <Select id="xprod" className={inputCls} value={productId} onChange={(e) => setProductId(e.target.value)}>
                 <option value="">Not tracked in stock</option>
                 {products.filter((p) => p.active).map((p) => (
                   <option key={p.id} value={p.id}>{p.name}</option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div>
               <label htmlFor="xkg" className={labelCls}>Kg received</label>

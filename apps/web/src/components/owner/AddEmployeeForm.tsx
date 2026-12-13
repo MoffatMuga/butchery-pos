@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { btnCls, Card, inputCls, labelCls, Notice } from '@/components/ui';
 import { call, generatePassword } from '@/lib/client';
 import type { BranchView } from '@/lib/types';
+import Select from '@/components/Select';
 
 export default function AddEmployeeForm({ branches = [], canAdd = true }: { branches?: BranchView[]; canAdd?: boolean }) {
   const router = useRouter();
@@ -74,12 +75,12 @@ export default function AddEmployeeForm({ branches = [], canAdd = true }: { bran
         {branches.length > 1 ? (
           <div>
             <label htmlFor="ebranch" className={labelCls}>Works at</label>
-            <select id="ebranch" className={inputCls} value={branchId} onChange={(e) => setBranchId(e.target.value)}>
+            <Select id="ebranch" className={inputCls} value={branchId} onChange={(e) => setBranchId(e.target.value)}>
               <option value="">Main branch</option>
               {branches.map((b) => (
                 <option key={b.id} value={b.id}>{b.name}</option>
               ))}
-            </select>
+            </Select>
           </div>
         ) : null}
         <p className="text-xs text-stone-500 sm:col-span-3">The password needs at least 8 characters with letters and numbers. Use Generate if you like.</p>

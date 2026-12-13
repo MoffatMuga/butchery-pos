@@ -3,6 +3,8 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { call } from '@/lib/client';
+import Select from '@/components/Select';
+import { inputCls } from '@/components/ui';
 
 /** Move a cashier to another branch. A cashier whose branch was removed cannot sign in until this is done. */
 export default function BranchMove({ userId, current, branches }: { userId: string; current: string | null | undefined; branches: { id: string; name: string }[] }) {
@@ -26,18 +28,18 @@ export default function BranchMove({ userId, current, branches }: { userId: stri
 
   return (
     <div>
-      <select
+      <Select
         aria-label="Branch"
         disabled={busy}
         value={removed ? '' : (current ?? '')}
         onChange={(e) => e.target.value && move(e.target.value)}
-        className="rounded-lg border border-stone-300 bg-surface px-2 py-1 text-sm"
+        className={`${inputCls} !py-1.5 !text-sm`}
       >
         {removed || !current ? <option value="">{removed ? 'Branch removed, pick one' : 'Main branch'}</option> : null}
         {branches.map((b) => (
           <option key={b.id} value={b.id}>{b.name}</option>
         ))}
-      </select>
+      </Select>
       {removed ? <div className="mt-1 text-xs text-amber-700">Cannot sign in until moved</div> : null}
       {error ? <div className="mt-1 text-xs text-red-700">{error}</div> : null}
     </div>

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { btnCls, Card, inputCls, labelCls, Notice } from '@/components/ui';
 import { call } from '@/lib/client';
 import type { MpesaConfigView } from '@/lib/types';
+import Select from '@/components/Select';
 
 export default function MpesaSettings({ config }: { config: MpesaConfigView }) {
   const router = useRouter();
@@ -57,19 +58,19 @@ export default function MpesaSettings({ config }: { config: MpesaConfigView }) {
           <label htmlFor="mtype" className={labelCls}>
             Customers pay to a
           </label>
-          <select id="mtype" className={inputCls} value={type} onChange={(e) => setType(e.target.value as 'PAYBILL' | 'TILL')}>
+          <Select id="mtype" className={inputCls} value={type} onChange={(e) => setType(e.target.value as 'PAYBILL' | 'TILL')}>
             <option value="TILL">Till number (Buy Goods)</option>
             <option value="PAYBILL">Paybill</option>
-          </select>
+          </Select>
         </div>
         <div>
           <label htmlFor="menv" className={labelCls}>
             Safaricom environment
           </label>
-          <select id="menv" className={inputCls} value={env} onChange={(e) => setEnv(e.target.value as 'SANDBOX' | 'PRODUCTION')}>
+          <Select id="menv" className={inputCls} value={env} onChange={(e) => setEnv(e.target.value as 'SANDBOX' | 'PRODUCTION')}>
             <option value="PRODUCTION">Production (real money)</option>
             <option value="SANDBOX">Sandbox (testing)</option>
-          </select>
+          </Select>
         </div>
         <div>
           <label htmlFor="mshort" className={labelCls}>

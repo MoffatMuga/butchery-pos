@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { btnCls, inputCls, Notice } from '@/components/ui';
 import { call } from '@/lib/client';
 import type { BusinessStatus } from '@/lib/types';
+import Select from '@/components/Select';
 
 export default function BusinessActions({ id, name, status }: { id: string; name: string; status: BusinessStatus }) {
   const [extending, setExtending] = useState(false);
@@ -83,12 +84,12 @@ export default function BusinessActions({ id, name, status }: { id: string; name
           <div className="grid grid-cols-2 gap-3">
             <label className="text-xs font-medium text-stone-600">
               Period
-              <select className={`${inputCls} mt-1.5`} value={payDays} onChange={(e) => setPayDays(e.target.value)}>
+              <Select className={`${inputCls} mt-1.5`} value={payDays} onChange={(e) => setPayDays(e.target.value)}>
                 <option value="30">1 month (30 days)</option>
                 <option value="90">3 months (90 days)</option>
                 <option value="180">6 months (180 days)</option>
                 <option value="365">1 year (365 days)</option>
-              </select>
+              </Select>
             </label>
             <label className="text-xs font-medium text-stone-600">
               Amount received (KES)
@@ -96,12 +97,12 @@ export default function BusinessActions({ id, name, status }: { id: string; name
             </label>
             <label className="text-xs font-medium text-stone-600">
               Paid by
-              <select className={`${inputCls} mt-1.5`} value={payMethod} onChange={(e) => setPayMethod(e.target.value)}>
+              <Select className={`${inputCls} mt-1.5`} value={payMethod} onChange={(e) => setPayMethod(e.target.value)}>
                 <option value="MPESA">M-Pesa</option>
                 <option value="CASH">Cash</option>
                 <option value="BANK">Bank</option>
                 <option value="OTHER">Other</option>
-              </select>
+              </Select>
             </label>
             <label className="text-xs font-medium text-stone-600">
               Reference (optional)

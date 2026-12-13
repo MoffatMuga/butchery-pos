@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Apple, ArrowRight, BadgeCheck, Boxes, Check, FileText, GitBranch, Moon, Printer, Receipt, ScanLine, ShieldCheck, Users, WifiOff } from 'lucide-react';
+import ThemeToggle from '@/components/ThemeToggle';
 import Logo from '@/components/Logo';
 import { CountUp, Reveal, SalesChart, StockBars } from './Bits';
 import PhoneDemo from './PhoneDemo';
@@ -47,6 +48,7 @@ export default function Landing() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2 md:ml-0">
+            <ThemeToggle />
             <Link href="/login" className="hidden rounded-full px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-100 sm:block">Log in</Link>
             <Link href="/signup" className="rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#065F46]">Start free trial</Link>
           </div>

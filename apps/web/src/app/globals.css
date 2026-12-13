@@ -306,8 +306,12 @@ input[type='number'] {
   mask-image: radial-gradient(circle at 100% 100%, #000 0, transparent 62%);
 }
 .lp-cardgrid-lg::after {
-  -webkit-mask-image: radial-gradient(circle at 100% 100%, #000 0, rgb(0 0 0 / 0.55) 55%, transparent 100%);
-  mask-image: radial-gradient(circle at 100% 100%, #000 0, rgb(0 0 0 / 0.55) 55%, transparent 100%);
+  /* pricing cards: one even, faint grid across the whole card, so it also sits behind the button */
+  -webkit-mask-image: none; mask-image: none;
+  background-image:
+    linear-gradient(rgb(var(--c-brand-600) / 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--c-brand-600) / 0.09) 1px, transparent 1px) !important;
+  background-position: right bottom;
 }
 .font-display { font-family: 'Playfair Display', Georgia, 'Times New Roman', serif; }
 .lp-cardgrid::after {

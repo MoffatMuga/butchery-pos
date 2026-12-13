@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { inputCls } from '@/components/ui';
+import Select from '@/components/Select';
 
 export default function BusinessSelect({
   options,
@@ -14,7 +15,7 @@ export default function BusinessSelect({
 }) {
   const router = useRouter();
   return (
-    <select
+    <Select
       aria-label="Business"
       value={value}
       onChange={(e) => {
@@ -30,6 +31,6 @@ export default function BusinessSelect({
           {b.name}
         </option>
       ))}
-    </select>
+    </Select>
   );
 }

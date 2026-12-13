@@ -6,6 +6,7 @@ import { btnCls, Card, inputCls, labelCls, Notice } from '@/components/ui';
 import { call, selectedBranch } from '@/lib/client';
 import { fmtQty } from '@/lib/format';
 import type { StockRow } from '@/lib/types';
+import Select from '@/components/Select';
 
 type Mode = 'movement' | 'count';
 
@@ -110,13 +111,13 @@ export default function StockActions({ stock, byCount = false, needsBranch = fal
           <label htmlFor="sprod" className={labelCls}>
             Product
           </label>
-          <select id="sprod" className={inputCls} value={productId} onChange={(e) => setProductId(e.target.value)}>
+          <Select id="sprod" className={inputCls} value={productId} onChange={(e) => setProductId(e.target.value)}>
             {stock.map((s) => (
               <option key={s.productId} value={s.productId}>
                 {s.name} ({fmtKg(s.remainingKg)} now)
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         {mode === 'movement' ? (
@@ -124,13 +125,13 @@ export default function StockActions({ stock, byCount = false, needsBranch = fal
             <label htmlFor="stype" className={labelCls}>
               What happened
             </label>
-            <select id="stype" className={inputCls} value={type} onChange={(e) => setType(e.target.value)}>
+            <Select id="stype" className={inputCls} value={type} onChange={(e) => setType(e.target.value)}>
               {TYPES.map((t) => (
                 <option key={t.value} value={t.value}>
                   {t.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         ) : (
           <div className="self-end text-xs text-stone-500">

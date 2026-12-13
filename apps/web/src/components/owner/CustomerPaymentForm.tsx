@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { btnCls, Card, inputCls, labelCls, Notice } from '@/components/ui';
 import { call } from '@/lib/client';
+import Select from '@/components/Select';
 
 export default function CustomerPaymentForm({ customerId, owed }: { customerId: string; owed: number }) {
   const router = useRouter();
@@ -57,10 +58,10 @@ export default function CustomerPaymentForm({ customerId, owed }: { customerId: 
           <label htmlFor="pmethod" className={labelCls}>
             Paid by
           </label>
-          <select id="pmethod" className={inputCls} value={method} onChange={(e) => setMethod(e.target.value as 'CASH' | 'MPESA_MANUAL')}>
+          <Select id="pmethod" className={inputCls} value={method} onChange={(e) => setMethod(e.target.value as 'CASH' | 'MPESA_MANUAL')}>
             <option value="CASH">Cash</option>
             <option value="MPESA_MANUAL">M-Pesa</option>
-          </select>
+          </Select>
         </div>
         <div>
           <label htmlFor="pref" className={labelCls}>

@@ -28,6 +28,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import Logo from '@/components/Logo';
+import ThemeToggle from '@/components/ThemeToggle';
 import { call } from '@/lib/client';
 import type { SessionUser } from '@/lib/types';
 
@@ -201,6 +202,7 @@ export default function AppShell({ user, avatar, tracksStock = true, children }:
               <div className="truncate text-sm font-semibold">{user.name}</div>
               <div className="truncate text-[11px] text-brand-200/70">{user.businessName ?? user.phone}</div>
             </div>
+            <ThemeToggle onDark />
             <button
               onClick={signOut}
               disabled={signingOut}
@@ -224,9 +226,12 @@ export default function AppShell({ user, avatar, tracksStock = true, children }:
               <Logo size={30} />
               <span className="truncate text-sm font-semibold">{user.businessName ?? 'Kilo Pay POS'}</span>
             </div>
-            <button type="button" onClick={() => fileRef.current?.click()} aria-label="Change profile photo">
-              <Avatar name={user.name} src={photo} size={32} />
-            </button>
+            <div className="flex items-center gap-1">
+              <ThemeToggle onDark />
+              <button type="button" onClick={() => fileRef.current?.click()} aria-label="Change profile photo">
+                <Avatar name={user.name} src={photo} size={32} />
+              </button>
+            </div>
           </div>
         </header>
 

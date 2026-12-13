@@ -7,6 +7,7 @@ import { btnCls, Card, inputCls, Notice } from '@/components/ui';
 import { call } from '@/lib/client';
 import { splitGas } from '@/lib/gas';
 import { addLine, amountCents, cartTotal, centsToKes, gramsForAmount, gramsToKg, lineTotal, newReceiptNo, parseCents, parseGrams, qtyText, type CartLine } from '@/lib/sell';
+import Select from '@/components/Select';
 
 export interface SellProduct {
   id: string;
@@ -353,10 +354,10 @@ export default function SellScreen({
           {pay === 'CREDIT' ? (
             <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3">
               <label htmlFor="cust" className="mb-1.5 block text-xs text-amber-800">Customer (will owe KES {centsToKes(total)})</label>
-              <select id="cust" value={customerId} onChange={(e) => setCustomerId(e.target.value)} className={inputCls}>
+              <Select id="cust" value={customerId} onChange={(e) => setCustomerId(e.target.value)} className={inputCls}>
                 <option value="">Choose customer…</option>
                 {customers.map((c) => <option key={c.id} value={c.id}>{c.name}{c.phone ? ` · ${c.phone}` : ''}</option>)}
-              </select>
+              </Select>
               {customers.length === 0 ? <p className="mt-2 text-xs text-amber-800">No customers yet. Add one under Customers first.</p> : null}
             </div>
           ) : null}

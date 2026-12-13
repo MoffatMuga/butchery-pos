@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { btnCls, Card, inputCls, labelCls, Notice } from '@/components/ui';
 import { call } from '@/lib/client';
 import type { PesapalConfigView } from '@/lib/types';
+import Select from '@/components/Select';
 
 export default function PesapalSettings({ config }: { config: PesapalConfigView }) {
   const router = useRouter();
@@ -48,10 +49,10 @@ export default function PesapalSettings({ config }: { config: PesapalConfigView 
           <label htmlFor="penv" className={labelCls}>
             Pesapal environment
           </label>
-          <select id="penv" className={inputCls} value={env} onChange={(e) => setEnv(e.target.value as 'SANDBOX' | 'PRODUCTION')}>
+          <Select id="penv" className={inputCls} value={env} onChange={(e) => setEnv(e.target.value as 'SANDBOX' | 'PRODUCTION')}>
             <option value="PRODUCTION">Live (real money)</option>
             <option value="SANDBOX">Sandbox (testing)</option>
-          </select>
+          </Select>
         </div>
         <div>
           <label htmlFor="pkey" className={labelCls}>
