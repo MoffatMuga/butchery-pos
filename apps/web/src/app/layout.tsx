@@ -3,6 +3,7 @@ import '@fontsource/poppins/latin-400.css';
 import '@fontsource/poppins/latin-500.css';
 import '@fontsource/poppins/latin-600.css';
 import '@fontsource/poppins/latin-700.css';
+import '@fontsource/poppins/latin-700-italic.css';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -28,15 +29,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html:
-              "try{var t=localStorage.getItem('theme');if(t=='dark'||(t!='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}",
-          }}
-        />
-      </head>
+    <html lang="en">
       <body className="min-h-screen bg-paper font-sans text-ink">{children}</body>
     </html>
   );

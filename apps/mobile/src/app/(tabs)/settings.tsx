@@ -8,7 +8,6 @@ import { useSession } from '@/lib/session';
 import { getScale } from '@/lib/scale';
 import { getPrinter } from '@/lib/printer';
 import { BluetoothPrinter, listPairedPrinters, PairedPrinter, saveChosenPrinter } from '@/lib/btprinter';
-import AppearanceCard from '@/components/more/AppearanceCard';
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -89,7 +88,6 @@ export default function Settings() {
     <View className="flex-1 bg-paper" style={{ paddingTop: insets.top }}>
       <ScreenHeader title="Settings" right={<SyncBadge />} />
       <ScrollView contentContainerClassName="px-4 pb-10 gap-4">
-        <AppearanceCard />
         <Card>
           <T weight="semibold" className="mb-1">
             Account

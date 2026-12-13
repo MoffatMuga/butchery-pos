@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { ArrowRight, BadgeCheck, Boxes, Check, FileText, GitBranch, Moon, Printer, Receipt, ScanLine, ShieldCheck, Users, WifiOff } from 'lucide-react';
 import Logo from '@/components/Logo';
-import ThemeToggle from '@/components/ThemeToggle';
 import { CountUp, Reveal, SalesChart, StockBars } from './Bits';
 import PhoneDemo from './PhoneDemo';
 
@@ -45,7 +44,6 @@ export default function Landing() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2 md:ml-0">
-            <ThemeToggle className="!text-stone-600 hover:!bg-stone-100 hover:!text-ink" />
             <Link href="/login" className="hidden rounded-full px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-100 sm:block">Log in</Link>
             <Link href="/signup" className="rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#B42318]">Start free trial</Link>
           </div>
@@ -54,14 +52,15 @@ export default function Landing() {
 
       {/* HERO */}
       <div className="lp-hero-bg">
+        <div className="lp-grid-bg" aria-hidden />
         <Section className="grid items-center gap-10 pb-16 pt-14 md:grid-cols-[1.1fr_.9fr] md:pt-20">
           <div>
             <Eyebrow>Sales and stock for shops that weigh</Eyebrow>
             <h1 className="text-4xl font-bold leading-[1.1] tracking-tight sm:text-5xl lg:text-6xl">
-              Sell by weight.<br />Print the receipt.<br /><span className="text-brand-600">Know your stock.</span>
+              Sell by weight.<br />Print the receipt.<br /><span className="italic tracking-tight text-brand-600">Know your stock.</span>
             </h1>
             <p className="mt-5 max-w-xl text-lg text-stone-600">
-              Kilo Pay POS is a simple till for butcheries, fish sellers, cereal shops and groceries. It works on your Android phone, prints on a Bluetooth printer, and keeps selling when the internet is off.
+              Kilo Pay POS is a simple till for butcheries, fish sellers, cereal shops and groceries. It works on your smartphone, prints on a Bluetooth printer, and keeps selling when the internet is off.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link href="/signup" className="inline-flex items-center gap-2 rounded-full bg-brand-600 px-6 py-3 font-semibold text-white shadow-lg shadow-brand-600/25 hover:bg-[#B42318]">
@@ -117,7 +116,7 @@ export default function Landing() {
               [6, '', '+', 'kinds of shops supported'],
             ].map(([n, p, s, l], i) => (
               <Reveal key={l as string} delay={i * 90}>
-                <div className="rounded-2xl border border-stone-200 bg-surface p-5 text-center shadow-sm">
+                <div className="lp-cardgrid rounded-2xl border border-stone-200 bg-surface p-5 text-center shadow-sm">
                   <div className="text-3xl font-bold text-brand-600"><CountUp to={n as number} prefix={p as string} suffix={s as string} /></div>
                   <div className="mt-1 text-xs uppercase tracking-wider text-stone-500">{l as string}</div>
                 </div>
@@ -142,7 +141,7 @@ export default function Landing() {
             { icon: Users, t: 'Customers and credit', d: 'Keep a list of customers, sell on credit, and record their payments when they come.', pts: ['Who owes what', 'Payment history'] },
           ].map((f, i) => (
             <Reveal key={f.t} delay={i * 110}>
-              <div className="lp-card h-full rounded-3xl border border-stone-200 bg-surface p-6 shadow-sm">
+              <div className="lp-card lp-cardgrid h-full rounded-3xl border border-stone-200 bg-surface p-6 shadow-sm">
                 <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-600"><f.icon size={24} /></span>
                 <h3 className="text-xl font-semibold">{f.t}</h3>
                 <p className="mt-2 text-sm text-stone-600">{f.d}</p>
@@ -196,7 +195,7 @@ export default function Landing() {
           </Reveal>
           <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
             <Reveal>
-              <div className="h-full rounded-3xl border border-stone-200 bg-surface p-6 shadow-sm">
+              <div className="lp-cardgrid h-full rounded-3xl border border-stone-200 bg-surface p-6 shadow-sm">
                 <div className="mb-2 flex items-end justify-between">
                   <div>
                     <div className="text-sm text-stone-500">Sales this week</div>
@@ -208,7 +207,7 @@ export default function Landing() {
               </div>
             </Reveal>
             <Reveal delay={120}>
-              <div className="h-full rounded-3xl border border-stone-200 bg-surface p-6 shadow-sm">
+              <div className="lp-cardgrid h-full rounded-3xl border border-stone-200 bg-surface p-6 shadow-sm">
                 <div className="mb-4 text-sm font-semibold">Stock on the shelf</div>
                 <StockBars />
                 <div className="mt-6 rounded-2xl bg-brand-50 p-3 text-sm text-brand-800">Each sale takes stock off the shelf automatically.</div>
@@ -267,7 +266,7 @@ export default function Landing() {
               const I = Icon as typeof Printer;
               return (
                 <Reveal key={t as string} delay={(i % 3) * 90}>
-                  <div className="lp-card flex h-full gap-4 rounded-2xl border border-stone-200 bg-surface p-5">
+                  <div className="lp-card lp-cardgrid flex h-full gap-4 rounded-2xl border border-stone-200 bg-surface p-5">
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><I size={22} /></span>
                     <div>
                       <h3 className="font-semibold">{t as string}</h3>
@@ -297,7 +296,7 @@ export default function Landing() {
             ['3 branches', 999, 'Then KES 250 for each extra branch', false],
           ].map(([t, p, d, hot], i) => (
             <Reveal key={t as string} delay={i * 110}>
-              <div className={`lp-card relative h-full rounded-3xl border p-7 ${hot ? 'border-brand-600 bg-brand-50 shadow-xl shadow-brand-600/10' : 'border-stone-200 bg-surface'}`}>
+              <div className={`lp-card lp-cardgrid relative h-full rounded-3xl border p-7 ${hot ? 'border-brand-600 bg-brand-50 shadow-xl shadow-brand-600/10' : 'border-stone-200 bg-surface'}`}>
                 {hot ? <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-brand-600 px-3 py-1 text-xs font-semibold text-white">Popular</span> : null}
                 <div className="text-sm font-semibold text-stone-500">{t as string}</div>
                 <div className="mt-2 text-4xl font-bold">KES <CountUp to={p as number} /></div>
@@ -342,7 +341,7 @@ export default function Landing() {
       {/* CTA */}
       <Section className="py-20">
         <Reveal>
-          <div className="lp-cta relative overflow-hidden rounded-[2rem] px-6 py-14 text-center text-white">
+          <div className="lp-cta lp-cardgrid-w relative overflow-hidden rounded-[2rem] px-6 py-14 text-center text-white">
             <h2 className="text-3xl font-bold sm:text-4xl">Start your 7-day free trial</h2>
             <p className="mx-auto mt-3 max-w-xl text-white/90">Set up your shop in a few minutes. No card needed.</p>
             <Link href="/signup" className="lp-pulse mt-7 inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 font-semibold text-[#B42318]">Create my account <ArrowRight size={18} /></Link>

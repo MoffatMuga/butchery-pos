@@ -35,7 +35,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     SecureStore.setItemAsync(KEY, m).catch(() => undefined);
   }, []);
 
-  const isDark = mode === 'dark' || (mode === 'system' && system === 'dark');
+  // dark mode is switched off for now: the app is always light. To bring it back, restore the line below.
+  // const isDark = mode === 'dark' || (mode === 'system' && system === 'dark');
+  void system;
+  const isDark = false;
   const value = useMemo<Ctx>(() => ({ mode, isDark, c: isDark ? DARK : LIGHT, setMode }), [mode, isDark, setMode]);
 
   return (

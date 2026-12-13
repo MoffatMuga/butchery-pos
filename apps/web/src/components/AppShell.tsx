@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import ThemeToggle from '@/components/ThemeToggle';
 import { usePathname, useRouter } from 'next/navigation';
 import { useRef, useState, type ReactNode } from 'react';
 import {
@@ -177,7 +176,6 @@ export default function AppShell({ user, avatar, tracksStock = true, children }:
               <div className="truncate text-sm font-semibold">{user.name}</div>
               <div className="truncate text-[11px] text-brand-200/70">{user.businessName ?? user.phone}</div>
             </div>
-            <ThemeToggle className="text-brand-200/80" />
             <button
               onClick={signOut}
               disabled={signingOut}
@@ -205,7 +203,6 @@ export default function AppShell({ user, avatar, tracksStock = true, children }:
               <button type="button" onClick={() => fileRef.current?.click()} aria-label="Change profile photo">
                 <Avatar name={user.name} src={photo} size={32} />
               </button>
-              <ThemeToggle className="text-brand-100" />
               <button onClick={signOut} disabled={signingOut} aria-label="Sign out" className="rounded-lg p-1.5 text-brand-100">
                 <LogOut size={18} />
               </button>
