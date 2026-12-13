@@ -38,6 +38,11 @@ export async function resolveBranch(
 /** Like resolveBranch, but a branch is required (owners must say which one). */
 export async function requireBranch(prisma: PrismaService, actor: AuthUser, businessId: string, requested?: string | null): Promise<string> {
   const id = await resolveBranch(prisma, actor, businessId, requested);
+  if (!id && actor.role === Role.OWNER) {
+    // a shop with only one open branch has nothing to choose between
+    const open = await prisma.branch.findMany({ where: { businessId, active: true }, select: { id: true }, take: 2 });
+    if (open.length <= 1) return mainBranchId(prisma, businessId);
+  }
   if (!id) throw new BadRequestException('Choose a branch first');
   return id;
 }

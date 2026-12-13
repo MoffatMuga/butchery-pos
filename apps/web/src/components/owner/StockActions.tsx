@@ -10,13 +10,13 @@ import type { StockRow } from '@/lib/types';
 type Mode = 'movement' | 'count';
 
 const TYPES = [
-  { value: 'RESTOCK', label: 'Restock (meat delivered)' },
+  { value: 'RESTOCK', label: 'Restock (new stock received)' },
   { value: 'OPENING', label: 'Opening stock (start of the day)' },
-  { value: 'WASTAGE', label: 'Wastage (spoiled, trimmed, given away)' },
+  { value: 'WASTAGE', label: 'Wastage (spoiled, damaged, given away)' },
   { value: 'ADJUSTMENT', label: 'Correction (+ adds, − removes)' },
 ];
 
-export default function StockActions({ stock, byCount = false }: { stock: StockRow[]; byCount?: boolean }) {
+export default function StockActions({ stock, byCount = false, needsBranch = false }: { stock: StockRow[]; byCount?: boolean; needsBranch?: boolean }) {
   const fmtKg = (n: number) => fmtQty(n, byCount);
   const router = useRouter();
   const [mode, setMode] = useState<Mode>('movement');
@@ -76,6 +76,10 @@ export default function StockActions({ stock, byCount = false }: { stock: StockR
     return <Notice tone="info">Add a product first, then you can record stock for it.</Notice>;
   }
 
+  if (needsBranch) {
+    return <Notice tone="warn">You have more than one branch. Choose the branch in the bar at the top, then record stock for it.</Notice>;
+  }
+
   return (
     <Card className="p-5">
       <div className="mb-4 inline-flex rounded-xl border border-stone-200 bg-stone-50 p-1" role="tablist">
@@ -130,7 +134,7 @@ export default function StockActions({ stock, byCount = false }: { stock: StockR
           </div>
         ) : (
           <div className="self-end text-xs text-stone-500">
-            Weigh what is physically left, enter the total, and the system records any difference.
+            Count or weigh what is physically left, enter the total, and the system records any difference.
           </div>
         )}
 
@@ -154,7 +158,7 @@ export default function StockActions({ stock, byCount = false }: { stock: StockR
           <label htmlFor="snote" className={labelCls}>
             Note (optional)
           </label>
-          <input id="snote" className={inputCls} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Delivery from Homa Bay abattoir" />
+          <input id="snote" className={inputCls} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Delivery from supplier" />
         </div>
 
         <div className="sm:col-span-2">

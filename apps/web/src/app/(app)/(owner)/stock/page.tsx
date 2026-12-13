@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import StockActions from '@/components/owner/StockActions';
 import { Card, EmptyState, Notice, PageHeader, Pill, SectionTitle, tdCls, thCls } from '@/components/ui';
 import { redirect } from 'next/navigation';
-import { apiSafe, getSellByCount, getTracksStock, withBranch } from '@/lib/server';
+import { apiSafe, getBranchSel, getSellByCount, getTracksStock, withBranch } from '@/lib/server';
 import { fmtDateTime, fmtKg, fmtQty, fmtSignedKg } from '@/lib/format';
-import type { Movement, MovementType, StockRow } from '@/lib/types';
+import type { BranchView, Movement, MovementType, StockRow } from '@/lib/types';
 
 export const metadata: Metadata = { title: 'Stock' };
 
@@ -19,6 +19,8 @@ const TYPE_LABEL: Record<MovementType, string> = {
 export default async function StockPage() {
   if (!(await getTracksStock())) redirect('/dashboard');
   const byCount = await getSellByCount();
+  const [br, sel] = await Promise.all([apiSafe<BranchView[]>('/branches'), getBranchSel()]);
+  const needsBranch = br.error === null && br.data.filter((b) => b.active).length > 1 && !sel;
   const [stock, moves] = await Promise.all([
     apiSafe<StockRow[]>(await withBranch('/stock')),
     apiSafe<Movement[]>(await withBranch('/stock/movements?limit=100')),
@@ -42,7 +44,7 @@ export default async function StockPage() {
           </div>
 
           <SectionTitle>Record stock</SectionTitle>
-          <StockActions stock={stock.data} byCount={byCount} />
+          <StockActions stock={stock.data} byCount={byCount} needsBranch={needsBranch} />
         </>
       )}
 
