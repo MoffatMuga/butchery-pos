@@ -249,7 +249,7 @@ export default function SellScreen({
                     <div className="text-6xl font-bold">{qty}</div>
                     <div className="text-sm text-stone-500">{qty === 1 ? 'cylinder' : 'cylinders'}</div>
                   </div>
-                  <button type="button" aria-label="More" onClick={() => setQty((q) => q + 1)} className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-600 text-white hover:bg-[#B42318]"><Plus /></button>
+                  <button type="button" aria-label="More" onClick={() => setQty((q) => q + 1)} className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-600 text-white hover:bg-[#065F46]"><Plus /></button>
                 </div>
                 {selected ? (
                   <div className="mb-3">

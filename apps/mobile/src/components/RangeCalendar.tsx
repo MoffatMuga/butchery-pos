@@ -90,7 +90,7 @@ export default function RangeCalendar({
               <Pressable key={i} onPress={() => tap(day)} disabled={disabled} className="flex-1 items-center justify-center" style={{ height: 42 }}>
                 <View
                   className={`items-center justify-center ${inside ? 'bg-brand-100' : ''}`}
-                  style={{ width: '100%', height: 34, borderTopLeftRadius: k === from ? 17 : 0, borderBottomLeftRadius: k === from ? 17 : 0, borderTopRightRadius: k === to ? 17 : 0, borderBottomRightRadius: k === to ? 17 : 0, backgroundColor: isEdge ? '#D92D20' : undefined }}
+                  style={{ width: '100%', height: 34, borderTopLeftRadius: k === from ? 17 : 0, borderBottomLeftRadius: k === from ? 17 : 0, borderTopRightRadius: k === to ? 17 : 0, borderBottomRightRadius: k === to ? 17 : 0, backgroundColor: isEdge ? '#047857' : undefined }}
                 >
                   <T weight={isEdge ? 'bold' : 'regular'} className={`text-sm ${isEdge ? 'text-white' : disabled ? 'text-stone-300' : 'text-ink'}`}>
                     {day}

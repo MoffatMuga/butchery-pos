@@ -411,7 +411,7 @@ export default function Sell() {
                 <T weight="bold" className="text-6xl">{qty}</T>
                 <T className="text-sm text-stone-500">{unitName(true, qty * 1000)}</T>
               </View>
-              <Pressable onPress={() => setQty((q) => q + 1)} className="w-14 h-14 rounded-full bg-brand-600 active:bg-[#B42318] items-center justify-center">
+              <Pressable onPress={() => setQty((q) => q + 1)} className="w-14 h-14 rounded-full bg-brand-600 active:bg-[#065F46] items-center justify-center">
                 <T weight="bold" className="text-3xl text-white">+</T>
               </Pressable>
             </View>

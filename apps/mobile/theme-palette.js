@@ -8,15 +8,31 @@ const mix = (a, b, t) => a.map((v, i) => Math.round(v * (1 - t) + b[i] * t));
 const BG = hex('#0B0F17');
 
 const brand = {
-  50: '#FEF3F2', 100: '#FEE4E2', 200: '#FECDCA', 300: '#FDA29B', 400: '#F97066',
-  500: '#F04438', 600: '#D92D20', 700: '#B42318', 800: '#912018', 900: '#7A271A',
+  50: '#ECFDF5',
+  100: '#D1FAE5',
+  200: '#A7F3D0',
+  300: '#6EE7B7',
+  400: '#34D399',
+  500: '#059669',
+  600: '#047857',
+  700: '#065F46',
+  800: '#064E3B',
+  900: '#053B2D',
 };
 const brandDark = {
-  50: '#3B1512', 100: '#4C1A15', 200: '#6E241D', 300: '#9C352B', 400: '#F97066',
-  500: '#F04438', 600: '#D92D20', 700: '#FF8F85', 800: '#FDB1AA', 900: '#FECDCA',
+  50: '#0B2A21',
+  100: '#0F3A2D',
+  200: '#155240',
+  300: '#1F7A5E',
+  400: '#34D399',
+  500: '#10B981',
+  600: '#047857',
+  700: '#6EE7B7',
+  800: '#A7F3D0',
+  900: '#D1FAE5',
 };
 
-// light mode: warm greys. dark mode: deep navy-slate, so the red accents stand out
+// light mode: warm greys. dark mode: deep navy-slate, so the brand accents stand out
 const stone = {
   50: '#FAFAF9', 100: '#F5F5F4', 200: '#E7E5E4', 300: '#D6D3D1', 400: '#A8A29E',
   500: '#78716C', 600: '#57534E', 700: '#44403C', 800: '#292524', 900: '#1C1917',
@@ -48,7 +64,7 @@ const families = {
 };
 const singles = {
   surface: ['#FFFFFF', '#111827'],
-  paper: ['#FAF7F5', '#0B0F17'],
+  paper: ['#F6F8F6', '#0B0F17'],
   ink: ['#1C1917', '#F1F5F9'],
 };
 

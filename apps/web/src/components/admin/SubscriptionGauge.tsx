@@ -19,9 +19,9 @@ export default function SubscriptionGauge({ data }: { data: GaugeData }) {
   const { total } = data;
   // each segment as a share of the half circle (0..100), with a hair of space between segments
   const parts = [
-    { key: 'active', value: data.active, color: '#D92D20' },
-    { key: 'trial', value: data.trial, color: '#FDA29B' },
-    { key: 'notActive', value: data.notActive, color: '#3A1612' },
+    { key: 'active', value: data.active, color: '#047857' },
+    { key: 'trial', value: data.trial, color: '#6EE7B7' },
+    { key: 'notActive', value: data.notActive, color: '#052E22' },
   ];
   let start = 0;
   const arcs = parts
@@ -37,7 +37,7 @@ export default function SubscriptionGauge({ data }: { data: GaugeData }) {
   return (
     <div className="flex flex-col items-center">
       <svg viewBox="0 0 220 130" className="w-full max-w-[260px]" role="img" aria-label={`${data.activePercent}% of shops are active`}>
-        <path d={ARC} pathLength={100} fill="none" stroke="#F5EFEC" strokeWidth={22} />
+        <path d={ARC} pathLength={100} fill="none" stroke="#EAF2EE" strokeWidth={22} />
         {total > 0
           ? arcs.map((a) => (
               <path key={a.key} d={ARC} pathLength={100} fill="none" stroke={a.color} strokeWidth={22} strokeDasharray={`${a.dash} ${100 - a.dash}`} strokeDashoffset={a.offset} />
@@ -61,7 +61,7 @@ export default function SubscriptionGauge({ data }: { data: GaugeData }) {
           <i className="inline-block h-2.5 w-2.5 rounded-full bg-brand-300" /> On trial {data.trial}
         </span>
         <span className="flex items-center gap-1.5">
-          <i className="inline-block h-2.5 w-2.5 rounded-full bg-[#3A1612]" /> Not active {data.notActive}
+          <i className="inline-block h-2.5 w-2.5 rounded-full bg-[#052E22]" /> Not active {data.notActive}
         </span>
       </div>
     </div>

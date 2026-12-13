@@ -63,7 +63,7 @@ export default function SalesChart({ data, height = 300 }: { data: DayRow[]; hei
                 tick={{ fontSize: 11, fill: '#78716c' }}
               />
               <Tooltip
-                cursor={{ fill: '#FEF3F2' }}
+                cursor={{ fill: '#ECFDF5' }}
                 content={(props) => {
                   const row = props.payload?.[0]?.payload as (DayRow & { label: string }) | undefined;
                   if (!props.active || !row) return null;
@@ -78,7 +78,7 @@ export default function SalesChart({ data, height = 300 }: { data: DayRow[]; hei
                   );
                 }}
               />
-              <Bar dataKey={metric} fill="#D92D20" radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
+              <Bar dataKey={metric} fill="#047857" radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
             </BarChart>
           </ResponsiveContainer>
         </div>

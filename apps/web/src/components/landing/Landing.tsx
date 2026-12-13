@@ -45,7 +45,7 @@ export default function Landing() {
           </nav>
           <div className="ml-auto flex items-center gap-2 md:ml-0">
             <Link href="/login" className="hidden rounded-full px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-100 sm:block">Log in</Link>
-            <Link href="/signup" className="rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#B42318]">Start free trial</Link>
+            <Link href="/signup" className="rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#065F46]">Start free trial</Link>
           </div>
         </div>
       </header>
@@ -63,7 +63,7 @@ export default function Landing() {
               Kilo Pay POS is a simple till for butcheries, fish sellers, cereal shops and groceries. It works on your smartphone, prints on a Bluetooth printer, and keeps selling when the internet is off.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link href="/signup" className="inline-flex items-center gap-2 rounded-full bg-brand-600 px-6 py-3 font-semibold text-white shadow-lg shadow-brand-600/25 hover:bg-[#B42318]">
+              <Link href="/signup" className="inline-flex items-center gap-2 rounded-full bg-brand-600 px-6 py-3 font-semibold text-white shadow-lg shadow-brand-600/25 hover:bg-[#065F46]">
                 Start your 7-day free trial <ArrowRight size={18} />
               </Link>
               <a href="#how" className="inline-flex items-center rounded-full border border-stone-300 bg-surface px-6 py-3 font-semibold text-stone-700 hover:border-brand-600">See how it works</a>
@@ -307,7 +307,7 @@ export default function Landing() {
                     <li key={x} className="flex items-center gap-2"><Check size={16} className="text-brand-600" /> {x}</li>
                   ))}
                 </ul>
-                <Link href="/signup" className={`mt-6 block rounded-full py-3 text-center font-semibold ${hot ? 'bg-brand-600 text-white hover:bg-[#B42318]' : 'border border-stone-300 hover:border-brand-600'}`}>Start free trial</Link>
+                <Link href="/signup" className={`mt-6 block rounded-full py-3 text-center font-semibold ${hot ? 'bg-brand-600 text-white hover:bg-[#065F46]' : 'border border-stone-300 hover:border-brand-600'}`}>Start free trial</Link>
               </div>
             </Reveal>
           ))}
@@ -344,7 +344,7 @@ export default function Landing() {
           <div className="lp-cta lp-cardgrid-w relative overflow-hidden rounded-[2rem] px-6 py-14 text-center text-white">
             <h2 className="text-3xl font-bold sm:text-4xl">Start your 7-day free trial</h2>
             <p className="mx-auto mt-3 max-w-xl text-white/90">Set up your shop in a few minutes. No card needed.</p>
-            <Link href="/signup" className="lp-pulse mt-7 inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 font-semibold text-[#B42318]">Create my account <ArrowRight size={18} /></Link>
+            <Link href="/signup" className="lp-pulse mt-7 inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 font-semibold text-[#065F46]">Create my account <ArrowRight size={18} /></Link>
           </div>
         </Reveal>
       </Section>

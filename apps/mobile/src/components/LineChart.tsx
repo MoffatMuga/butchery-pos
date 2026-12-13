@@ -8,7 +8,7 @@ export interface Point {
   value: number;
 }
 
-const BRAND = '#D92D20';
+const BRAND = '#047857';
 const H = 220;
 const PAD = { top: 14, right: 12, bottom: 26, left: 44 };
 

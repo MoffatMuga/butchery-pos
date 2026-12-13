@@ -45,7 +45,7 @@ export default function Splash() {
   }, [pop, pulse, dots]);
 
   return (
-    <View className="flex-1 items-center justify-center bg-[#FAF7F5]">
+    <View className="flex-1 items-center justify-center bg-[#F6F8F6]">
       <View className="w-32 h-32 items-center justify-center">
         <Animated.View
           style={{
@@ -53,7 +53,7 @@ export default function Splash() {
             width: 96,
             height: 96,
             borderRadius: 30,
-            backgroundColor: '#D92D20',
+            backgroundColor: '#047857',
             opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.3, 0] }),
             transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.7] }) }],
           }}

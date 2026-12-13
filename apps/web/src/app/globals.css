@@ -3,16 +3,16 @@
 @tailwind utilities;
 
 :root {
-  --c-brand-50: 254 243 242;
-  --c-brand-100: 254 228 226;
-  --c-brand-200: 254 205 202;
-  --c-brand-300: 253 162 155;
-  --c-brand-400: 249 112 102;
-  --c-brand-500: 240 68 56;
-  --c-brand-600: 217 45 32;
-  --c-brand-700: 180 35 24;
-  --c-brand-800: 145 32 24;
-  --c-brand-900: 122 39 26;
+  --c-brand-50: 236 253 245;
+  --c-brand-100: 209 250 229;
+  --c-brand-200: 167 243 208;
+  --c-brand-300: 110 231 183;
+  --c-brand-400: 52 211 153;
+  --c-brand-500: 5 150 105;
+  --c-brand-600: 4 120 87;
+  --c-brand-700: 6 95 70;
+  --c-brand-800: 6 78 59;
+  --c-brand-900: 5 59 45;
   --c-stone-50: 250 250 249;
   --c-stone-100: 245 245 244;
   --c-stone-200: 231 229 228;
@@ -74,21 +74,21 @@
   --c-sky-800: 7 89 133;
   --c-sky-900: 12 74 110;
   --c-surface: 255 255 255;
-  --c-paper: 250 247 245;
+  --c-paper: 246 248 246;
   --c-ink: 28 25 23;
 }
 
 .dark {
-  --c-brand-50: 59 21 18;
-  --c-brand-100: 76 26 21;
-  --c-brand-200: 110 36 29;
-  --c-brand-300: 156 53 43;
-  --c-brand-400: 249 112 102;
-  --c-brand-500: 240 68 56;
-  --c-brand-600: 217 45 32;
-  --c-brand-700: 255 143 133;
-  --c-brand-800: 253 177 170;
-  --c-brand-900: 254 205 202;
+  --c-brand-50: 11 42 33;
+  --c-brand-100: 15 58 45;
+  --c-brand-200: 21 82 64;
+  --c-brand-300: 31 122 94;
+  --c-brand-400: 52 211 153;
+  --c-brand-500: 16 185 129;
+  --c-brand-600: 4 120 87;
+  --c-brand-700: 110 231 183;
+  --c-brand-800: 167 243 208;
+  --c-brand-900: 209 250 229;
   --c-stone-50: 15 21 32;
   --c-stone-100: 26 34 48;
   --c-stone-200: 38 48 64;
@@ -156,16 +156,16 @@
 
 /* the dark sidebar and top bar keep their light-mode colours */
 .dark .keep-light {
-  --c-brand-50: 254 243 242;
-  --c-brand-100: 254 228 226;
-  --c-brand-200: 254 205 202;
-  --c-brand-300: 253 162 155;
-  --c-brand-400: 249 112 102;
-  --c-brand-500: 240 68 56;
-  --c-brand-600: 217 45 32;
-  --c-brand-700: 180 35 24;
-  --c-brand-800: 145 32 24;
-  --c-brand-900: 122 39 26;
+  --c-brand-50: 236 253 245;
+  --c-brand-100: 209 250 229;
+  --c-brand-200: 167 243 208;
+  --c-brand-300: 110 231 183;
+  --c-brand-400: 52 211 153;
+  --c-brand-500: 5 150 105;
+  --c-brand-600: 4 120 87;
+  --c-brand-700: 6 95 70;
+  --c-brand-800: 6 78 59;
+  --c-brand-900: 5 59 45;
   --c-stone-50: 250 250 249;
   --c-stone-100: 245 245 244;
   --c-stone-200: 231 229 228;
@@ -227,7 +227,7 @@
   --c-sky-800: 7 89 133;
   --c-sky-900: 12 74 110;
   --c-surface: 255 255 255;
-  --c-paper: 250 247 245;
+  --c-paper: 246 248 246;
   --c-ink: 28 25 23;
 }
 
@@ -269,14 +269,14 @@ input[type='number'] {
 .lp-card:hover { transform: translateY(-6px); box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.25); border-color: rgb(var(--c-brand-300)); }
 .lp-line { background: repeating-linear-gradient(90deg, rgb(var(--c-brand-300)) 0 8px, transparent 8px 16px); }
 .lp-step { animation: lp-step 3s ease-in-out infinite; }
-.lp-cta { background: linear-gradient(120deg, #912018, #D92D20 55%, #F04438); background-size: 200% 200%; animation: lp-gradient 10s ease infinite; }
+.lp-cta { background: linear-gradient(120deg, #064E3B, #047857 55%, #059669); background-size: 200% 200%; animation: lp-gradient 10s ease infinite; }
 .lp-pulse { animation: lp-pulse 2.4s ease-in-out infinite; }
 .lp-stock-bar { animation: lp-stock 7s ease-in-out infinite; }
 .lp-stock-label { visibility: hidden; }
 @keyframes lp-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
 @keyframes lp-blob { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-24px, 18px) scale(1.12); } }
 @keyframes lp-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-@keyframes lp-step { 0%, 100% { box-shadow: 0 0 0 0 rgb(217 45 32 / 0.35); } 50% { box-shadow: 0 0 0 14px rgb(217 45 32 / 0); } }
+@keyframes lp-step { 0%, 100% { box-shadow: 0 0 0 0 rgb(4 120 87 / 0.35); } 50% { box-shadow: 0 0 0 14px rgb(4 120 87 / 0); } }
 @keyframes lp-gradient { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
 @keyframes lp-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
 @keyframes lp-stock { 0%, 100% { transform: scaleX(1); } 35% { transform: scaleX(0.55); } 70% { transform: scaleX(0.8); } }

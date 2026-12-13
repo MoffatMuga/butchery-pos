@@ -32,7 +32,7 @@ export function Card({ className = '', ...props }: ViewProps & { className?: str
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
 const BTN: Record<Variant, { box: string; text: string }> = {
-  primary: { box: 'bg-brand-600 active:bg-[#B42318]', text: 'text-white' },
+  primary: { box: 'bg-brand-600 active:bg-[#065F46]', text: 'text-white' },
   secondary: { box: 'bg-surface border border-stone-300 active:bg-stone-100', text: 'text-ink' },
   danger: { box: 'bg-surface border border-brand-300 active:bg-brand-50', text: 'text-brand-700' },
   ghost: { box: 'active:bg-stone-100', text: 'text-brand-700' },

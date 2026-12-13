@@ -13,7 +13,7 @@ type BtnVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
 export function btnCls(variant: BtnVariant = 'primary', small = false): string {
   const base = `inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none ${small ? 'px-3 py-1.5 text-xs' : 'px-4 py-2.5 text-sm'}`;
   const v: Record<BtnVariant, string> = {
-    primary: 'bg-brand-600 text-white hover:bg-[#B42318]',
+    primary: 'bg-brand-600 text-white hover:bg-[#065F46]',
     secondary: 'border border-stone-300 bg-surface text-ink hover:bg-stone-50',
     danger: 'border border-brand-300 bg-surface text-brand-700 hover:bg-brand-50',
     ghost: 'text-brand-700 hover:bg-brand-50',
@@ -22,7 +22,7 @@ export function btnCls(variant: BtnVariant = 'primary', small = false): string {
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-3xl border border-stone-200/80 bg-surface shadow-[0_1px_2px_rgba(60,20,15,0.04)] ${className}`}>{children}</div>;
+  return <div className={`rounded-3xl border border-stone-200/80 bg-surface shadow-[0_1px_2px_rgba(10,40,30,0.04)] ${className}`}>{children}</div>;
 }
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {

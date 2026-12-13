@@ -152,7 +152,7 @@ export default function AppShell({ user, avatar, tracksStock = true, children }:
   return (
     <div className="min-h-screen md:flex md:gap-0 md:p-3">
       {/* wide screens: a floating dark sidebar in the theme colour */}
-      <aside className="keep-light sticky top-3 hidden h-[calc(100vh-1.5rem)] w-64 shrink-0 flex-col overflow-hidden rounded-3xl bg-gradient-to-b from-[#4a1511] via-[#33100d] to-[#1f0a08] text-white shadow-xl md:flex">
+      <aside className="keep-light sticky top-3 hidden h-[calc(100vh-1.5rem)] w-64 shrink-0 flex-col overflow-hidden rounded-3xl bg-gradient-to-b from-[#0B4A37] via-[#073B2C] to-[#04271D] text-white shadow-xl md:flex">
         <div className="flex items-center gap-3 px-6 pb-4 pt-6">
           <Logo size={40} />
           <div className="leading-tight">
@@ -218,7 +218,7 @@ export default function AppShell({ user, avatar, tracksStock = true, children }:
 
       <div className="min-w-0 flex-1 md:pl-5">
         {/* phones: a slim top bar, a bottom tab bar for the everyday pages, and a side drawer for everything else */}
-        <header className="keep-light sticky top-0 z-20 bg-gradient-to-b from-[#4a1511] to-[#33100d] text-white md:hidden">
+        <header className="keep-light sticky top-0 z-20 bg-gradient-to-b from-[#0B4A37] to-[#073B2C] text-white md:hidden">
           <div className="flex items-center justify-between px-4 py-2.5">
             <div className="flex min-w-0 items-center gap-2.5">
               <Logo size={30} />
@@ -230,7 +230,7 @@ export default function AppShell({ user, avatar, tracksStock = true, children }:
           </div>
         </header>
 
-        <nav className="keep-light fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#33100d] pb-[env(safe-area-inset-bottom)] text-white shadow-[0_-4px_20px_rgba(0,0,0,0.18)] md:hidden" aria-label="Main">
+        <nav className="keep-light fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#073B2C] pb-[env(safe-area-inset-bottom)] text-white shadow-[0_-4px_20px_rgba(0,0,0,0.18)] md:hidden" aria-label="Main">
           <ul className="mx-auto flex max-w-lg items-stretch justify-around px-1">
             {tabs.map((item) => {
               const Icon = item.icon;
@@ -260,7 +260,7 @@ export default function AppShell({ user, avatar, tracksStock = true, children }:
         {menuOpen ? (
           <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
             <button type="button" aria-label="Close menu" className="absolute inset-0 bg-black/50" onClick={() => setMenuOpen(false)} />
-            <div className="keep-light absolute inset-y-0 left-0 flex w-[82%] max-w-xs flex-col bg-gradient-to-b from-[#4a1511] via-[#33100d] to-[#1f0a08] text-white shadow-2xl">
+            <div className="keep-light absolute inset-y-0 left-0 flex w-[82%] max-w-xs flex-col bg-gradient-to-b from-[#0B4A37] via-[#073B2C] to-[#04271D] text-white shadow-2xl">
               <div className="flex items-center justify-between px-5 pb-3 pt-5">
                 <div className="flex items-center gap-3">
                   <Logo size={36} />
