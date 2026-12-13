@@ -17,6 +17,7 @@ import {
   LayoutDashboard,
   LogOut,
   Receipt,
+  ShoppingCart,
   Settings,
   Tags,
   TrendingUp,
@@ -44,6 +45,7 @@ const ADMIN_NAV: NavItem[] = [
 
 const OWNER_NAV: NavItem[] = [
   { href: '/dashboard', label: 'Today', icon: LayoutDashboard },
+  { href: '/sell', label: 'Sell', icon: ShoppingCart },
   { href: '/statistics', label: 'Statistics', icon: BarChart3 },
   { href: '/sales', label: 'Sales', icon: Receipt },
   { href: '/stock', label: 'Stock', icon: Boxes },
