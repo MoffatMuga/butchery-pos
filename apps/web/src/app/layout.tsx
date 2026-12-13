@@ -4,6 +4,7 @@ import '@fontsource/poppins/latin-500.css';
 import '@fontsource/poppins/latin-600.css';
 import '@fontsource/poppins/latin-700.css';
 import '@fontsource/poppins/latin-700-italic.css';
+import '@fontsource/playfair-display/latin-400-italic.css';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -27,9 +28,15 @@ export const viewport: Viewport = {
   themeColor: '#047857',
 };
 
+// Runs before the page paints so there is no white flash: dark when chosen, or when the device is dark and nothing was chosen
+const THEME_SCRIPT = `try{var t=localStorage.getItem('theme');if(t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-screen bg-paper font-sans text-ink">{children}</body>
     </html>
   );
