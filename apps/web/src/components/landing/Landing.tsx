@@ -193,9 +193,9 @@ export default function Landing() {
           ].map(([img, t, d, mt], i) => (
             <Reveal key={img} delay={i * 140} className={mt}>
               <div className="text-center">
-                <div className={`${i === 1 ? 'lp-float' : i === 0 ? 'lp-float-slow' : 'lp-float'} mx-auto w-[220px] rounded-[30px] bg-[#111827] p-2.5 shadow-2xl shadow-black/25 ring-1 ring-white/10 transition-transform duration-300 hover:scale-105 sm:w-full sm:max-w-[250px]`}>
+                <div className={`${i === 1 ? 'lp-float' : i === 0 ? 'lp-float-slow' : 'lp-float'} mx-auto w-[220px] rounded-[30px] bg-[#1A1A1A] p-2.5 shadow-2xl shadow-black/25 ring-1 ring-white/10 transition-transform duration-300 hover:scale-105 sm:w-full sm:max-w-[250px]`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/shots/${img}.jpg`} alt={t as string} width={600} height={1277} loading="lazy" className="block h-auto w-full rounded-[22px]" />
+                  <img src={`/shots/${img}.jpg`} alt={t as string} width={600} height={1272} loading="lazy" className="block h-auto w-full rounded-[22px]" />
                 </div>
                 <h3 className="mt-5 font-semibold">{t as string}</h3>
                 <p className="mx-auto mt-1 max-w-[240px] text-sm text-stone-600">{d as string}</p>

@@ -39,8 +39,8 @@ export default function PhoneDemo() {
 
   return (
     <div className="relative mx-auto w-[268px] sm:w-[290px]">
-      <div className="lp-float relative rounded-[38px] bg-[#111827] p-3 shadow-2xl shadow-black/30 ring-1 ring-white/10">
-        <div className="absolute left-1/2 top-3 z-20 h-5 w-24 -translate-x-1/2 rounded-b-2xl bg-[#111827]" />
+      <div className="lp-float relative rounded-[38px] bg-[#1A1A1A] p-3 shadow-2xl shadow-black/30 ring-1 ring-white/10">
+        <div className="absolute left-1/2 top-3 z-20 h-5 w-24 -translate-x-1/2 rounded-b-2xl bg-[#1A1A1A]" />
         <div className="relative h-[520px] overflow-hidden rounded-[28px] bg-paper text-ink">
           {/* status row */}
           <div className="flex items-center justify-between px-5 pt-5 text-[11px] text-stone-500">
