@@ -15,8 +15,8 @@ import {
   FileText,
   Handshake,
   LayoutDashboard,
+  ChevronDown,
   LogOut,
-  Menu,
   X,
   Receipt,
   ShoppingCart,
@@ -107,14 +107,9 @@ export default function AppShell({ user, avatar, tracksStock = true, children }:
   const fileRef = useRef<HTMLInputElement>(null);
   const nav = user.role === 'SUPER_ADMIN' ? ADMIN_NAV : OWNER_NAV.filter((n) => tracksStock || n.href !== '/stock');
 
-  // the everyday pages sit in the phone's bottom bar; the rest live in the side menu
-  const tabHrefs = user.role === 'SUPER_ADMIN' ? ADMIN_NAV.slice(0, 4).map((n) => n.href) : ['/dashboard', '/sell', '/sales', '/stock'];
-  const tabs = tabHrefs.map((h) => nav.find((n) => n.href === h)).filter((n): n is NavItem => !!n);
 
   // /admin must only light up on its own page, the others also match their sub-pages
   const isActive = (href: string) => (href === '/admin' ? pathname === href : pathname === href || pathname.startsWith(href + '/'));
-
-  const inMore = !tabs.some((t) => isActive(t.href));
 
   // close the side menu after choosing a page, on Escape, and stop the page behind it scrolling
   useEffect(() => setMenuOpen(false), [pathname]);
@@ -222,10 +217,11 @@ export default function AppShell({ user, avatar, tracksStock = true, children }:
         {/* phones: a slim top bar, a bottom tab bar for the everyday pages, and a side drawer for everything else */}
         <header className="keep-light sticky top-0 z-20 bg-gradient-to-b from-[#0B4A37] to-[#073B2C] text-white md:hidden">
           <div className="flex items-center justify-between px-4 py-2.5">
-            <div className="flex min-w-0 items-center gap-2.5">
+            <button type="button" onClick={() => setMenuOpen(true)} aria-haspopup="dialog" aria-expanded={menuOpen} aria-label="Open menu" className="-ml-1 flex min-w-0 items-center gap-2.5 rounded-xl px-1 py-1 active:bg-white/10">
               <Logo size={30} />
               <span className="truncate text-sm font-semibold">{user.businessName ?? 'Kilo Pay POS'}</span>
-            </div>
+              <ChevronDown size={16} className="shrink-0 text-brand-200/80" />
+            </button>
             <div className="flex items-center gap-1">
               <ThemeToggle onDark />
               <button type="button" onClick={() => fileRef.current?.click()} aria-label="Change profile photo">
@@ -235,33 +231,6 @@ export default function AppShell({ user, avatar, tracksStock = true, children }:
           </div>
         </header>
 
-        <nav className="keep-light fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#073B2C] pb-[env(safe-area-inset-bottom)] text-white shadow-[0_-4px_20px_rgba(0,0,0,0.18)] md:hidden" aria-label="Main">
-          <ul className="mx-auto flex max-w-lg items-stretch justify-around px-1">
-            {tabs.map((item) => {
-              const Icon = item.icon;
-              const active = isActive(item.href);
-              return (
-                <li key={item.href} className="flex-1">
-                  <Link href={item.href} aria-current={active ? 'page' : undefined} className="flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium">
-                    <span className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${active ? 'bg-brand-50 text-brand-600' : 'text-brand-100/80'}`}>
-                      <Icon size={19} strokeWidth={active ? 2.4 : 2} />
-                    </span>
-                    <span className={active ? 'text-white' : 'text-brand-100/70'}>{item.label}</span>
-                  </Link>
-                </li>
-              );
-            })}
-            <li className="flex-1">
-              <button type="button" onClick={() => setMenuOpen(true)} aria-haspopup="dialog" aria-expanded={menuOpen} className="flex w-full flex-col items-center gap-0.5 py-2 text-[11px] font-medium">
-                <span className={`flex h-7 w-12 items-center justify-center rounded-full ${inMore ? 'bg-brand-50 text-brand-600' : 'text-brand-100/80'}`}>
-                  <Menu size={19} />
-                </span>
-                <span className={inMore ? 'text-white' : 'text-brand-100/70'}>Menu</span>
-              </button>
-            </li>
-          </ul>
-        </nav>
-
         {menuOpen ? (
           <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
             <button type="button" aria-label="Close menu" className="absolute inset-0 bg-black/50" onClick={() => setMenuOpen(false)} />
@@ -269,8 +238,8 @@ export default function AppShell({ user, avatar, tracksStock = true, children }:
               <div className="flex items-center justify-between px-5 pb-3 pt-5">
                 <div className="flex items-center gap-3">
                   <Logo size={36} />
-                  <div className="leading-tight">
-                    <div className="text-[15px] font-semibold">Kilo Pay POS</div>
+                  <div className="min-w-0 leading-tight">
+                    <div className="truncate text-base font-semibold">{user.businessName ?? 'Kilo Pay POS'}</div>
                     <div className="text-[11px] text-brand-200/80">{user.role === 'SUPER_ADMIN' ? 'Platform admin' : 'Business owner'}</div>
                   </div>
                 </div>
@@ -303,7 +272,7 @@ export default function AppShell({ user, avatar, tracksStock = true, children }:
           </div>
         ) : null}
 
-        <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 md:px-4 md:py-5">{children}</main>
+        <main className="mx-auto w-full max-w-6xl px-4 pb-10 pt-6 md:px-4 md:py-5">{children}</main>
       </div>
     </div>
   );

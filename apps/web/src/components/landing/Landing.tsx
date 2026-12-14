@@ -311,7 +311,7 @@ export default function Landing() {
             ['3 branches', 999, 'Then KES 250 for each extra branch', false],
           ].map(([t, p, d, hot], i) => (
             <Reveal key={t as string} delay={i * 110}>
-              <div className={`lp-card lp-cardgrid lp-cardgrid-lg relative h-full rounded-3xl border p-7 ${hot ? 'border-brand-600 bg-brand-50 shadow-xl shadow-brand-600/10' : 'border-stone-200 bg-surface'}`}>
+              <div className={`lp-card relative h-full rounded-3xl border p-7 ${hot ? 'border-brand-600 bg-brand-50 shadow-xl shadow-brand-600/10' : 'border-stone-200 bg-surface'}`}>
                 {hot ? <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-brand-600 px-3 py-1 text-xs font-semibold text-white">Popular</span> : null}
                 <div className="text-sm font-semibold text-stone-500">{t as string}</div>
                 <div className="mt-2 text-4xl font-bold">KES <CountUp to={p as number} /></div>
