@@ -582,7 +582,7 @@ export async function addExpense(input: {
   grams?: number;
 }): Promise<void> {
   if (input.amountCents <= 0) throw new Error('Enter the amount spent');
-  if (!!input.product !== !!input.grams) throw new Error('For meat bought, give both the product and the kg');
+  if (!!input.product !== !!input.grams) throw new Error('For stock bought, give both the item and the quantity');
   const db = await getDb();
   await db.runAsync(
     `INSERT INTO expenses (id, category, description, amount_cents, paid_from_cash, product_id, product_name, grams, user_id, created_at, status)

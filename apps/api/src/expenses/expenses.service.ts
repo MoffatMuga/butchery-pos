@@ -5,7 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser, requireBusinessId } from '../auth/auth.types';
 import { audit, isUniqueViolation } from '../common/audit';
 import { CreateExpenseDto, ExpensesQueryDto } from './expenses.dto';
-import { mainBranchId, resolveBranch } from '../common/branch-scope';
+import { inBranch, mainBranchId, resolveBranch } from '../common/branch-scope';
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -90,8 +90,10 @@ export class ExpensesService {
 
   async list(actor: AuthUser, q: ExpensesQueryDto) {
     const businessId = requireBusinessId(actor);
+    const branch = await resolveBranch(this.prisma, actor, businessId, q.branchId);
     const where: Prisma.ExpenseWhereInput = {
       businessId,
+      ...(branch ? inBranch(branch, await mainBranchId(this.prisma, businessId)) : {}),
       ...(q.from || q.to ? { createdAt: { ...(q.from ? { gte: new Date(q.from) } : {}), ...(q.to ? { lt: new Date(q.to) } : {}) } } : {}),
     };
     return this.prisma.expense.findMany({

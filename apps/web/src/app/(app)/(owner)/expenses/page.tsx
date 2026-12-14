@@ -23,7 +23,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader title="Expenses" subtitle={`${fmtDayLong(date)} · ${tracksStock ? 'meat bought and other costs' : 'costs of running the shop'}`} actions={<DateFilter path="/expenses" value={date} max={today} />} />
+      <PageHeader title="Expenses" subtitle={`${fmtDayLong(date)} · ${tracksStock ? 'stock bought and other costs' : 'costs of running the shop'}`} actions={<DateFilter path="/expenses" value={date} max={today} />} />
 
       {res.error !== null ? (
         <Notice tone="error">{res.error}</Notice>

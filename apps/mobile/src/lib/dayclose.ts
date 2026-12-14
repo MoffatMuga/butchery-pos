@@ -26,7 +26,7 @@ export function localDayBounds(date: string): { from: string; to: string } {
 }
 
 export const EXPENSE_CATEGORIES = [
-  ['STOCK_PURCHASE', 'Meat / stock bought'],
+  ['STOCK_PURCHASE', 'Stock bought'],
   ['TRANSPORT', 'Transport'],
   ['RENT', 'Rent'],
   ['SALARY', 'Salaries'],

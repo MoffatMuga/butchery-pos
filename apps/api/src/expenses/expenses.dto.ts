@@ -65,4 +65,9 @@ export class ExpensesQueryDto {
   @Min(1)
   @Max(500)
   limit?: number;
+
+  /** Owners: only this branch's expenses (left out means all branches) */
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
 }

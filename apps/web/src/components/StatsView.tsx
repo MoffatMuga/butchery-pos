@@ -16,7 +16,7 @@ export default function StatsView({ stats, showBusinesses = false }: { stats: Da
         <KpiCard tone="brand" label={`Sales, last ${stats.days} days`} value={fmtKes(totals.revenue, 0)} hint={`${fmtDayShort(stats.from)} to ${fmtDayShort(stats.to)}`} />
         <KpiCard label="Number of sales" value={totals.salesCount.toLocaleString('en-KE')} hint={`Average ${fmtKes(totals.averageSale, 0)} per sale`} />
         <KpiCard label="Kg sold" value={fmtKg(totals.soldKg)} />
-        <KpiCard label={`Spent, last ${stats.days} days`} value={fmtKes(totals.expenses, 0)} hint="Meat bought and other costs" />
+        <KpiCard label={`Spent, last ${stats.days} days`} value={fmtKes(totals.expenses, 0)} hint="Stock bought and other costs" />
         <KpiCard
           tone={totals.profit < 0 ? 'warn' : 'default'}
           label="Profit"

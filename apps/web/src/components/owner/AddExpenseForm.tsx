@@ -64,7 +64,7 @@ export default function AddExpenseForm({ products, tracksStock = true }: { produ
         {purchase ? (
           <>
             <div>
-              <label htmlFor="xprod" className={labelCls}>Product bought (optional)</label>
+              <label htmlFor="xprod" className={labelCls}>Item bought (optional)</label>
               <Select id="xprod" className={inputCls} value={productId} onChange={(e) => setProductId(e.target.value)}>
                 <option value="">Not tracked in stock</option>
                 {products.filter((p) => p.active).map((p) => (

@@ -294,7 +294,7 @@ export interface PesapalConfigView {
 export type ExpenseCategory = 'STOCK_PURCHASE' | 'TRANSPORT' | 'RENT' | 'SALARY' | 'ELECTRICITY' | 'PACKAGING' | 'LICENSES' | 'REPAIRS' | 'OTHER';
 
 export const EXPENSE_LABEL: Record<ExpenseCategory, string> = {
-  STOCK_PURCHASE: 'Meat / stock bought',
+  STOCK_PURCHASE: 'Stock bought',
   TRANSPORT: 'Transport',
   RENT: 'Rent',
   SALARY: 'Salaries',

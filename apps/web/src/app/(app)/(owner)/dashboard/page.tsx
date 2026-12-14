@@ -46,7 +46,7 @@ function Content({ s, isToday, tracksStock, byCount }: { s: DaySummary; isToday:
         <KpiCard tone="brand" label="Sales" value={fmtKes(s.totals.revenue, 0)} hint={`${s.totals.salesCount} ${s.totals.salesCount === 1 ? 'sale' : 'sales'}`} />
         <KpiCard label={byCount ? "Cylinders sold" : tracksStock ? "Kg sold" : "Kg washed"} value={fmtKg(s.totals.soldKg)} />
         <KpiCard label="Average sale" value={fmtKes(s.totals.salesCount ? s.totals.revenue / s.totals.salesCount : 0, 0)} />
-        <KpiCard label="Spent" value={fmtKes(s.totals.expenses, 0)} hint={tracksStock ? "Meat bought and other costs" : "Costs of running the shop"} />
+        <KpiCard label="Spent" value={fmtKes(s.totals.expenses, 0)} hint={tracksStock ? "Stock bought and other costs" : "Costs of running the shop"} />
         <KpiCard tone={s.totals.profit < 0 ? 'warn' : 'default'} label="Profit" value={fmtKes(s.totals.profit, 0)} hint="Sales minus spending" />
         {tracksStock ? <KpiCard
           tone={s.totals.unaccountedKg > 0 ? 'warn' : 'default'}

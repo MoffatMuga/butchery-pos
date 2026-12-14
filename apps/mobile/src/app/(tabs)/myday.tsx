@@ -94,7 +94,7 @@ export default function MyDay() {
     if (purchase && productId) {
       const g = parseKgToGrams(kg);
       if (!g) {
-        Alert.alert('Enter the kg', 'Type how many kg of this meat came in, for example 48.5');
+        Alert.alert('Enter the kg', 'Type how many kg of this item came in, for example 48.5');
         return;
       }
       grams = g;
@@ -156,7 +156,7 @@ export default function MyDay() {
         </View>
         {expenses.length === 0 ? (
           <Card>
-            <T className="text-stone-500 text-sm">Nothing recorded today. Add what you pay for meat, transport, packaging and so on, so the owner sees profit.</T>
+            <T className="text-stone-500 text-sm">Nothing recorded today. Add what you pay for stock, transport, packaging and so on, so the owner sees profit.</T>
           </Card>
         ) : (
           expenses.map((x) => (
@@ -243,7 +243,7 @@ export default function MyDay() {
             <TI value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="Amount (KES)" className={`${inputCls} text-lg`} />
             {purchase ? (
               <>
-                <T className="text-xs text-stone-500">Which meat came in? (optional: adds it to your stock)</T>
+                <T className="text-xs text-stone-500">Which item came in? (optional: adds it to your stock)</T>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
                   {products.map((p) => (
                     <Pressable key={p.id} onPress={() => setProductId(productId === p.id ? null : p.id)} className={`rounded-full px-3.5 py-2 border ${productId === p.id ? 'bg-brand-50 border-brand-600' : 'bg-surface border-stone-300'}`}>

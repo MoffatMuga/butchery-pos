@@ -12,7 +12,7 @@ export interface DayRow {
   revenue: number;
   salesCount: number;
   soldKg: number;
-  expenses: number; // everything spent that day, including meat bought
+  expenses: number; // everything spent that day, including stock bought
   profit: number; // revenue - expenses
 }
 
