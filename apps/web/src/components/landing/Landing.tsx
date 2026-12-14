@@ -30,8 +30,8 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
   return <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-brand-600">{children}</p>;
 }
 
-// Closed-test opt-in link until the app is public; set NEXT_PUBLIC_PLAY_STORE_URL on Vercel to change it
-const PLAY_URL = process.env.NEXT_PUBLIC_PLAY_STORE_URL || 'https://play.google.com/apps/testing/ke.co.kilopay.pos';
+// The Play Store badge says "Coming soon" until the app is public. Then set NEXT_PUBLIC_PLAY_STORE_URL on Vercel and it becomes a link.
+const PLAY_URL = process.env.NEXT_PUBLIC_PLAY_STORE_URL || '';
 
 export default function Landing() {
   return (
@@ -79,10 +79,17 @@ export default function Landing() {
               ))}
             </ul>
             <div className="mt-7 flex flex-wrap items-center gap-3">
-              <a href={PLAY_URL} target="_blank" rel="noopener noreferrer" aria-label="Get Kilo Pay POS on Google Play" className="flex items-center gap-2.5 rounded-xl bg-[#111111] px-4 py-2 text-white ring-1 ring-white/15 transition-transform hover:-translate-y-0.5">
-                <svg width="24" height="26" viewBox="0 0 24 26" aria-hidden="true"><path d="M1 1.2v23.6c0 .5.5.8.9.5L22 13.6c.4-.2.4-.8 0-1L1.9.7C1.5.4 1 .7 1 1.2Z" fill="#34D399" /><path d="M1 1.2 13 13 1 24.8" fill="none" /><path d="m1 1.2 12 11.8 4-4L1.9.7C1.5.4 1 .7 1 1.2Z" fill="#6EE7B7" /><path d="m1 24.8 12-11.8 4 4-15.1 7.8c-.4.3-.9 0-.9-.5Z" fill="#059669" /></svg>
-                <span className="text-left leading-tight"><span className="block text-[10px] uppercase tracking-wide text-white/70">Get it on</span><span className="block text-base font-semibold">Google Play</span></span>
-              </a>
+              {PLAY_URL ? (
+                <a href={PLAY_URL} target="_blank" rel="noopener noreferrer" aria-label="Get Kilo Pay POS on Google Play" className="flex items-center gap-2.5 rounded-xl bg-[#111111] px-4 py-2 text-white ring-1 ring-white/15 transition-transform hover:-translate-y-0.5">
+                  <svg width="24" height="26" viewBox="0 0 24 26" aria-hidden="true"><path d="M1 1.2v23.6c0 .5.5.8.9.5L22 13.6c.4-.2.4-.8 0-1L1.9.7C1.5.4 1 .7 1 1.2Z" fill="#34D399" /><path d="M1 1.2 13 13 1 24.8" fill="none" /><path d="m1 1.2 12 11.8 4-4L1.9.7C1.5.4 1 .7 1 1.2Z" fill="#6EE7B7" /><path d="m1 24.8 12-11.8 4 4-15.1 7.8c-.4.3-.9 0-.9-.5Z" fill="#059669" /></svg>
+                  <span className="text-left leading-tight"><span className="block text-[10px] uppercase tracking-wide text-white/70">Get it on</span><span className="block text-base font-semibold">Google Play</span></span>
+                </a>
+              ) : (
+                <span aria-label="Google Play version coming soon" className="flex cursor-default items-center gap-2.5 rounded-xl bg-[#111111] px-4 py-2 text-white opacity-60 ring-1 ring-white/15">
+                  <svg width="24" height="26" viewBox="0 0 24 26" aria-hidden="true"><path d="M1 1.2v23.6c0 .5.5.8.9.5L22 13.6c.4-.2.4-.8 0-1L1.9.7C1.5.4 1 .7 1 1.2Z" fill="#34D399" /><path d="M1 1.2 13 13 1 24.8" fill="none" /><path d="m1 1.2 12 11.8 4-4L1.9.7C1.5.4 1 .7 1 1.2Z" fill="#6EE7B7" /><path d="m1 24.8 12-11.8 4 4-15.1 7.8c-.4.3-.9 0-.9-.5Z" fill="#059669" /></svg>
+                  <span className="text-left leading-tight"><span className="block text-[10px] uppercase tracking-wide text-white/70">Coming soon on</span><span className="block text-base font-semibold">Google Play</span></span>
+                </span>
+              )}
               <span aria-label="App Store version coming soon" className="flex cursor-default items-center gap-2.5 rounded-xl bg-[#111111] px-4 py-2 text-white opacity-60 ring-1 ring-white/15">
                 <Apple size={26} fill="currentColor" />
                 <span className="text-left leading-tight"><span className="block text-[10px] uppercase tracking-wide text-white/70">Coming soon on the</span><span className="block text-base font-semibold">App Store</span></span>
