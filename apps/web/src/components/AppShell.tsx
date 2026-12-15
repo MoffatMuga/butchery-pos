@@ -105,7 +105,7 @@ export default function AppShell({ user, avatar, tracksStock = true, children }:
   const [photo, setPhoto] = useState<string | null>(avatar);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const nav = user.role === 'SUPER_ADMIN' ? ADMIN_NAV : OWNER_NAV.filter((n) => tracksStock || n.href !== '/stock');
+  const nav = user.role === 'SUPER_ADMIN' ? ADMIN_NAV : user.role === 'EMPLOYEE' ? OWNER_NAV.filter((n) => n.href === '/sell') : OWNER_NAV.filter((n) => tracksStock || n.href !== '/stock');
 
 
   // /admin must only light up on its own page, the others also match their sub-pages
@@ -153,7 +153,7 @@ export default function AppShell({ user, avatar, tracksStock = true, children }:
           <Logo size={40} />
           <div className="leading-tight">
             <div className="text-[15px] font-semibold tracking-tight">Kilo Pay POS</div>
-            <div className="text-[11px] text-brand-200/80">{user.role === 'SUPER_ADMIN' ? 'Platform admin' : 'Business owner'}</div>
+            <div className="text-[11px] text-brand-200/80">{user.role === 'SUPER_ADMIN' ? 'Platform admin' : user.role === 'EMPLOYEE' ? 'Cashier' : 'Business owner'}</div>
           </div>
         </div>
 
@@ -240,7 +240,7 @@ export default function AppShell({ user, avatar, tracksStock = true, children }:
                   <Logo size={36} />
                   <div className="min-w-0 leading-tight">
                     <div className="truncate text-base font-semibold">{user.businessName ?? 'Kilo Pay POS'}</div>
-                    <div className="text-[11px] text-brand-200/80">{user.role === 'SUPER_ADMIN' ? 'Platform admin' : 'Business owner'}</div>
+                    <div className="text-[11px] text-brand-200/80">{user.role === 'SUPER_ADMIN' ? 'Platform admin' : user.role === 'EMPLOYEE' ? 'Cashier' : 'Business owner'}</div>
                   </div>
                 </div>
                 <button type="button" onClick={() => setMenuOpen(false)} aria-label="Close menu" className="rounded-xl p-2 text-brand-100 hover:bg-white/10"><X size={20} /></button>

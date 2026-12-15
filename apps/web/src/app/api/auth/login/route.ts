@@ -27,13 +27,6 @@ export async function POST(req: NextRequest) {
   }
 
   const user = json.user as SessionUser;
-  if (user.role === 'EMPLOYEE') {
-    return NextResponse.json(
-      { message: 'Cashier accounts use the mobile app. Sign in here with an owner or admin account.' },
-      { status: 403 },
-    );
-  }
-
   const secure = req.nextUrl.protocol === 'https:' || req.headers.get('x-forwarded-proto') === 'https';
   // an owner part-way through signing up carries on where they stopped
   const redirect = user.role === 'OWNER' && !user.businessId ? '/signup' : homeFor(user.role);

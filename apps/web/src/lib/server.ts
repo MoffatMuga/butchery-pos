@@ -32,7 +32,7 @@ export async function getSession(): Promise<{ token: string; user: SessionUser }
 }
 
 /** Where each kind of person lands after logging in */
-export const homeFor = (role: Role) => (role === 'SUPER_ADMIN' ? '/admin' : '/dashboard');
+export const homeFor = (role: Role) => (role === 'SUPER_ADMIN' ? '/admin' : role === 'EMPLOYEE' ? '/sell' : '/dashboard');
 
 /** Use at the top of a layout or page to make sure the right kind of person is looking at it. */
 export async function requireRole(role: Role) {

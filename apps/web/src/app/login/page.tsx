@@ -23,7 +23,7 @@ export default function LoginPage() {
             Start a free 7-day trial
           </Link>
         </p>
-        <p className="mt-2 text-center text-xs text-stone-400">Cashiers sign in on the mobile app with their phone number.</p>
+        <p className="mt-2 text-center text-xs text-stone-400">Cashiers can sign in here too, with their phone number.</p>
       </div>
     </div>
   );

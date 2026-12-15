@@ -18,7 +18,7 @@ export default async function TeamPage() {
 
   return (
     <>
-      <PageHeader title="Team" subtitle="Cashiers who sell on the mobile app" />
+      <PageHeader title="Team" subtitle="Cashiers who sell on the mobile app or on the web" />
       <AddEmployeeForm branches={branches} canAdd={canAdd} />
 
       <SectionTitle>Cashiers</SectionTitle>
@@ -28,7 +28,7 @@ export default async function TeamPage() {
         <>
           <Card className="overflow-hidden">
             {cashiers.length === 0 ? (
-              <EmptyState title="No cashiers yet" hint="Add one above. They sign in on the mobile app with their phone number and password." />
+              <EmptyState title="No cashiers yet" hint="Add one above. They sign in on the mobile app or on the website with their phone number and password." />
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
