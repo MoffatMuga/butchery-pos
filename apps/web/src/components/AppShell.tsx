@@ -46,6 +46,11 @@ const ADMIN_NAV: NavItem[] = [
   { href: '/admin/statistics', label: 'Statistics', icon: TrendingUp },
 ];
 
+const CASHIER_NAV: NavItem[] = [
+  { href: '/sell', label: 'Sell', icon: ShoppingCart },
+  { href: '/my-sales', label: 'My sales', icon: Receipt },
+];
+
 const OWNER_NAV: NavItem[] = [
   { href: '/dashboard', label: 'Today', icon: LayoutDashboard },
   { href: '/sell', label: 'Sell', icon: ShoppingCart },
@@ -105,7 +110,7 @@ export default function AppShell({ user, avatar, tracksStock = true, children }:
   const [photo, setPhoto] = useState<string | null>(avatar);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const nav = user.role === 'SUPER_ADMIN' ? ADMIN_NAV : user.role === 'EMPLOYEE' ? OWNER_NAV.filter((n) => n.href === '/sell') : OWNER_NAV.filter((n) => tracksStock || n.href !== '/stock');
+  const nav = user.role === 'SUPER_ADMIN' ? ADMIN_NAV : user.role === 'EMPLOYEE' ? CASHIER_NAV : OWNER_NAV.filter((n) => tracksStock || n.href !== '/stock');
 
 
   // /admin must only light up on its own page, the others also match their sub-pages

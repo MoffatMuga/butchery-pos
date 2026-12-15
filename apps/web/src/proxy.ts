@@ -34,8 +34,8 @@ export function proxy(req: NextRequest) {
 
   if (pathname === '/') return go(home);
   const inAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
-  // a cashier only has the Sell screen
-  if (role === 'EMPLOYEE' && pathname !== '/sell') return go('/sell');
+  // a cashier has the Sell and My sales screens
+  if (role === 'EMPLOYEE' && pathname !== '/sell' && pathname !== '/my-sales') return go('/sell');
   if (role === 'SUPER_ADMIN' && !inAdmin) return go('/admin');
   if (role !== 'SUPER_ADMIN' && inAdmin) return go('/dashboard');
   return NextResponse.next();
