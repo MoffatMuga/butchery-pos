@@ -2,11 +2,11 @@ import PDFDocument from 'pdfkit';
 import { money, qtyText } from './reports.logic';
 import type { Statement } from './reports.service';
 
-const RED = '#B42318';
+const RED = '#047857';
 const INK = '#1C1917';
 const MUTED = '#78716C';
 const LINE = '#E7E5E4';
-const SHADE = '#FAF7F5';
+const SHADE = '#F6F8F6';
 const LEFT = 40;
 const WIDTH = 515; // A4 (595) minus 40 margins
 

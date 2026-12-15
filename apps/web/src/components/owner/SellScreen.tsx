@@ -8,6 +8,8 @@ import { call } from '@/lib/client';
 import { splitGas } from '@/lib/gas';
 import { addLine, amountCents, cartTotal, centsToKes, gramsForAmount, gramsToKg, lineTotal, newReceiptNo, parseCents, parseGrams, qtyText, type CartLine } from '@/lib/sell';
 import Select from '@/components/Select';
+import PrinterBar from '@/components/owner/PrinterBar';
+import { printerName, printThermal } from '@/lib/thermal';
 
 export interface SellProduct {
   id: string;
@@ -185,6 +187,20 @@ export default function SellScreen({
     }
   }
 
+  async function printReceipt(text: string) {
+    setError(null);
+    if (printerName()) {
+      try {
+        await printThermal(text);
+        return;
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Could not print.');
+        return;
+      }
+    }
+    if (!printText(text)) setError('Your browser blocked the print window. Allow pop-ups for this site.');
+  }
+
   const chip = (on: boolean, off = false) => `rounded-xl border px-3.5 py-2.5 text-left transition-colors ${on ? 'border-brand-600 bg-brand-600 text-white' : 'border-stone-300 bg-surface text-ink hover:bg-stone-50'} ${off && !on ? 'opacity-50' : ''}`;
   const sub = (on: boolean) => `block text-xs ${on ? 'text-brand-100' : 'text-stone-500'}`;
   const step = 'text-sm font-semibold text-stone-600 mb-2';
@@ -192,6 +208,7 @@ export default function SellScreen({
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_420px]">
       <div className="space-y-5">
+        <PrinterBar shopName={shop.name} />
         <section>
           <div className={step}>{byCount ? '1. Gas type' : '1. Choose item'}</div>
           {products.length === 0 ? (
@@ -379,9 +396,10 @@ export default function SellScreen({
             </div>
             <pre className="overflow-x-auto rounded-2xl border border-stone-200 bg-paper p-3 font-mono text-xs leading-snug">{receiptText(done, shop, cashier, byCount)}</pre>
             <div className="mt-4 grid grid-cols-2 gap-2">
-              <button type="button" className={btnCls('secondary')} onClick={() => { if (!printText(receiptText(done, shop, cashier, byCount))) setError('Your browser blocked the print window. Allow pop-ups for this site.'); }}><Printer size={16} /> Print</button>
-              <button type="button" className={btnCls()} onClick={() => setDone(null)}>New sale</button>
+              <button type="button" className={btnCls('secondary')} onClick={() => void printReceipt(receiptText(done, shop, cashier, byCount))}><Printer size={16} /> Print</button>
+              <button type="button" className={btnCls()} onClick={() => { setError(null); setDone(null); }}>New sale</button>
             </div>
+            {error ? <div className="mt-3"><Notice tone="error">{error}</Notice></div> : null}
           </div>
         </div>
       ) : null}
